@@ -11,7 +11,17 @@
     "banda_valor_justo_baja": 150.0,
     "banda_valor_justo_alta": 220.0,
     "horizonte_minimo_anios": 1,
-    "fuente": "EJEMPLO - NO VERIFICADO"
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 190,
+    "mu_ejemplo": 0.1,
+    "sigma_ejemplo": 0.28,
+    "banderas": {
+      "crec_cxc": 9,
+      "crec_ingresos": 7,
+      "crec_deuda": 4,
+      "flujo_operativo": 118,
+      "utilidad_neta": 100
+    }
   },
   "MSFT": {
     "ticker": "MSFT",
@@ -21,7 +31,17 @@
     "banda_valor_justo_baja": 280.0,
     "banda_valor_justo_alta": 380.0,
     "horizonte_minimo_anios": 1,
-    "fuente": "EJEMPLO - NO VERIFICADO"
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 350,
+    "mu_ejemplo": 0.11,
+    "sigma_ejemplo": 0.26,
+    "banderas": {
+      "crec_cxc": 17,
+      "crec_ingresos": 12,
+      "crec_deuda": 14,
+      "flujo_operativo": 125,
+      "utilidad_neta": 100
+    }
   },
   "NVDA": {
     "ticker": "NVDA",
@@ -31,7 +51,17 @@
     "banda_valor_justo_baja": 60.0,
     "banda_valor_justo_alta": 110.0,
     "horizonte_minimo_anios": 1,
-    "fuente": "EJEMPLO - NO VERIFICADO"
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 95,
+    "mu_ejemplo": 0.18,
+    "sigma_ejemplo": 0.5,
+    "banderas": {
+      "crec_cxc": 60,
+      "crec_ingresos": 48,
+      "crec_deuda": 5,
+      "flujo_operativo": 70,
+      "utilidad_neta": 100
+    }
   },
   "SPY": {
     "ticker": "SPY",
@@ -41,7 +71,11 @@
     "banda_valor_justo_baja": 400.0,
     "banda_valor_justo_alta": 520.0,
     "horizonte_minimo_anios": 1,
-    "fuente": "EJEMPLO - NO VERIFICADO"
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 480,
+    "mu_ejemplo": 0.08,
+    "sigma_ejemplo": 0.16,
+    "banderas": null
   },
   "BTC": {
     "ticker": "BTC",
@@ -51,6 +85,30 @@
     "banda_valor_justo_baja": 30000.0,
     "banda_valor_justo_alta": 60000.0,
     "horizonte_minimo_anios": 0.5,
-    "fuente": "EJEMPLO - NO VERIFICADO"
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 45000,
+    "mu_ejemplo": 0.15,
+    "sigma_ejemplo": 0.7,
+    "banderas": null
+  },
+  "SPGI": {
+    "ticker": "SPGI",
+    "nombre": "S&P Global Inc.",
+    "sector": "Información financiera",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 420.0,
+    "banda_valor_justo_alta": 540.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 500,
+    "mu_ejemplo": 0.09,
+    "sigma_ejemplo": 0.22,
+    "banderas": {
+      "crec_cxc": 24,
+      "crec_ingresos": 8,
+      "crec_deuda": 31,
+      "flujo_operativo": 110,
+      "utilidad_neta": 100
+    }
   }
 }
