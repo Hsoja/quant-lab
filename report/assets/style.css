@@ -443,3 +443,31 @@ body { background: var(--bg); }
 .hero h1 { font-size: clamp(2.2rem, 4.7vw, 3.9rem); overflow-wrap: normal; }
 @media (max-width: 860px) { .hero h1 { font-size: clamp(1.8rem, 9.4vw, 3.4rem); } }
 .badge, .try-it-result [class*="badge"] { border-color: var(--bg-tint-strong); }
+
+/* ---------- gráficas con profundidad e interacción ---------- */
+.hero-card, .chart-card, .mc-figure { transform-style: preserve-3d; transition: transform .2s ease-out, box-shadow .2s; }
+.hero-card { animation-fill-mode: backwards; }
+.chart-card, .mc-figure { box-shadow: 0 2px 4px rgba(11, 26, 51, .05), 0 22px 44px -18px rgba(11, 26, 51, .28); padding: 20px; }
+.hero-chart, .line-chart, .mc-chart { touch-action: pan-y; cursor: crosshair; overflow: visible; }
+.hc-mean, .chart-line, .mc-median { filter: drop-shadow(0 7px 5px rgba(31, 111, 235, .38)); }
+.mc-median { stroke-width: 3.5; }
+.mc-path { stroke: rgba(31, 111, 235, .28); }
+.mc-path, .mc-median { stroke-dasharray: 1; animation: ql-draw 1.3s ease-out both; }
+.mc-band-outer, .mc-band-inner, .ql-band { animation: ql-fade 1.2s .4s both; }
+.mc-bar-gain { fill: #1f6feb; } .mc-bar-loss { fill: #e58a91; }
+.mc-chart rect { transform-box: fill-box; transform-origin: bottom; animation: ql-bar .7s ease-out both; filter: drop-shadow(3px 3px 2px rgba(11, 26, 51, .18)); }
+.mc-chart rect:hover { opacity: .7; }
+.ql-grid { stroke: #e4eaf3; stroke-width: 1; stroke-dasharray: 3 4; }
+.ql-rule { stroke: #1f6feb; stroke-width: 1; stroke-dasharray: 4 4; opacity: .55; pointer-events: none; }
+.ql-dot { fill: #fff; stroke: #1f6feb; stroke-width: 3; pointer-events: none; animation: ql-pulse 1.8s ease-in-out infinite; }
+.ql-tip { margin-top: 10px; min-height: 2.8em; background: #0b1a33; color: #fff; border-radius: 14px; padding: 10px 14px; font-size: .9rem; font-weight: 600; box-shadow: 0 12px 24px -10px rgba(11, 26, 51, .6); }
+.ql-replay { margin-top: 10px; min-height: 44px; border: 1px solid var(--line); background: #fff; color: var(--accent-strong); border-radius: 99px; padding: 0 18px; font: 700 .88rem var(--font); cursor: pointer; }
+@keyframes ql-fade { from { opacity: 0; } }
+@keyframes ql-bar { from { transform: scaleY(0); } }
+@keyframes ql-pulse { 50% { stroke-width: 7; stroke-opacity: .55; } }
+@media (max-width: 600px) { .mc-axis { font-size: 19px; } .chart-value-label, .chart-year-label { font-size: 17px; } .mc-figure, .chart-card { padding: 14px; } }
+@media (prefers-reduced-motion: reduce) {
+  .mc-path, .mc-median, .mc-band-outer, .mc-band-inner, .ql-band, .mc-chart rect, .ql-dot { animation: none; }
+}
+svg[tabindex]:focus:not(:focus-visible) { outline: none; }
+@media (max-width: 600px) { .mc-axis { font-size: 15px; } .chart-value-label, .chart-year-label { font-size: 15px; } }
