@@ -121,41 +121,46 @@ _SCRIPT = """(function () {
     window.requestAnimationFrame(step);
   }
 
-  // --- "Pruébalo con una acción" (experimental): todo con datos ya
-  // embebidos en la página (data-json), nunca una llamada de red desde el
-  // navegador. Construido solo con createElement y textContent.
+  // --- "Pruébalo con una empresa" (Evaluador, EJEMPLO - NO VERIFICADO): el
+  // usuario escribe un ticker de la lista de ejemplo + precio + horizonte,
+  // todo se calcula con datos ya embebidos en la página (data-json), nunca
+  // una llamada de red. Construido solo con createElement y textContent.
   (function () {
-    var dataEl = document.getElementById("companies-data");
-    var select = document.getElementById("company-select");
-    var resultEl = document.getElementById("try-it-result");
-    if (!dataEl || !select || !resultEl) return;
+    var dataEl = document.getElementById("evaluator-data");
+    var form = document.getElementById("evaluator-form");
+    var tickerInput = document.getElementById("evaluator-ticker");
+    var priceInput = document.getElementById("evaluator-price");
+    var horizonInput = document.getElementById("evaluator-horizon");
+    var errorEl = document.getElementById("evaluator-error");
+    var resultEl = document.getElementById("evaluator-result");
+    if (!dataEl || !form || !tickerInput || !priceInput || !horizonInput || !errorEl || !resultEl) return;
 
-    var companies = {};
+    var examples = {};
     try {
-      companies = JSON.parse(dataEl.getAttribute("data-json") || "{}");
+      examples = JSON.parse(dataEl.getAttribute("data-json") || "{}");
     } catch (e) {
-      companies = {};
+      examples = {};
     }
+    var exampleTickers = Object.keys(examples).sort();
 
-    Object.keys(companies).sort().forEach(function (ticker) {
-      var opt = document.createElement("option");
-      opt.value = ticker;
-      opt.textContent = ticker;
-      select.appendChild(opt);
-    });
+    var TICKER_PATTERN = /^[A-Z]{1,5}$/;
 
     function clear(el) {
       while (el.firstChild) el.removeChild(el.firstChild);
     }
 
     function money(value) {
-      if (value === null || value === undefined) return "no verificado";
-      return "US$ " + Math.round(value).toLocaleString("en-US");
+      return "US$ " + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
 
-    function pct(value) {
-      if (value === null || value === undefined) return "no verificado";
-      return (value * 100).toFixed(2) + "%";
+    function showError(text) {
+      errorEl.textContent = text;
+      errorEl.hidden = false;
+    }
+
+    function hideError() {
+      errorEl.hidden = true;
+      errorEl.textContent = "";
     }
 
     function badge(text, kind) {
@@ -165,235 +170,161 @@ _SCRIPT = """(function () {
       return span;
     }
 
-    function figureRow(figure) {
+    function fichaCard(example) {
+      var card = document.createElement("div");
+      card.className = "ficha-card";
+      [
+        ["Nombre", example.nombre],
+        ["Ticker", example.ticker],
+        ["Sector", example.sector],
+        ["Tipo de activo", example.tipo_activo]
+      ].forEach(function (pair) {
+        var item = document.createElement("div");
+        var label = document.createElement("span");
+        label.className = "ficha-item-label";
+        label.textContent = pair[0];
+        var value = document.createElement("span");
+        value.className = "ficha-item-value";
+        value.textContent = pair[1];
+        item.appendChild(label);
+        item.appendChild(value);
+        card.appendChild(item);
+      });
+      return card;
+    }
+
+    // --- Lógica de cálculo (separada del render): recibe el ejemplo
+    // guardado + lo que escribió el usuario, devuelve los filtros ya
+    // evaluados. Nunca toca el DOM.
+    function computeFiltros(example, price, horizon) {
+      var bandaBaja = example.banda_valor_justo_baja;
+      var bandaAlta = example.banda_valor_justo_alta;
+      var horizonteMinimo = example.horizonte_minimo_anios;
+      var precioPasa = price >= bandaBaja && price <= bandaAlta;
+      var horizontePasa = horizon >= horizonteMinimo;
+      return [
+        {
+          nombre: "Precio dentro de la banda de valor justo (EJEMPLO)",
+          formula: "PASÓ si banda_baja ≤ precio ≤ banda_alta",
+          valor: money(price) + " (banda " + money(bandaBaja) + " – " + money(bandaAlta) + ")",
+          regla: money(bandaBaja) + " – " + money(bandaAlta),
+          fuente: example.fuente,
+          pasa: precioPasa
+        },
+        {
+          nombre: "Horizonte cumple el mínimo sugerido (EJEMPLO)",
+          formula: "PASÓ si horizonte ≥ horizonte_mínimo",
+          valor: horizon + " año(s)",
+          regla: "≥ " + horizonteMinimo + " año(s)",
+          fuente: example.fuente,
+          pasa: horizontePasa
+        }
+      ];
+    }
+
+    function veredictoDeFiltros(filtros) {
+      var pasan = filtros.filter(function (f) { return f.pasa; }).length;
+      if (pasan === filtros.length) return { texto: "Pasa los filtros de ejemplo", kind: "ok" };
+      if (pasan === 0) return { texto: "No pasa los filtros de ejemplo", kind: "warn" };
+      return { texto: "Pasa parcialmente los filtros de ejemplo", kind: "info" };
+    }
+
+    function queArreglarPrimero(filtros) {
+      var primero = filtros.filter(function (f) { return !f.pasa; })[0];
+      if (!primero) {
+        return "Nada que arreglar en estos filtros de ejemplo. Cuando conectemos una fuente real, " +
+          "se repetirá este mismo chequeo con cifras verificadas.";
+      }
+      return "Primero arregla esto: " + primero.nombre + " — tu valor (" + primero.valor +
+        ") no cumple la regla de ejemplo (" + primero.regla + ").";
+    }
+
+    function filtroRow(filtro) {
       var row = document.createElement("div");
-      row.className = "try-it-figure";
-      var label = document.createElement("span");
-      label.className = "try-it-figure-label";
-      label.textContent = figure.label;
-      var value = document.createElement("span");
-      value.className = "try-it-figure-value";
-      value.textContent = money(figure.value);
-      row.appendChild(label);
-      row.appendChild(value);
-      if (figure.no_verificado) row.appendChild(badge("no verificado", "warn"));
-      else if (figure.derivado) row.appendChild(badge("derivado", "info"));
-      else row.appendChild(badge("citado", "ok"));
+      row.className = "filtro-row";
+      var nombre = document.createElement("span");
+      nombre.className = "filtro-nombre";
+      nombre.textContent = filtro.nombre;
+      var formula = document.createElement("span");
+      formula.className = "filtro-formula";
+      formula.textContent = filtro.formula;
+      var valor = document.createElement("span");
+      valor.className = "filtro-valor";
+      valor.textContent = filtro.valor;
+      row.appendChild(nombre);
+      row.appendChild(formula);
+      row.appendChild(valor);
+      row.appendChild(badge(filtro.pasa ? "PASÓ" : "NO PASÓ", filtro.pasa ? "ok" : "warn"));
       return row;
     }
 
-    function badgeKindForVerdict(verdict) {
-      if (verdict === "barata") return "ok";
-      if (verdict === "cara") return "warn";
-      if (verdict === "neutral") return "info";
-      return "warn"; // "no verificado"
-    }
-
-    // Gráfica y noticias en vivo: iframes aislados de TradingView (ver tvFrame).
-    // El símbolo se valida antes de armar la configuración, aunque hoy
-    // siempre venga de nuestros propios datos.
-    var SYMBOL_PATTERN = /^[A-Z]+:[A-Z.]{1,10}$/;
-
-    function liveCard(titleText, frame, extraClass) {
-      var card = document.createElement("div");
-      card.className = "card live-card" + (extraClass ? " " + extraClass : "");
-      var h = document.createElement("h4");
-      h.textContent = titleText;
-      card.appendChild(h);
-      card.appendChild(frame);
-      return card;
-    }
-
-    function liveSection(ticker, symbol) {
-      var block = document.createElement("div");
-      block.className = "live-block";
+    function renderEvaluation(example, price, horizon) {
+      clear(resultEl);
 
       var head = document.createElement("div");
-      head.className = "live-block-head";
+      head.className = "try-it-result-head";
       var title = document.createElement("h3");
-      title.textContent = "Mercado en vivo · " + symbol;
+      title.textContent = example.ticker + " — " + example.nombre;
       head.appendChild(title);
-      var ext = document.createElement("span");
-      ext.className = "live-ext";
-      ext.textContent = "externo · no verificado";
-      head.appendChild(ext);
-      block.appendChild(head);
+      head.appendChild(badge(example.fuente, "warn"));
+      resultEl.appendChild(head);
 
-      var wrap = document.createElement("div");
-      wrap.className = "try-it-live";
+      resultEl.appendChild(fichaCard(example));
 
-      wrap.appendChild(liveCard(
-        "Gráfica interactiva",
-        tvFrame("advanced-chart", {
-          autosize: true, symbol: symbol, interval: "D", timezone: "America/Toronto",
-          theme: "light", style: "1", locale: "es", allow_symbol_change: false,
-          hide_side_toolbar: true, withdateranges: true, save_image: false,
-          backgroundColor: "rgba(255, 255, 255, 0)", gridColor: "rgba(15, 23, 42, 0.06)",
-          support_host: "https://www.tradingview-widget.com"
-        }, "Gráfica interactiva de " + ticker, "live-frame-main"),
-        "live-wide"
-      ));
-      wrap.appendChild(liveCard(
-        "Rangos de precio",
-        tvFrame("symbol-overview", {
-          symbols: [[ticker, symbol + "|1D"]], chartOnly: false, width: "100%", height: "100%",
-          locale: "es", colorTheme: "light", autosize: true, showVolume: false, showMA: false,
-          hideDateRanges: false, hideMarketStatus: false, hideSymbolLogo: false,
-          scalePosition: "right", scaleMode: "Normal", fontSize: "10", noTimeScale: false,
-          valuesTracking: "1", changeMode: "price-and-percent", chartType: "area",
-          lineWidth: 2, lineType: 0, isTransparent: true,
-          backgroundColor: "rgba(255, 255, 255, 0)",
-          topColor: "rgba(37, 99, 235, 0.25)", bottomColor: "rgba(37, 99, 235, 0)", lineColor: "#2563EB"
-        }, "Rangos de precio de " + ticker, "live-frame-chart")
-      ));
-      wrap.appendChild(liveCard(
-        "Noticias de mercado (en inglés)",
-        // El feed de noticias de TradingView solo responde con locale=en (con es muestra un error).
-        tvFrame("timeline", {
-          width: "100%", height: "100%", colorTheme: "light", isTransparent: true,
-          feedMode: "symbol", symbol: symbol, displayMode: "regular"
-        }, "Noticias en vivo de " + ticker, "live-frame-news", "en")
-      ));
+      var filtros = computeFiltros(example, price, horizon);
+      var table = document.createElement("div");
+      table.className = "filtro-table";
+      filtros.forEach(function (filtro) { table.appendChild(filtroRow(filtro)); });
+      resultEl.appendChild(table);
 
-      var note = document.createElement("p");
-      note.className = "live-note";
-      note.textContent = "Widgets externos de TradingView, no verificados por este proyecto — úsalos solo como referencia visual; los precios pueden ir con retraso.";
-      wrap.appendChild(note);
-      block.appendChild(wrap);
-      return block;
+      var veredicto = veredictoDeFiltros(filtros);
+      var veredictoDiv = document.createElement("div");
+      veredictoDiv.className = "evaluator-veredicto";
+      var veredictoLabel = document.createElement("strong");
+      veredictoLabel.textContent = "Veredicto (EJEMPLO):";
+      veredictoDiv.appendChild(veredictoLabel);
+      veredictoDiv.appendChild(badge(veredicto.texto, veredicto.kind));
+      resultEl.appendChild(veredictoDiv);
+
+      var fixP = document.createElement("p");
+      fixP.className = "evaluator-fix";
+      fixP.textContent = "Qué arreglar primero: " + queArreglarPrimero(filtros);
+      resultEl.appendChild(fixP);
     }
 
-    // Chat de preguntas ya preparadas (nunca un chat en vivo: SPEC.md 9.6).
-    function askQuestion(chatLog, qa) {
-      var userBubble = document.createElement("div");
-      userBubble.className = "chat-bubble chat-bubble-user";
-      userBubble.textContent = qa.pregunta;
-      chatLog.appendChild(userBubble);
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      hideError();
+      clear(resultEl);
 
-      var botBubble = document.createElement("div");
-      botBubble.className = "chat-bubble chat-bubble-bot thinking";
-      botBubble.textContent = "🤖 Pensando…";
-      chatLog.appendChild(botBubble);
-      if (botBubble.scrollIntoView) {
-        botBubble.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "nearest" });
+      var ticker = tickerInput.value.trim().toUpperCase();
+      tickerInput.value = ticker;
+
+      var priceRaw = priceInput.value.trim();
+      var price = parseFloat(priceRaw);
+      var priceOk = priceRaw !== "" && isFinite(price) && price > 0;
+
+      var tickerOk = TICKER_PATTERN.test(ticker);
+
+      if (!tickerOk || !priceOk) {
+        showError("Revisa el ticker / precio.");
+        return;
       }
 
-      window.setTimeout(
-        function () {
-          botBubble.classList.remove("thinking");
-          botBubble.textContent = qa.respuesta;
-        },
-        prefersReduced ? 0 : 750
-      );
-    }
+      var horizonRaw = horizonInput.value.trim();
+      var horizon = parseFloat(horizonRaw);
+      if (!isFinite(horizon) || horizon <= 0) horizon = 1;
 
-    function chatSection(ticker, qaList) {
-      var card = document.createElement("div");
-      card.className = "chat-card";
+      var example = examples[ticker];
+      if (!example) {
+        showError(
+          "Empresa de ejemplo no encontrada. Prueba con " + exampleTickers.join(", ") +
+          ". Cuando conectemos APIs, podrás buscar cualquier empresa."
+        );
+        return;
+      }
 
-      var head = document.createElement("div");
-      head.className = "chat-head";
-      var avatar = document.createElement("span");
-      avatar.className = "bot-avatar bot-avatar-sm";
-      avatar.setAttribute("aria-hidden", "true");
-      avatar.textContent = "🤖";
-      head.appendChild(avatar);
-      var headTitle = document.createElement("strong");
-      headTitle.textContent = "Pregúntale al pipeline sobre " + ticker;
-      head.appendChild(headTitle);
-      card.appendChild(head);
-
-      var warn = document.createElement("p");
-      warn.className = "chat-warn";
-      warn.textContent =
-        "Respuestas ya preparadas con las cifras de arriba — no es un chat en vivo, nunca dice " +
-        '"compra" ni "vende".';
-      card.appendChild(warn);
-
-      var log = document.createElement("div");
-      log.className = "chat-log";
-      card.appendChild(log);
-
-      var buttons = document.createElement("div");
-      buttons.className = "chat-buttons";
-      qaList.forEach(function (qa) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "chat-question-btn";
-        btn.textContent = qa.pregunta;
-        btn.addEventListener("click", function () {
-          askQuestion(log, qa);
-          btn.disabled = true;
-        });
-        buttons.appendChild(btn);
-      });
-      card.appendChild(buttons);
-
-      return card;
-    }
-
-    function renderResult(ticker) {
-      var company = companies[ticker];
-      clear(resultEl);
-      if (!company) return;
-
-      var thinking = document.createElement("p");
-      thinking.className = "thinking";
-      thinking.textContent = "🤖 Analizando " + ticker + "…";
-      resultEl.appendChild(thinking);
-
-      window.setTimeout(
-        function () {
-          clear(resultEl);
-          var valuation = company.valuation;
-
-          var head = document.createElement("div");
-          head.className = "try-it-result-head";
-          var title = document.createElement("h3");
-          title.textContent = ticker + " — " + company.filing_doc_id;
-          head.appendChild(title);
-          head.appendChild(badge(valuation.veredicto, badgeKindForVerdict(valuation.veredicto)));
-          resultEl.appendChild(head);
-
-          var priceP = document.createElement("p");
-          priceP.className = "try-it-price";
-          if (valuation.price !== null) {
-            priceP.textContent =
-              "Precio (" + valuation.price_as_of + "): US$ " + valuation.price.toFixed(2) +
-              " · P/E: " + (valuation.pe !== null ? valuation.pe.toFixed(1) : "no verificado") +
-              " · FCF yield: " + pct(valuation.fcf_yield);
-          } else {
-            priceP.textContent = "Precio no disponible (no verificado).";
-          }
-          resultEl.appendChild(priceP);
-
-          var notaP = document.createElement("p");
-          notaP.className = "card-note";
-          notaP.textContent = valuation.nota;
-          resultEl.appendChild(notaP);
-
-          var figuresWrap = document.createElement("div");
-          figuresWrap.className = "try-it-figures";
-          Object.keys(company.figures).forEach(function (key) {
-            figuresWrap.appendChild(figureRow(company.figures[key]));
-          });
-          resultEl.appendChild(figuresWrap);
-
-          if (company.tradingview_symbol && SYMBOL_PATTERN.test(company.tradingview_symbol)) {
-            resultEl.appendChild(liveSection(ticker, company.tradingview_symbol));
-          }
-          if (company.qa && company.qa.length) {
-            resultEl.appendChild(chatSection(ticker, company.qa));
-          }
-          document.dispatchEvent(new CustomEvent("company-chosen", { detail: { ticker: ticker, qa: company.qa || [] } }));
-        },
-        prefersReduced ? 0 : 650
-      );
-    }
-
-    select.addEventListener("change", function () {
-      if (select.value) renderResult(select.value);
-      else clear(resultEl);
+      renderEvaluation(example, price, horizon);
     });
   })();
 
@@ -828,15 +759,18 @@ _SCRIPT = """(function () {
         node.style.setProperty("--my", (ev.clientY - r.top) + "px");
       });
     });
-    var links = document.querySelectorAll('.nav a[href^="#"]');
+    var links = document.querySelectorAll('.nav a[href^="#"], .flow-stepper a[href^="#"]');
     if ("IntersectionObserver" in window && links.length) {
       var byId = {};
-      links.forEach(function (a) { byId[a.getAttribute("href").slice(1)] = a; });
+      links.forEach(function (a) {
+        var id = a.getAttribute("href").slice(1);
+        (byId[id] = byId[id] || []).push(a);
+      });
       var spy = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           if (en.isIntersecting && byId[en.target.id]) {
             links.forEach(function (a) { a.classList.remove("is-active"); });
-            byId[en.target.id].classList.add("is-active");
+            byId[en.target.id].forEach(function (a) { a.classList.add("is-active"); });
           }
         });
       }, { rootMargin: "-35% 0px -55% 0px" });
@@ -1723,33 +1657,97 @@ def _calc_cards(fcf: FcfResult, cagr: CagrResult) -> str:
     </section>"""
 
 
-def _try_it_section(companies: dict | None) -> str:
-    if not companies:
+# Flujo del Evaluador, inspirado en la arquitectura de referencia de Microsoft
+# Qlib (Señal → Riesgo → Cartera → Ejecución → Journal). Ninguna librería se
+# instala; es solo la forma de mostrar los pasos conectados. "Cartera" y
+# "Ejecución" todavía no existen en esta página (quedan para un cambio
+# siguiente), así que se muestran como "próximamente", nunca como un enlace
+# a algo que no funciona.
+_FLOW_STEPS = [
+    ("Señal", "prueba"),
+    ("Riesgo", "simulacion"),
+    ("Cartera", None),
+    ("Ejecución", None),
+    ("Journal", "diario"),
+]
+
+
+def _flow_stepper() -> str:
+    parts = ['<nav class="flow-stepper" aria-label="Flujo del Evaluador (estilo Qlib)">']
+    total = len(_FLOW_STEPS)
+    for i, (label, anchor) in enumerate(_FLOW_STEPS, start=1):
+        num = f'<span class="flow-step-num">{i}</span>'
+        if anchor:
+            parts.append(f'<a class="flow-step" href="#{anchor}">{num} {_esc(label)}</a>')
+        else:
+            parts.append(
+                f'<span class="flow-step is-disabled">{num} {_esc(label)} <em>(próximamente)</em></span>'
+            )
+        if i < total:
+            parts.append('<span class="flow-arrow" aria-hidden="true">→</span>')
+    parts.append("</nav>")
+    parts.append(
+        '<p class="flow-stepper-caption">Flujo de referencia tipo '
+        '<a href="https://github.com/microsoft/qlib" target="_blank" rel="noopener noreferrer">Microsoft Qlib</a> '
+        "(Research, 2020, MIT) — ninguna librería se instala aquí, solo se muestran los pasos "
+        "conectados en vez de sueltos.</p>"
+    )
+    return "".join(parts)
+
+
+def _try_it_section(companies: dict | None, evaluator_examples: dict | None = None) -> str:
+    evaluator_items = {
+        k: v for k, v in (evaluator_examples or {}).items() if not k.startswith("_")
+    }
+    if not companies and not evaluator_items:
         return ""
-    companies_json = _json.dumps(companies, ensure_ascii=False, separators=(",", ":"))
+    companies_json = _json.dumps(companies or {}, ensure_ascii=False, separators=(",", ":"))
+    evaluator_json = _json.dumps(evaluator_items, ensure_ascii=False, separators=(",", ":"))
+    companies_div = (
+        f'<div id="companies-data" hidden data-json="{_esc(companies_json)}"></div>' if companies else ""
+    )
+    evaluator_div = (
+        f'<div id="evaluator-data" hidden data-json="{_esc(evaluator_json)}"></div>'
+        if evaluator_items
+        else ""
+    )
     return f"""
     <section class="try-it reveal" id="prueba" aria-labelledby="try-it-title">
+      {_flow_stepper()}
       <p class="try-it-warning">
-        <strong>⚠️ Esto es una prueba (experimental).</strong> La lectura de "barata" o "cara" es
-        automática y simple (P/E y FCF yield con dos umbrales fijos) — no es la metodología
-        completa de un manual de inversión, no compara contra el sector ni revisa señales de
-        alerta, y de ninguna manera es asesoría financiera. No tomes ninguna decisión basada en
-        esto.
+        <strong>⚠️ EJEMPLO - NO VERIFICADO.</strong> Este evaluador corre con datos ilustrativos
+        guardados en la página, no con precios ni cifras en vivo. Sirve para probar la lógica y el
+        flujo antes de conectar una fuente real (SEC EDGAR, SEDAR+, FRED, etc.). Nunca es asesoría
+        financiera ni una señal de compra o venta.
       </p>
       <div class="try-it-head">
         <span class="bot-avatar" aria-hidden="true">🤖</span>
         <div>
-          <h2 id="try-it-title">Pruébalo con una acción</h2>
-          <p class="section-intro">Elige una empresa ya verificada y mira el mismo pipeline correr sobre sus cifras.</p>
+          <h2 id="try-it-title">Pruébalo con una empresa</h2>
+          <p class="section-intro">Escribe un ticker de ejemplo, tu precio y tu horizonte — el evaluador corre con datos de ejemplo guardados en la página, nunca con una llamada de red.</p>
         </div>
       </div>
-      <label class="try-it-label" for="company-select">Empresa</label>
-      <select id="company-select" class="try-it-select">
-        <option value="">— elige una empresa —</option>
-      </select>
-      <div id="try-it-result" class="try-it-result" aria-live="polite"></div>
+      <form id="evaluator-form" class="evaluator-form" novalidate>
+        <div class="evaluator-field">
+          <label class="try-it-label" for="evaluator-ticker">Empresa / ticker</label>
+          <input id="evaluator-ticker" class="try-it-input" type="text" autocomplete="off"
+                 maxlength="5" placeholder="Ej. AAPL" aria-describedby="evaluator-error">
+        </div>
+        <div class="evaluator-field">
+          <label class="try-it-label" for="evaluator-price">Precio que te parece justo (o precio actual)</label>
+          <input id="evaluator-price" class="try-it-input" type="number" step="0.01" min="0" placeholder="Ej. 180.00">
+        </div>
+        <div class="evaluator-field">
+          <label class="try-it-label" for="evaluator-horizon">Horizonte (años)</label>
+          <input id="evaluator-horizon" class="try-it-input" type="number" step="0.5" min="0" value="1">
+        </div>
+        <button type="submit" class="btn evaluator-submit">Evaluar</button>
+      </form>
+      <p id="evaluator-error" class="evaluator-error" role="alert" hidden></p>
+      <div id="evaluator-result" class="try-it-result" aria-live="polite"></div>
     </section>
-    <div id="companies-data" hidden data-json="{_esc(companies_json)}"></div>"""
+    {companies_div}
+    {evaluator_div}"""
 
 
 def build_html_report(
@@ -1762,6 +1760,7 @@ def build_html_report(
     resumen_cambios: str | None = None,
     generated_at: datetime | None = None,
     companies: dict | None = None,
+    evaluator_examples: dict | None = None,
 ) -> str:
     generated_at = generated_at or datetime.now(timezone.utc)
     cards = "".join(
@@ -1819,7 +1818,7 @@ def build_html_report(
       <h2>🧮 Cálculos</h2>
       {_calc_cards(fcf, cagr)}
       {cambios_section}
-      {_try_it_section(companies)}
+      {_try_it_section(companies, evaluator_examples)}
     </section>
     {_frontier()}
     {_mc_section()}

@@ -1,8 +1,10 @@
 import base64
 import hashlib
+import json
 import re
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -263,7 +265,7 @@ def test_try_it_section_absent_without_companies_data():
     # El script siempre menciona estos IDs (debe degradarse sin datos), pero
     # el HTML de la sección en sí solo existe si se le dieron empresas.
     assert 'data-json=' not in html
-    assert '<select id="company-select"' not in html
+    assert 'id="evaluator-form"' not in html
     assert '<h2 id="try-it-title">' not in html
 
 
@@ -274,11 +276,11 @@ def test_try_it_section_has_warning_and_bot_avatar():
         empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
         verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies(),
     )
-    assert "Esto es una prueba" in html
+    assert "EJEMPLO - NO VERIFICADO" in html
     assert "no es asesoría financiera" in html.lower() or "asesoría financiera" in html
     assert "bot-avatar" in html
-    assert 'id="company-select"' in html
-    assert 'id="try-it-result"' in html
+    assert 'id="evaluator-form"' in html
+    assert 'id="evaluator-result"' in html
 
 
 def test_try_it_section_escapes_embedded_company_data():
@@ -311,6 +313,94 @@ def test_try_it_section_js_has_no_syntax_errors():
     assert result.returncode == 0, result.stderr
 
 
+# --- Evaluador por ticker ("Pruébalo con una empresa", EJEMPLO - NO VERIFICADO) ---
+
+_EVALUATOR_EXAMPLES_PATH = (
+    Path(__file__).resolve().parent.parent / "examples" / "evaluator_examples.json"
+)
+
+
+def _load_real_evaluator_examples():
+    return json.loads(_EVALUATOR_EXAMPLES_PATH.read_text(encoding="utf-8"))
+
+
+def test_evaluator_examples_file_covers_aapl_spy_btc_with_required_fields():
+    data = _load_real_evaluator_examples()
+    for ticker in ("AAPL", "MSFT", "NVDA", "SPY", "BTC"):
+        item = data[ticker]
+        assert item["ticker"] == ticker
+        assert item["nombre"]
+        assert item["sector"]
+        assert item["tipo_activo"]
+        assert item["banda_valor_justo_baja"] < item["banda_valor_justo_alta"]
+        assert item["horizonte_minimo_anios"] > 0
+        assert item["fuente"] == "EJEMPLO - NO VERIFICADO"
+
+
+def test_evaluator_section_renders_form_and_embeds_example_data():
+    verified = _verified_fixture()
+    fcf, cagr = _fcf_cagr()
+    html = build_html_report(
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        verified=verified, fcf=fcf, cagr=cagr, companies=None,
+        evaluator_examples=_load_real_evaluator_examples(),
+    )
+    for element_id in ("evaluator-form", "evaluator-ticker", "evaluator-price", "evaluator-horizon", "evaluator-error", "evaluator-result"):
+        assert f'id="{element_id}"' in html
+    assert 'id="evaluator-data"' in html
+    for ticker in ("AAPL", "MSFT", "NVDA", "SPY", "BTC"):
+        assert ticker in html  # el JSON va escapado dentro del atributo data-json
+    assert "EJEMPLO - NO VERIFICADO" in html
+    # El "_meta" del archivo de datos nunca debe llegar al navegador como ticker.
+    assert '"_meta"' not in html
+
+
+def test_evaluator_section_validation_and_not_found_messages_are_in_the_script():
+    from report.html_report import _SCRIPT
+
+    assert "Revisa el ticker / precio." in _SCRIPT
+    assert "Empresa de ejemplo no encontrada." in _SCRIPT
+    assert "/^[A-Z]{1,5}$/" in _SCRIPT
+    assert "PASÓ" in _SCRIPT and "NO PASÓ" in _SCRIPT
+    assert "Qué arreglar primero" in _SCRIPT
+
+
+def test_evaluator_has_qlib_style_flow_stepper():
+    verified = _verified_fixture()
+    fcf, cagr = _fcf_cagr()
+    html = build_html_report(
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        verified=verified, fcf=fcf, cagr=cagr, companies=None,
+        evaluator_examples=_load_real_evaluator_examples(),
+    )
+    assert 'class="flow-stepper"' in html
+    for label in ("Señal", "Riesgo", "Cartera", "Ejecución", "Journal"):
+        assert label in html
+    # Cartera y Ejecución no existen todavía como sección: nunca se enlazan.
+    assert html.count("próximamente") == 2
+    assert 'href="#prueba"' in html
+    assert 'href="#simulacion"' in html
+    assert 'href="#diario"' in html
+    assert "github.com/microsoft/qlib" in html
+    assert "RD-Agent" not in html  # RD-Agent es otro repo: no se instala ni se menciona en la página
+
+
+def test_evaluator_js_has_no_syntax_errors():
+    verified = _verified_fixture()
+    fcf, cagr = _fcf_cagr()
+    html = build_html_report(
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies(),
+        evaluator_examples=_load_real_evaluator_examples(),
+    )
+    script_match = re.search(r"<script>(.*?)</script>", html, re.DOTALL)
+    assert script_match
+    if shutil.which("node") is None:
+        pytest.skip("node no está disponible en este entorno")
+    result = _node_check(script_match.group(1))
+    assert result.returncode == 0, result.stderr
+
+
 def _sample_companies_with_qa():
     companies = _sample_companies()
     companies["FAKE"]["tradingview_symbol"] = "NYSE:FAKE"
@@ -322,19 +412,15 @@ def _sample_companies_with_qa():
 
 
 def test_live_widgets_use_sandboxed_iframe_with_no_dangerous_permissions():
-    verified = _verified_fixture()
-    fcf, cagr = _fcf_cagr()
-    html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
-        verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies_with_qa(),
-    )
+    # La cinta de precios (ticker-tape) es el único widget de TradingView que
+    # queda en la página desde que "Pruébalo con una empresa" pasó a correr
+    # con datos de ejemplo (ver _SCRIPT, función tvFrame): se prueba ahí.
+    html = _plain_html()
     assert "sandbox" in html
     for dangerous in ("allow-forms", "allow-top-navigation", "allow-modals", "allow-pointer-lock"):
         assert dangerous not in html
     assert "embed-widget/" in html
-    assert '"symbol-overview"' in html
-    assert '"timeline"' in html
-    assert "SYMBOL_PATTERN" in html  # el símbolo se valida antes de armar la URL
+    assert '"ticker-tape"' in html
 
 
 def test_chat_section_warns_it_is_not_a_live_chat_and_never_recommends():
@@ -463,7 +549,7 @@ def test_tradingview_widgets_pass_their_config_in_the_url_hash_never_a_script():
 
     assert 'TV_BASE = "https://www.tradingview-widget.com/embed-widget/"' in _SCRIPT
     assert 'encodeURIComponent(JSON.stringify(config))' in _SCRIPT
-    for widget in ("ticker-tape", "advanced-chart", "symbol-overview", "timeline"):
+    for widget in ("ticker-tape",):
         assert f'"{widget}"' in _SCRIPT
     assert "createElement(\"script\")" not in _SCRIPT and "createElement('script')" not in _SCRIPT
 

@@ -1,0 +1,56 @@
+{
+  "_meta": {
+    "proposito": "Datos ilustrativos para el Evaluador ('Pruébalo con una empresa'). No vienen de EDGAR, Yahoo Finance ni ninguna fuente en vivo: son números inventados a propósito para probar la lógica y el flujo del formulario antes de conectar una API real.",
+    "fuente": "EJEMPLO - NO VERIFICADO"
+  },
+  "AAPL": {
+    "ticker": "AAPL",
+    "nombre": "Apple Inc.",
+    "sector": "Tecnología",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 150.0,
+    "banda_valor_justo_alta": 220.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO"
+  },
+  "MSFT": {
+    "ticker": "MSFT",
+    "nombre": "Microsoft Corporation",
+    "sector": "Tecnología",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 280.0,
+    "banda_valor_justo_alta": 380.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO"
+  },
+  "NVDA": {
+    "ticker": "NVDA",
+    "nombre": "NVIDIA Corporation",
+    "sector": "Tecnología / Semiconductores",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 60.0,
+    "banda_valor_justo_alta": 110.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO"
+  },
+  "SPY": {
+    "ticker": "SPY",
+    "nombre": "SPDR S&P 500 ETF Trust",
+    "sector": "Fondo indexado (S&P 500)",
+    "tipo_activo": "ETF",
+    "banda_valor_justo_baja": 400.0,
+    "banda_valor_justo_alta": 520.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO"
+  },
+  "BTC": {
+    "ticker": "BTC",
+    "nombre": "Bitcoin",
+    "sector": "Activo digital / Cripto",
+    "tipo_activo": "Cripto",
+    "banda_valor_justo_baja": 30000.0,
+    "banda_valor_justo_alta": 60000.0,
+    "horizonte_minimo_anios": 0.5,
+    "fuente": "EJEMPLO - NO VERIFICADO"
+  }
+}
