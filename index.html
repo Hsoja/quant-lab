@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-/SSaBN0PPtTABW1Rrd4Z9J9SX0d6WsbrqinysA6xcbA='; img-src 'self'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-veWtUetWeJkQpwxflIcN+1YoY8WMJ7B5dXPBeV9Uhi0='; img-src 'self'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0B1A33">
 <title>SPGI — Reporte Quant Lab</title>
@@ -453,6 +453,34 @@ body { background: var(--bg); }
 .hero h1 { font-size: clamp(2.2rem, 4.7vw, 3.9rem); overflow-wrap: normal; }
 @media (max-width: 860px) { .hero h1 { font-size: clamp(1.8rem, 9.4vw, 3.4rem); } }
 .badge, .try-it-result [class*="badge"] { border-color: var(--bg-tint-strong); }
+
+/* ---------- gráficas con profundidad e interacción ---------- */
+.hero-card, .chart-card, .mc-figure { transform-style: preserve-3d; transition: transform .2s ease-out, box-shadow .2s; }
+.hero-card { animation-fill-mode: backwards; }
+.chart-card, .mc-figure { box-shadow: 0 2px 4px rgba(11, 26, 51, .05), 0 22px 44px -18px rgba(11, 26, 51, .28); padding: 20px; }
+.hero-chart, .line-chart, .mc-chart { touch-action: pan-y; cursor: crosshair; overflow: visible; }
+.hc-mean, .chart-line, .mc-median { filter: drop-shadow(0 7px 5px rgba(31, 111, 235, .38)); }
+.mc-median { stroke-width: 3.5; }
+.mc-path { stroke: rgba(31, 111, 235, .28); }
+.mc-path, .mc-median { stroke-dasharray: 1; animation: ql-draw 1.3s ease-out both; }
+.mc-band-outer, .mc-band-inner, .ql-band { animation: ql-fade 1.2s .4s both; }
+.mc-bar-gain { fill: #1f6feb; } .mc-bar-loss { fill: #e58a91; }
+.mc-chart rect { transform-box: fill-box; transform-origin: bottom; animation: ql-bar .7s ease-out both; filter: drop-shadow(3px 3px 2px rgba(11, 26, 51, .18)); }
+.mc-chart rect:hover { opacity: .7; }
+.ql-grid { stroke: #e4eaf3; stroke-width: 1; stroke-dasharray: 3 4; }
+.ql-rule { stroke: #1f6feb; stroke-width: 1; stroke-dasharray: 4 4; opacity: .55; pointer-events: none; }
+.ql-dot { fill: #fff; stroke: #1f6feb; stroke-width: 3; pointer-events: none; animation: ql-pulse 1.8s ease-in-out infinite; }
+.ql-tip { margin-top: 10px; min-height: 2.8em; background: #0b1a33; color: #fff; border-radius: 14px; padding: 10px 14px; font-size: .9rem; font-weight: 600; box-shadow: 0 12px 24px -10px rgba(11, 26, 51, .6); }
+.ql-replay { margin-top: 10px; min-height: 44px; border: 1px solid var(--line); background: #fff; color: var(--accent-strong); border-radius: 99px; padding: 0 18px; font: 700 .88rem var(--font); cursor: pointer; }
+@keyframes ql-fade { from { opacity: 0; } }
+@keyframes ql-bar { from { transform: scaleY(0); } }
+@keyframes ql-pulse { 50% { stroke-width: 7; stroke-opacity: .55; } }
+@media (max-width: 600px) { .mc-axis { font-size: 19px; } .chart-value-label, .chart-year-label { font-size: 17px; } .mc-figure, .chart-card { padding: 14px; } }
+@media (prefers-reduced-motion: reduce) {
+  .mc-path, .mc-median, .mc-band-outer, .mc-band-inner, .ql-band, .mc-chart rect, .ql-dot { animation: none; }
+}
+svg[tabindex]:focus:not(:focus-visible) { outline: none; }
+@media (max-width: 600px) { .mc-axis { font-size: 15px; } .chart-value-label, .chart-year-label { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -1183,6 +1211,178 @@ body { background: var(--bg); }
       table.parentNode.insertBefore(box, table);
     }
     new MutationObserver(enhance).observe(out, { childList: true });
+  })();
+
+  // --- Solo presentación: profundidad, animación y lectura al tocar en las
+  // gráficas. Lee lo ya dibujado o ya calculado; no cambia ningún resultado.
+  (function () {
+    var NS = "http://www.w3.org/2000/svg";
+    var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var finePointer = window.matchMedia("(pointer: fine)").matches;
+    var uid = 0;
+    function make(tag, attrs, cls) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, String(attrs[k])); });
+      if (cls) n.setAttribute("class", cls);
+      return n;
+    }
+    function gradient(svg, top, bottom) {
+      var id = "qlg" + (++uid);
+      var defs = make("defs");
+      var g = make("linearGradient", { id: id, x1: 0, y1: 0, x2: 0, y2: 1 });
+      g.appendChild(make("stop", { offset: "0%", "stop-color": "#1f6feb", "stop-opacity": top }));
+      g.appendChild(make("stop", { offset: "100%", "stop-color": "#1f6feb", "stop-opacity": bottom }));
+      defs.appendChild(g);
+      svg.insertBefore(defs, svg.firstChild);
+      return "url(#" + id + ")";
+    }
+    function points(path) {
+      return path.getAttribute("d").split(" ").map(function (c) {
+        var xy = c.slice(1).split(",");
+        return { x: Number(xy[0]), y: Number(xy[1]) };
+      });
+    }
+    function line(pts) {
+      return pts.map(function (p, i) { return (i ? "L" : "M") + p.x + "," + p.y; }).join(" ");
+    }
+    // Cursor vertical + punto + globo de texto que siguen al dedo o al mouse.
+    function scrub(svg, host, pts, textFor) {
+      var box = svg.viewBox.baseVal;
+      var rule = make("line", { y1: 0, y2: box.height }, "ql-rule");
+      var dot = make("circle", { r: 6 }, "ql-dot");
+      var tip = document.createElement("div");
+      tip.className = "ql-tip";
+      tip.setAttribute("aria-live", "polite");
+      svg.appendChild(rule);
+      svg.appendChild(dot);
+      host.appendChild(tip);
+      var current = pts.length - 1;
+      function show(i) {
+        current = Math.max(0, Math.min(pts.length - 1, i));
+        var p = pts[current];
+        rule.setAttribute("x1", p.x);
+        rule.setAttribute("x2", p.x);
+        dot.setAttribute("cx", p.x);
+        dot.setAttribute("cy", p.y);
+        tip.textContent = textFor(current);
+        host.classList.add("ql-active");
+      }
+      function move(ev) {
+        var r = svg.getBoundingClientRect();
+        var x = ((ev.clientX - r.left) / r.width) * box.width;
+        var best = 0;
+        pts.forEach(function (p, i) { if (Math.abs(p.x - x) < Math.abs(pts[best].x - x)) best = i; });
+        show(best);
+      }
+      svg.addEventListener("pointermove", move);
+      svg.addEventListener("pointerdown", move);
+      svg.setAttribute("tabindex", "0");
+      svg.addEventListener("keydown", function (ev) {
+        if (ev.key === "ArrowLeft") { ev.preventDefault(); show(current - 1); }
+        if (ev.key === "ArrowRight") { ev.preventDefault(); show(current + 1); }
+      });
+      show(current);
+    }
+    function tilt(node, degrees) {
+      if (calm || !finePointer) return;
+      node.addEventListener("pointermove", function (ev) {
+        var r = node.getBoundingClientRect();
+        var dx = (ev.clientX - r.left) / r.width - 0.5;
+        var dy = (ev.clientY - r.top) / r.height - 0.5;
+        node.style.transform = "perspective(1000px) rotateX(" + (-dy * degrees).toFixed(2) +
+          "deg) rotateY(" + (dx * degrees).toFixed(2) + "deg) translateY(-4px)";
+      });
+      node.addEventListener("pointerleave", function () { node.style.transform = ""; });
+    }
+
+    // Portada: zona sombreada, línea que se redibuja y lectura por paso.
+    var hero = document.querySelector(".hero-card");
+    var chart = hero && hero.querySelector(".hero-chart");
+    if (chart) {
+      var all = Array.prototype.map.call(chart.querySelectorAll(".hc-path"), points);
+      var mean = chart.querySelector(".hc-mean");
+      var meanPts = points(mean);
+      var high = meanPts.map(function (p, i) {
+        return { x: p.x, y: Math.min.apply(null, all.map(function (a) { return a[i].y; })) };
+      });
+      var low = meanPts.map(function (p, i) {
+        return { x: p.x, y: Math.max.apply(null, all.map(function (a) { return a[i].y; })) };
+      });
+      var band = make("path", { d: line(high) + " L" + line(low.slice().reverse()).slice(1) + " Z" }, "ql-band");
+      band.setAttribute("fill", gradient(chart, 0.28, 0.03));
+      chart.insertBefore(band, chart.querySelector(".hc-path"));
+      [30, 75, 120, 165].forEach(function (y) {
+        chart.insertBefore(make("line", { x1: 0, x2: 330, y1: y, y2: y }, "ql-grid"), band);
+      });
+      scrub(chart, hero, meanPts, function (i) {
+        return "Paso " + i + " · promedio " + (100 + (110 - meanPts[i].y) / 1.6).toFixed(1) + " (base 100, ilustración)";
+      });
+      var again = document.createElement("button");
+      again.type = "button";
+      again.className = "ql-replay";
+      again.textContent = "↻ Ver otra vez";
+      again.addEventListener("click", function () {
+        chart.querySelectorAll(".hc-path, .hc-mean, .ql-band").forEach(function (n) {
+          n.style.animation = "none";
+          n.getBoundingClientRect();
+          n.style.animation = "";
+        });
+      });
+      hero.appendChild(again);
+      tilt(hero, 10);
+    }
+
+    // Ingresos por año: barrido por los puntos ya citados.
+    document.querySelectorAll(".chart-card").forEach(function (card) {
+      var svg = card.querySelector(".line-chart");
+      if (!svg) return;
+      var dots = svg.querySelectorAll(".chart-dot");
+      var values = svg.querySelectorAll(".chart-value-label");
+      var years = svg.querySelectorAll(".chart-year-label");
+      var pts = Array.prototype.map.call(dots, function (d) {
+        return { x: Number(d.getAttribute("cx")), y: Number(d.getAttribute("cy")) };
+      });
+      scrub(svg, card, pts, function (i) { return years[i].textContent + " · ingresos " + values[i].textContent; });
+      tilt(card, 4);
+    });
+
+    // Monte Carlo: se vuelve a decorar cada vez que la simulación se redibuja.
+    function money(v) { return "US$ " + Math.round(v).toLocaleString("en-US"); }
+    document.addEventListener("mc-updated", function () {
+      var last = window.__qlLastSim && window.__qlLastSim();
+      var figures = document.querySelectorAll("#mc-results .mc-figure");
+      if (!last || figures.length < 2) return;
+      var s = last.s;
+      var fan = figures[0].querySelector("svg");
+      var median = fan.querySelector(".mc-median");
+      var medianPts = points(median);
+      fan.querySelector(".mc-band-outer").setAttribute("fill", gradient(fan, 0.22, 0.04));
+      fan.querySelectorAll(".mc-path, .mc-median").forEach(function (path, i) {
+        path.setAttribute("pathLength", "1");
+        path.style.animationDelay = (i * 35) + "ms";
+      });
+      scrub(fan, figures[0], medianPts, function (i) {
+        return "Día " + s.stepIdx[i] + " · malo " + money(s.bands[i][0]) + " · medio " +
+          money(s.bands[i][2]) + " · bueno " + money(s.bands[i][4]);
+      });
+      var hist = figures[1].querySelector("svg");
+      var tip = document.createElement("div");
+      tip.className = "ql-tip";
+      figures[1].appendChild(tip);
+      hist.querySelectorAll("rect").forEach(function (bar, i) {
+        bar.style.animationDelay = (i * 25) + "ms";
+        function show() {
+          var from = s.hist.lo + s.hist.width * i;
+          tip.textContent = money(from) + " a " + money(from + s.hist.width) + " · " + s.hist.bins[i] + " simulaciones";
+          figures[1].classList.add("ql-active");
+        }
+        bar.addEventListener("pointerenter", show);
+        bar.addEventListener("pointerdown", show);
+      });
+      tip.textContent = "Toca una barra para ver su rango.";
+      figures[1].classList.add("ql-active");
+      figures.forEach(function (f) { tilt(f, 3); });
+    });
   })();
 
   // --- Motor Monte Carlo (GBM) — Capa B, SIMULADO -------------------------
