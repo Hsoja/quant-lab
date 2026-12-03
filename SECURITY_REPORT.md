@@ -87,3 +87,17 @@ corrigió en la misma sesión (ver tabla).
 
 La CSP mantiene la misma política; solo cambia el hash del script. Sin `innerHTML`, `eval` ni llamadas de red nuevas.
 Pendiente (privacidad): hay commits ya publicados con un correo personal como autor.
+
+## 2026-12-03 · Seguimiento: semgrep completo, B310 de `ingest/price.py` y correo de commits
+
+| Herramienta | Resultado |
+| --- | --- |
+| `pytest` | 96 pasan, 1 omitida (red) |
+| `bandit` (repo completo, sin excluir `ingest/`) | 0 hallazgos (antes: 1 medio pre-existente, `B310` en `ingest/price.py:71`, ver abajo) |
+| `pip-audit` (`requirements.txt`) | sin vulnerabilidades conocidas |
+| `semgrep` (`--config auto`, 307 reglas) | 0 hallazgos (sí se pudo ejecutar en esta sesión; antes de la corrección de abajo marcaba 2 hallazgos "blocking" en `ingest/edgar.py:103` e `ingest/price.py:71`, regla `python.lang.security.audit.dynamic-urllib-use-detected`) |
+| `gitleaks` | sin secretos |
+
+- **B310 de `ingest/price.py:71` resuelto:** ya tenía la validación `if not url.startswith("https://"): raise ...` (igual que `ingest/edgar.py`, QL-1), pero le faltaba el comentario `# nosec B310` que silencia a bandit. Se agregó ese comentario, igual que ya tenía `edgar.py`. Era un hallazgo real de bandit pero no una vulnerabilidad explotable: el esquema ya se valida en tiempo de ejecución antes de abrir la conexión.
+- **semgrep:** en la sesión del 2026-12-02 el registro de reglas no fue accesible (ver tabla de arriba, fila de esa fecha). En esta sesión sí se pudo descargar y correr (`--config auto`, 307 reglas sobre 64 archivos). Encontró 2 hallazgos "blocking" de la misma clase que B310 (uso de `urllib.request.urlopen` con una URL dinámica) en `ingest/edgar.py:103` e `ingest/price.py:71` — bandit no los repite porque su `# nosec` no es la misma sintaxis que semgrep. Ambas líneas ya validan el esquema `https://` antes de abrir la conexión, así que se agregó `# nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected` junto al `# nosec B310` existente, en vez de ignorar el hallazgo sin documentarlo.
+- **Correo personal en commits (privacidad):** no se reescribió el historial (los commits publicados con `katherine.mauricio@icloud.com` como autor quedan igual; reescribir historia público-publicado requeriría forzar el push y romper cualquier clon o PR existente). Se corrigió hacia adelante: `git config --global user.email` y el `user.email` local del clon de trabajo quedaron en `168010747+Hsoja@users.noreply.github.com` (la misma dirección noreply que ya usan los commits recientes de `Hsoja`/`Katherine`), para que los próximos commits no vuelvan a exponer el correo personal.
