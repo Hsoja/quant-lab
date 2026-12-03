@@ -73,3 +73,17 @@ corrigió en la misma sesión (ver tabla).
   - **No verificado:** el comportamiento de los widgets dentro del iframe `sandbox` de la página
     publicada (cada widget se abrió por separado en un navegador y cargó; la página completa se
     probó en Chrome sin acceso a TradingView).
+
+## 2026-12-02 · Rediseño híbrido (solo presentación)
+
+| Herramienta | Resultado |
+| --- | --- |
+| pytest | 96 pasan, 1 omitida (red) |
+| bandit (report/, severidad media o más) | sin hallazgos |
+| pip-audit (requirements.txt) | sin vulnerabilidades conocidas |
+| gitleaks (historial y árbol) | sin secretos |
+| semgrep p/python | no verificado (registro no accesible desde la sesión) |
+| Chromium 320/390/1280 px | sin desborde horizontal ni errores de consola; widgets de TradingView bloqueados en la prueba (no verificados) |
+
+La CSP mantiene la misma política; solo cambia el hash del script. Sin `innerHTML`, `eval` ni llamadas de red nuevas.
+Pendiente (privacidad): hay commits ya publicados con un correo personal como autor.
