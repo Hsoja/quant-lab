@@ -101,3 +101,22 @@ Pendiente (privacidad): hay commits ya publicados con un correo personal como au
 - **B310 de `ingest/price.py:71` resuelto:** ya tenía la validación `if not url.startswith("https://"): raise ...` (igual que `ingest/edgar.py`, QL-1), pero le faltaba el comentario `# nosec B310` que silencia a bandit. Se agregó ese comentario, igual que ya tenía `edgar.py`. Era un hallazgo real de bandit pero no una vulnerabilidad explotable: el esquema ya se valida en tiempo de ejecución antes de abrir la conexión.
 - **semgrep:** en la sesión del 2026-12-02 el registro de reglas no fue accesible (ver tabla de arriba, fila de esa fecha). En esta sesión sí se pudo descargar y correr (`--config auto`, 307 reglas sobre 64 archivos). Encontró 2 hallazgos "blocking" de la misma clase que B310 (uso de `urllib.request.urlopen` con una URL dinámica) en `ingest/edgar.py:103` e `ingest/price.py:71` — bandit no los repite porque su `# nosec` no es la misma sintaxis que semgrep. Ambas líneas ya validan el esquema `https://` antes de abrir la conexión, así que se agregó `# nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected` junto al `# nosec B310` existente, en vez de ignorar el hallazgo sin documentarlo.
 - **Correo personal en commits (privacidad):** no se reescribió el historial (los commits publicados con un correo personal como autor quedan igual; reescribir historia público-publicado requeriría forzar el push y romper cualquier clon o PR existente). Se corrigió hacia adelante: `git config --global user.email` y el `user.email` local del clon de trabajo quedaron en `168010747+Hsoja@users.noreply.github.com` (la misma dirección noreply que ya usan los commits recientes de `Hsoja`/`Katherine`), para que los próximos commits no vuelvan a exponer el correo personal.
+
+## Auditoría 2026-12-03 — herramientas interactivas (rama feat/capas-evaluador-modulos-cartera)
+
+Veredicto: 🟡 **Aprobado con riesgos** (pendientes de aceptación por la dueña).
+
+| Herramienta | Resultado |
+| --- | --- |
+| pytest | Correcto: 116 pasan, 1 omitida (red) |
+| bandit (medio o más, sin tests) | Correcto, sin hallazgos |
+| pip-audit (requirements.txt) | Correcto, sin vulnerabilidades conocidas |
+| gitleaks detect (historial disponible, clon superficial/ramas descargadas) | no leaks found |
+| semgrep | **No verificado**: el registro de reglas no es accesible desde esta sesión |
+| Navegador (Chromium 1280 px y 375 px) | Correcto: sin errores de consola, sin desbordes, cargas XSS se ven como texto |
+| Diff: red, dependencias, rutas, bypass | Sin llamadas de red nuevas, sin dependencias nuevas, sin `innerHTML`/`eval`/`fetch` |
+
+Riesgos residuales: `localStorage` compartido por todo el origen `hsoja.github.io` (solo datos de ejemplo y una nota,
+validados al leer); banderas rojas inventadas junto a nombres de empresas reales (mitigado con etiquetas);
+cifras citadas de SPGI y AAPL reutilizadas de ejecuciones anteriores del pipeline, no re-verificadas contra EDGAR hoy;
+TradingView y Pages sin `frame-ancestors` (ya aceptados antes). Celular físico y DAST: no verificados.

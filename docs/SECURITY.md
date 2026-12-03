@@ -94,3 +94,14 @@ Revisar y ampliar esta tabla en cada fase que añada una superficie nueva.
 - **Hecho: `<canvas>` decorativo** (fondo y orbe): no procesa ninguna entrada ni dato externo.
 - **Riesgo residual (sin cambio):** el contenido de TradingView lo controla un tercero; está dentro
   de un iframe aislado y marcado como no verificado.
+
+## Herramientas interactivas con datos de ejemplo (2026-12-03)
+
+| STRIDE | Riesgo | Mitigación |
+| --- | --- | --- |
+| Tampering / XSS | Texto libre (ticker, precio, %, contexto, diario) | Lista blanca por expresión regular y topes de largo; se pinta solo con `textContent`/`value`; sin `innerHTML` |
+| Tampering | `localStorage` modificado a mano (el origen `hsoja.github.io` lo comparten todas las páginas de la cuenta) | Al leer se valida tipo, tamaño y tickers; lo inválido se ignora |
+| Information disclosure | Contexto o cartera guardados en el equipo | Solo si la persona pulsa guardar; botones de borrar; aviso de no escribir datos personales; nada se envía |
+| Spoofing / engaño | Un dato inventado parece real, sobre todo las banderas rojas de una empresa real | Etiquetas "SIMULADO" / "EJEMPLO - NO VERIFICADO", "datos inventados" en el título, y sin fuente = "no verificado" |
+
+Esto sustituye a las notas anteriores que decían que la página no usa `localStorage`.

@@ -72,6 +72,7 @@ def run(ticker: str, out_dir: str) -> None:
         empresa_ejemplo=ticker, filing_doc_id=filing.doc_id, verified=verified, fcf=fcf, cagr=cagr,
         companies=_load_example_companies(),
         evaluator_examples=_load_evaluator_examples(),
+        report_date=filing.report_date,
     )
 
     Path(out_dir, "reporte.md").write_text(md, encoding="utf-8")
