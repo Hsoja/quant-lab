@@ -24,6 +24,7 @@ from report.report import build_report
 from verify.verifier import verify_all
 
 _EXAMPLES_COMPANIES_PATH = Path(__file__).resolve().parent / "examples" / "companies.json"
+_EVALUATOR_EXAMPLES_PATH = Path(__file__).resolve().parent / "examples" / "evaluator_examples.json"
 
 
 def _load_example_companies() -> dict | None:
@@ -32,6 +33,16 @@ def _load_example_companies() -> dict | None:
     muestra esa sección — nunca se inventan empresas de ejemplo."""
     try:
         return json.loads(_EXAMPLES_COMPANIES_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def _load_evaluator_examples() -> dict | None:
+    """Datos de ejemplo (EJEMPLO - NO VERIFICADO) para el Evaluador por ticker.
+    Nunca provienen de una fuente en vivo; si el archivo falta, la sección
+    de evaluador simplemente no aparece."""
+    try:
+        return json.loads(_EVALUATOR_EXAMPLES_PATH.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
 
@@ -60,6 +71,7 @@ def run(ticker: str, out_dir: str) -> None:
     html = build_html_report(
         empresa_ejemplo=ticker, filing_doc_id=filing.doc_id, verified=verified, fcf=fcf, cagr=cagr,
         companies=_load_example_companies(),
+        evaluator_examples=_load_evaluator_examples(),
     )
 
     Path(out_dir, "reporte.md").write_text(md, encoding="utf-8")
