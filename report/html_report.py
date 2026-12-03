@@ -370,6 +370,178 @@ _SCRIPT = """(function () {
     new MutationObserver(enhance).observe(out, { childList: true });
   })();
 
+  // --- Solo presentación: profundidad, animación y lectura al tocar en las
+  // gráficas. Lee lo ya dibujado o ya calculado; no cambia ningún resultado.
+  (function () {
+    var NS = "http://www.w3.org/2000/svg";
+    var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var finePointer = window.matchMedia("(pointer: fine)").matches;
+    var uid = 0;
+    function make(tag, attrs, cls) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, String(attrs[k])); });
+      if (cls) n.setAttribute("class", cls);
+      return n;
+    }
+    function gradient(svg, top, bottom) {
+      var id = "qlg" + (++uid);
+      var defs = make("defs");
+      var g = make("linearGradient", { id: id, x1: 0, y1: 0, x2: 0, y2: 1 });
+      g.appendChild(make("stop", { offset: "0%", "stop-color": "#1f6feb", "stop-opacity": top }));
+      g.appendChild(make("stop", { offset: "100%", "stop-color": "#1f6feb", "stop-opacity": bottom }));
+      defs.appendChild(g);
+      svg.insertBefore(defs, svg.firstChild);
+      return "url(#" + id + ")";
+    }
+    function points(path) {
+      return path.getAttribute("d").split(" ").map(function (c) {
+        var xy = c.slice(1).split(",");
+        return { x: Number(xy[0]), y: Number(xy[1]) };
+      });
+    }
+    function line(pts) {
+      return pts.map(function (p, i) { return (i ? "L" : "M") + p.x + "," + p.y; }).join(" ");
+    }
+    // Cursor vertical + punto + globo de texto que siguen al dedo o al mouse.
+    function scrub(svg, host, pts, textFor) {
+      var box = svg.viewBox.baseVal;
+      var rule = make("line", { y1: 0, y2: box.height }, "ql-rule");
+      var dot = make("circle", { r: 6 }, "ql-dot");
+      var tip = document.createElement("div");
+      tip.className = "ql-tip";
+      tip.setAttribute("aria-live", "polite");
+      svg.appendChild(rule);
+      svg.appendChild(dot);
+      host.appendChild(tip);
+      var current = pts.length - 1;
+      function show(i) {
+        current = Math.max(0, Math.min(pts.length - 1, i));
+        var p = pts[current];
+        rule.setAttribute("x1", p.x);
+        rule.setAttribute("x2", p.x);
+        dot.setAttribute("cx", p.x);
+        dot.setAttribute("cy", p.y);
+        tip.textContent = textFor(current);
+        host.classList.add("ql-active");
+      }
+      function move(ev) {
+        var r = svg.getBoundingClientRect();
+        var x = ((ev.clientX - r.left) / r.width) * box.width;
+        var best = 0;
+        pts.forEach(function (p, i) { if (Math.abs(p.x - x) < Math.abs(pts[best].x - x)) best = i; });
+        show(best);
+      }
+      svg.addEventListener("pointermove", move);
+      svg.addEventListener("pointerdown", move);
+      svg.setAttribute("tabindex", "0");
+      svg.addEventListener("keydown", function (ev) {
+        if (ev.key === "ArrowLeft") { ev.preventDefault(); show(current - 1); }
+        if (ev.key === "ArrowRight") { ev.preventDefault(); show(current + 1); }
+      });
+      show(current);
+    }
+    function tilt(node, degrees) {
+      if (calm || !finePointer) return;
+      node.addEventListener("pointermove", function (ev) {
+        var r = node.getBoundingClientRect();
+        var dx = (ev.clientX - r.left) / r.width - 0.5;
+        var dy = (ev.clientY - r.top) / r.height - 0.5;
+        node.style.transform = "perspective(1000px) rotateX(" + (-dy * degrees).toFixed(2) +
+          "deg) rotateY(" + (dx * degrees).toFixed(2) + "deg) translateY(-4px)";
+      });
+      node.addEventListener("pointerleave", function () { node.style.transform = ""; });
+    }
+
+    // Portada: zona sombreada, línea que se redibuja y lectura por paso.
+    var hero = document.querySelector(".hero-card");
+    var chart = hero && hero.querySelector(".hero-chart");
+    if (chart) {
+      var all = Array.prototype.map.call(chart.querySelectorAll(".hc-path"), points);
+      var mean = chart.querySelector(".hc-mean");
+      var meanPts = points(mean);
+      var high = meanPts.map(function (p, i) {
+        return { x: p.x, y: Math.min.apply(null, all.map(function (a) { return a[i].y; })) };
+      });
+      var low = meanPts.map(function (p, i) {
+        return { x: p.x, y: Math.max.apply(null, all.map(function (a) { return a[i].y; })) };
+      });
+      var band = make("path", { d: line(high) + " L" + line(low.slice().reverse()).slice(1) + " Z" }, "ql-band");
+      band.setAttribute("fill", gradient(chart, 0.28, 0.03));
+      chart.insertBefore(band, chart.querySelector(".hc-path"));
+      [30, 75, 120, 165].forEach(function (y) {
+        chart.insertBefore(make("line", { x1: 0, x2: 330, y1: y, y2: y }, "ql-grid"), band);
+      });
+      scrub(chart, hero, meanPts, function (i) {
+        return "Paso " + i + " · promedio " + (100 + (110 - meanPts[i].y) / 1.6).toFixed(1) + " (base 100, ilustración)";
+      });
+      var again = document.createElement("button");
+      again.type = "button";
+      again.className = "ql-replay";
+      again.textContent = "↻ Ver otra vez";
+      again.addEventListener("click", function () {
+        chart.querySelectorAll(".hc-path, .hc-mean, .ql-band").forEach(function (n) {
+          n.style.animation = "none";
+          n.getBoundingClientRect();
+          n.style.animation = "";
+        });
+      });
+      hero.appendChild(again);
+      tilt(hero, 10);
+    }
+
+    // Ingresos por año: barrido por los puntos ya citados.
+    document.querySelectorAll(".chart-card").forEach(function (card) {
+      var svg = card.querySelector(".line-chart");
+      if (!svg) return;
+      var dots = svg.querySelectorAll(".chart-dot");
+      var values = svg.querySelectorAll(".chart-value-label");
+      var years = svg.querySelectorAll(".chart-year-label");
+      var pts = Array.prototype.map.call(dots, function (d) {
+        return { x: Number(d.getAttribute("cx")), y: Number(d.getAttribute("cy")) };
+      });
+      scrub(svg, card, pts, function (i) { return years[i].textContent + " · ingresos " + values[i].textContent; });
+      tilt(card, 4);
+    });
+
+    // Monte Carlo: se vuelve a decorar cada vez que la simulación se redibuja.
+    function money(v) { return "US$ " + Math.round(v).toLocaleString("en-US"); }
+    document.addEventListener("mc-updated", function () {
+      var last = window.__qlLastSim && window.__qlLastSim();
+      var figures = document.querySelectorAll("#mc-results .mc-figure");
+      if (!last || figures.length < 2) return;
+      var s = last.s;
+      var fan = figures[0].querySelector("svg");
+      var median = fan.querySelector(".mc-median");
+      var medianPts = points(median);
+      fan.querySelector(".mc-band-outer").setAttribute("fill", gradient(fan, 0.22, 0.04));
+      fan.querySelectorAll(".mc-path, .mc-median").forEach(function (path, i) {
+        path.setAttribute("pathLength", "1");
+        path.style.animationDelay = (i * 35) + "ms";
+      });
+      scrub(fan, figures[0], medianPts, function (i) {
+        return "Día " + s.stepIdx[i] + " · malo " + money(s.bands[i][0]) + " · medio " +
+          money(s.bands[i][2]) + " · bueno " + money(s.bands[i][4]);
+      });
+      var hist = figures[1].querySelector("svg");
+      var tip = document.createElement("div");
+      tip.className = "ql-tip";
+      figures[1].appendChild(tip);
+      hist.querySelectorAll("rect").forEach(function (bar, i) {
+        bar.style.animationDelay = (i * 25) + "ms";
+        function show() {
+          var from = s.hist.lo + s.hist.width * i;
+          tip.textContent = money(from) + " a " + money(from + s.hist.width) + " · " + s.hist.bins[i] + " simulaciones";
+          figures[1].classList.add("ql-active");
+        }
+        bar.addEventListener("pointerenter", show);
+        bar.addEventListener("pointerdown", show);
+      });
+      tip.textContent = "Toca una barra para ver su rango.";
+      figures[1].classList.add("ql-active");
+      figures.forEach(function (f) { tilt(f, 3); });
+    });
+  })();
+
   // --- Motor Monte Carlo (GBM) — Capa B, SIMULADO -------------------------
   // S[t+1] = S[t] * exp((mu - sigma^2/2) dt + sigma sqrt(dt) Z), dt = 1/252.
   // Misma fórmula que calc/montecarlo.py. PRNG con semilla (mulberry32): el
