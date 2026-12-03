@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import html as _html
 import json as _json
+import random
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -326,6 +327,47 @@ _SCRIPT = """(function () {
 
       renderEvaluation(example, price, horizon);
     });
+  })();
+
+  // --- Solo presentación del Evaluador: barra de progreso y tarjetas que se
+  // expanden. Lee lo que la lógica ya dibujó; no calcula ni cambia resultados.
+  (function () {
+    var out = document.getElementById("evaluator-result");
+    if (!out || !("MutationObserver" in window)) return;
+    function toggle(card) {
+      var open = card.classList.toggle("is-open");
+      card.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    function enhance() {
+      var table = out.querySelector(".filtro-table");
+      if (!table || out.querySelector(".ql-progress")) return;
+      var cards = table.querySelectorAll(".filtro-row");
+      var passed = 0;
+      Array.prototype.forEach.call(cards, function (card, i) {
+        if (card.lastChild.textContent === "PASÓ") passed++;
+        card.style.animationDelay = (i * 120) + "ms";
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-expanded", "false");
+        card.addEventListener("click", function () { toggle(card); });
+        card.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(card); }
+        });
+      });
+      var box = document.createElement("div");
+      box.className = "ql-progress";
+      var label = document.createElement("strong");
+      label.textContent = passed + " de " + cards.length + " pasaron";
+      var track = document.createElement("div");
+      track.className = "ql-track";
+      var fill = document.createElement("i");
+      fill.style.width = (cards.length ? (passed / cards.length) * 100 : 0) + "%";
+      track.appendChild(fill);
+      box.appendChild(label);
+      box.appendChild(track);
+      table.parentNode.insertBefore(box, table);
+    }
+    new MutationObserver(enhance).observe(out, { childList: true });
   })();
 
   // --- Motor Monte Carlo (GBM) — Capa B, SIMULADO -------------------------
@@ -1461,6 +1503,33 @@ def _bot_kb(empresa: str, filing_doc_id: str, verified: dict, fcf: FcfResult, ca
     return kb
 
 
+def _hero_chart() -> str:
+    """Ilustración decorativa (trayectorias aleatorias con semilla fija). No son
+    datos de ninguna empresa y se etiqueta como SIMULADO."""
+    rng = random.Random(7)  # nosec B311 - dibujo decorativo, no criptografía
+    paths, total = [], [0.0] * 31
+    for _ in range(14):
+        y, ys = 0.0, [0.0]
+        for _step in range(30):
+            y += rng.gauss(0.8, 5.0)
+            ys.append(y)
+        total = [a + b / 14 for a, b in zip(total, ys)]
+        paths.append(ys)
+
+    def d(ys: list[float]) -> str:
+        return " ".join(f"{'L' if i else 'M'}{i * 11},{max(4, min(176, 110 - v * 1.6)):.1f}" for i, v in enumerate(ys))
+
+    thin = "".join(
+        f'<path class="hc-path" pathLength="1" style="animation-delay:{i * 70}ms" d="{d(ys)}"/>'
+        for i, ys in enumerate(paths)
+    )
+    return (
+        '<svg class="hero-chart" viewBox="0 0 330 180" role="img" '
+        'aria-label="Ilustración de una simulación Monte Carlo: muchas trayectorias y su promedio">'
+        f'{thin}<path class="hc-mean" pathLength="1" d="{d(total)}"/></svg>'
+    )
+
+
 def _hero(empresa_ejemplo: str, filing_doc_id: str, generated_at: datetime, verified: dict | None = None) -> str:
     cited = derived = missing = 0
     for key, _label in _DISPLAY_ORDER:
@@ -1480,24 +1549,32 @@ def _hero(empresa_ejemplo: str, filing_doc_id: str, generated_at: datetime, veri
         warn_line = "Ninguna cifra quedó sin verificar."
         warn_ico = '<span class="ico ico-ok">✓</span>'
     return f"""
-  <section class="hero wrap">
-    <div>
-      <span class="eyebrow"><span class="dot-live" aria-hidden="true"></span>Monitor de reportes con citas verificables</span>
-      <h1>Qué dice el reporte, <em class="accent-text">y qué podría pasar.</em></h1>
-      <p class="lead">Dos capas separadas a propósito: arriba, hechos con cita del documento oficial; abajo,
-      escenarios simulados que no son predicciones. Nunca se mezclan.</p>
-      <div class="chips">
-        <span class="pill">{_esc(empresa_ejemplo)}</span>
-        <span class="pill">{_esc(filing_doc_id)}</span>
-        <span class="pill">generado {_esc(generated_at.strftime('%Y-%m-%d %H:%M UTC'))}</span>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow">Datos <span aria-hidden="true">→</span> Decisión</span>
+        <h1>Decide con datos, <em class="accent-text">no con corazonadas.</em></h1>
+        <p class="lead">Lo verificado lleva cita. Lo simulado lleva etiqueta. Nunca se mezclan.</p>
+        <div class="hero-cta">
+          <a class="btn" href="#prueba">Probar el Evaluador</a>
+          <a class="btn btn-ghost" href="#como-funciona">Cómo se verifica</a>
+          <button type="button" class="btn btn-ghost" data-open-bot>Preguntarle a Quant</button>
+        </div>
       </div>
-      <div class="hero-cta">
-        <a class="btn" href="#reporte">Ver el reporte ↓</a>
-        <button type="button" class="btn btn-ghost" data-open-bot>🤖 Preguntarle a Quant</button>
-      </div>
+      <figure class="hero-card">
+        <figcaption><strong>Monte Carlo</strong><span class="hero-tag">SIMULADO · ILUSTRACIÓN</span></figcaption>
+        {_hero_chart()}
+        <p>Muchos futuros posibles y su promedio. No es una predicción.</p>
+      </figure>
     </div>
-    <aside class="agent-card reveal" aria-label="Estado de la verificación">
-      <div class="agent-top"><span class="dot-live" aria-hidden="true"></span>VERIFICACIÓN COMPLETADA</div>
+    <nav class="wrap hero-tabs" aria-label="Accesos rápidos">
+      <a href="#prueba">Evaluar</a>
+      <a href="#como-funciona">Aprender</a>
+      <span>Cartera <small>pronto</small></span>
+      <a href="#diario">Diario</a>
+    </nav>
+    <aside class="wrap agent-card reveal" aria-label="Estado de la verificación">
+      <div class="agent-top"><span class="dot-live" aria-hidden="true"></span>EJEMPLO {_esc(empresa_ejemplo)} · VERIFICACIÓN COMPLETADA</div>
       <div class="agent-metrics">
         <div class="agent-metric"><small>Citadas</small><b>{cited}</b></div>
         <div class="agent-metric"><small>Derivadas</small><b>{derived}</b></div>
@@ -1508,6 +1585,7 @@ def _hero(empresa_ejemplo: str, filing_doc_id: str, generated_at: datetime, veri
         <li><span class="ico ico-info">ƒ</span><span>{derived} derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
         <li>{warn_ico}<span>{_esc(warn_line)}</span></li>
       </ul>
+      <p class="hero-doc">{_esc(filing_doc_id)} · generado {_esc(generated_at.strftime('%Y-%m-%d %H:%M UTC'))}</p>
     </aside>
   </section>"""
 
@@ -1796,7 +1874,7 @@ def build_html_report(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="{_CSP}">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0B1A33">
 <title>{_esc(empresa_ejemplo)} — Reporte Quant Lab</title>
 <style>{_STYLE}</style>
 </head>
