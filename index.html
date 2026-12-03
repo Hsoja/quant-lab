@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-veWtUetWeJkQpwxflIcN+1YoY8WMJ7B5dXPBeV9Uhi0='; img-src 'self'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-3JIy9JD3BHWYDOLSOTDPjJo5xfblXH13NVX87fMzHFk='; img-src 'self'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0B1A33">
 <title>SPGI — Reporte Quant Lab</title>
@@ -453,34 +453,103 @@ body { background: var(--bg); }
 .hero h1 { font-size: clamp(2.2rem, 4.7vw, 3.9rem); overflow-wrap: normal; }
 @media (max-width: 860px) { .hero h1 { font-size: clamp(1.8rem, 9.4vw, 3.4rem); } }
 .badge, .try-it-result [class*="badge"] { border-color: var(--bg-tint-strong); }
-
-/* ---------- gráficas con profundidad e interacción ---------- */
-.hero-card, .chart-card, .mc-figure { transform-style: preserve-3d; transition: transform .2s ease-out, box-shadow .2s; }
-.hero-card { animation-fill-mode: backwards; }
-.chart-card, .mc-figure { box-shadow: 0 2px 4px rgba(11, 26, 51, .05), 0 22px 44px -18px rgba(11, 26, 51, .28); padding: 20px; }
-.hero-chart, .line-chart, .mc-chart { touch-action: pan-y; cursor: crosshair; overflow: visible; }
-.hc-mean, .chart-line, .mc-median { filter: drop-shadow(0 7px 5px rgba(31, 111, 235, .38)); }
-.mc-median { stroke-width: 3.5; }
-.mc-path { stroke: rgba(31, 111, 235, .28); }
-.mc-path, .mc-median { stroke-dasharray: 1; animation: ql-draw 1.3s ease-out both; }
-.mc-band-outer, .mc-band-inner, .ql-band { animation: ql-fade 1.2s .4s both; }
-.mc-bar-gain { fill: #1f6feb; } .mc-bar-loss { fill: #e58a91; }
-.mc-chart rect { transform-box: fill-box; transform-origin: bottom; animation: ql-bar .7s ease-out both; filter: drop-shadow(3px 3px 2px rgba(11, 26, 51, .18)); }
-.mc-chart rect:hover { opacity: .7; }
-.ql-grid { stroke: #e4eaf3; stroke-width: 1; stroke-dasharray: 3 4; }
-.ql-rule { stroke: #1f6feb; stroke-width: 1; stroke-dasharray: 4 4; opacity: .55; pointer-events: none; }
-.ql-dot { fill: #fff; stroke: #1f6feb; stroke-width: 3; pointer-events: none; animation: ql-pulse 1.8s ease-in-out infinite; }
-.ql-tip { margin-top: 10px; min-height: 2.8em; background: #0b1a33; color: #fff; border-radius: 14px; padding: 10px 14px; font-size: .9rem; font-weight: 600; box-shadow: 0 12px 24px -10px rgba(11, 26, 51, .6); }
-.ql-replay { margin-top: 10px; min-height: 44px; border: 1px solid var(--line); background: #fff; color: var(--accent-strong); border-radius: 99px; padding: 0 18px; font: 700 .88rem var(--font); cursor: pointer; }
-@keyframes ql-fade { from { opacity: 0; } }
-@keyframes ql-bar { from { transform: scaleY(0); } }
-@keyframes ql-pulse { 50% { stroke-width: 7; stroke-opacity: .55; } }
-@media (max-width: 600px) { .mc-axis { font-size: 19px; } .chart-value-label, .chart-year-label { font-size: 17px; } .mc-figure, .chart-card { padding: 14px; } }
-@media (prefers-reduced-motion: reduce) {
-  .mc-path, .mc-median, .mc-band-outer, .mc-band-inner, .ql-band, .mc-chart rect, .ql-dot { animation: none; }
+/* Capas, buscador, módulos, cartera, móvil. Capa A: blanco + azul. Capa B: amarillo + naranja. */
+.capa { border-radius: var(--radius); padding: 18px; margin: 14px 0; }
+.capa h4 { margin: 8px 0 10px; font-size: 1rem; }
+.capa-a { background: #fff; border: 3px solid var(--accent); box-shadow: var(--shadow-sm); }
+.capa-tag { display: inline-block; background: var(--accent); color: #fff; font-weight: 800; font-size: .78rem; letter-spacing: .05em; padding: 4px 10px; border-radius: 6px; }
+.capa-b { background: #fffbe6; border: 3px solid #ea580c; }
+.capa-b-tag { margin: 0 0 6px; color: #c2410c; font-weight: 900; font-size: clamp(1.2rem, 4.2vw, 2rem); line-height: 1.15; letter-spacing: -.01em; }
+.layer-a { background: #fff; border: 3px solid var(--accent); border-radius: 24px; padding: 20px; }
+.layer-a > .layer-tag { background: var(--accent); color: #fff; font-weight: 800; }
+.layer-b { background: #fffbe6; border: 3px solid #ea580c; border-radius: 24px; padding: 20px; }
+.nv-box { background: var(--bad-tint); border: 2px solid #fca5a5; color: #991b1b; border-radius: 12px; padding: 10px 14px; font-weight: 700; margin: 0 0 14px; font-size: .92rem; }
+.sin-fuente { background: var(--bad-tint); border: 1px solid #fca5a5; color: #991b1b; border-radius: 10px; padding: 10px 14px; font-weight: 600; }
+.nv { color: #b91c1c; font-weight: 700; }
+.ej-tag { display: inline-block; border: 2px dashed #64748b; color: #334155; border-radius: 8px; padding: 3px 10px; font-weight: 800; font-size: .8rem; margin: 12px 0 0; }
+.cifra { padding: 9px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.cifra small, .tabla small { display: block; color: var(--muted); font-size: .76rem; }
+.cifra summary, .tabla summary { cursor: pointer; color: var(--accent); font-size: .82rem; font-weight: 600; }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 22px; margin: 26px 0; box-shadow: var(--shadow-sm); }
+.panel h2 { margin-bottom: 10px; }
+.row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items: end; }
+.row > div { min-width: 0; }
+.row .btn { justify-content: center; min-height: 44px; }
+#search-input { font-size: 1.15rem; padding: 14px; }
+.search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.chips-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.chips-row .chip { min-height: 40px; }
+.rise { animation: rise .45s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+.tabla { width: 100%; border-collapse: collapse; margin: 12px 0; background: #fff; font-size: .86rem; }
+.tabla th, .tabla td { border-bottom: 1px solid var(--line); padding: 9px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.tabla th { font-size: .72rem; text-transform: uppercase; color: var(--muted); }
+.tabla code { font-family: var(--mono); font-size: .76rem; }
+.tabla details { max-width: 280px; }
+.origen { display: inline-block; font-weight: 800; font-size: .68rem; padding: 2px 7px; border-radius: 5px; }
+.origen-A { background: var(--accent); color: #fff; }
+.origen-ejemplo { border: 2px dashed #64748b; color: #334155; }
+.origen-sin-fuente { background: var(--bad-tint); color: #991b1b; border: 1px solid #fca5a5; }
+.estado { font-weight: 800; white-space: nowrap; }
+.estado-si { color: #15803d; } .estado-no { color: #b91c1c; } .estado-nv { color: #991b1b; white-space: normal; }
+.veredicto { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; padding: 12px 16px; border-radius: 12px; margin-top: 14px; border: 2px solid; }
+.veredicto.si { border-color: #16a34a; background: var(--ok-tint); } .veredicto.no { border-color: #dc2626; background: var(--bad-tint); }
+.veredicto strong { font-size: 1.3rem; }
+.bloque { margin-top: 14px; } .bloque p { margin: 4px 0; }
+.tu-decides { font-weight: 800; font-size: 1.1rem; }
+.formula { font-family: var(--mono); font-size: .78rem; color: #475569; }
+.disclaimer-mini { font-weight: 700; font-size: .88rem; }
+.modulo { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); margin: 10px 0; padding: 0 18px; }
+.modulo > summary { cursor: pointer; padding: 16px 0; font-weight: 800; font-size: 1.05rem; }
+.modulo[open] { padding-bottom: 18px; }
+.tarjeta { border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; margin: 8px 0; background: #fff; }
+.tarjeta > summary { cursor: pointer; padding: 13px 0; display: flex; gap: 10px; align-items: center; justify-content: space-between; font-weight: 600; }
+.tarjeta[open] { padding-bottom: 12px; }
+.nivel { font-weight: 800; border-radius: 6px; padding: 2px 8px; border: 2px solid; font-size: .76rem; }
+.nivel-verde .nivel { color: #15803d; } .nivel-amarillo .nivel { color: #a16207; } .nivel-rojo .nivel, .nivel-nv .nivel { color: #b91c1c; }
+.pie-wrap { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.pie { width: 180px; height: 180px; animation: spin-in .8s ease both; }
+@keyframes spin-in { from { opacity: 0; transform: rotate(-90deg) scale(.8); } }
+.slice.s0 { stroke: #1e3a8a; } .slice.s1 { stroke: #2563eb; } .slice.s2 { stroke: #60a5fa; } .slice.s3 { stroke: #93c5fd; } .slice.s4 { stroke: #1d4ed8; } .slice.s5 { stroke: #bfdbfe; } .slice.sx { stroke: #e2e8f0; }
+.pie-legend { list-style: none; padding: 0; }
+.pie-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 3px; }
+i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #60a5fa; } i.s3 { background: #93c5fd; } i.s4 { background: #1d4ed8; } i.s5 { background: #bfdbfe; } i.sx { background: #e2e8f0; }
+.diary textarea.corta { min-height: 66px; }
+.diary input[readonly] { background: var(--s2); }
+.mc-adv { display: contents; }
+.mc-adv[hidden] { display: none; }
+[hidden] { display: none !important; }
+.legal-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 85; background: #0f172a; color: #e2e8f0; font-size: .72rem; text-align: center; padding: 5px 10px calc(5px + env(safe-area-inset-bottom)); line-height: 1.3; }
+.bottom-nav { display: none; }
+.bot-fab { bottom: 44px; }
+.bot-input-row, .bot-fine { position: relative; }
+.bot-drawer { z-index: 120; } .bot-scrim { z-index: 110; }
+@media (max-width: 720px) {
+  .wrap { padding-left: 14px; padding-right: 14px; }
+  .panel, .layer-a, .layer-b { padding: 14px; }
+  .search-row, .row { grid-template-columns: minmax(0, 1fr); }
+  input, select, textarea { font-size: 16px !important; }
+  .btn { min-height: 46px; justify-content: center; }
+  .stack thead { display: none; }
+  .stack, .stack tbody, .stack tr, .stack td { display: block; width: 100%; }
+  .stack tr { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-bottom: 10px; }
+  .stack td { border: 0; padding: 4px 0; }
+  .stack td::before { content: attr(data-label); display: block; font-size: .68rem; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .stack td.cerrada { display: none; }
+  .stack tr td:first-child { cursor: pointer; }
+  .bottom-nav { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 34px; z-index: 86; background: #fff; border-top: 1px solid var(--line); }
+  .bottom-nav a { display: flex; flex-direction: column; align-items: center; text-decoration: none; color: var(--text); font-size: .74rem; font-weight: 700; padding: 7px 0; }
+  .bottom-nav span { font-size: 1.2rem; }
+  .bot-fab { bottom: 100px; right: 12px; } .bot-greet { display: none; }
+  footer { padding-bottom: 120px; }
 }
-svg[tabindex]:focus:not(:focus-visible) { outline: none; }
-@media (max-width: 600px) { .mc-axis { font-size: 15px; } .chart-value-label, .chart-year-label { font-size: 15px; } }
+.tabla th:last-child, .tabla td:last-child { min-width: 72px; }
+@media (max-width: 720px) {
+  .site-header .nav { display: none; }
+  #monitor-static .grid .card:not(.abierta) > :not(header) { display: none; }
+  #monitor-static .grid .card > header { cursor: pointer; margin: 0; }
+  #monitor-static .grid .card > header::after { content: "▾"; }
+}
 </style>
 </head>
 <body>
@@ -495,15 +564,17 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
   <header class="site-header">
     <div class="wrap">
       <span class="brand">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#06070d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/></svg></span>
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/></svg></span>
         Quant <span class="lab">Lab</span>
       </span>
       <nav class="nav" aria-label="Secciones">
-        <a href="#reporte">1 · Reporte</a>
-        <a href="#prueba">Pruébalo</a>
-        <a href="#simulacion">2 · Simulación</a>
-        <a href="#diario">3 · Diario</a>
-        <a href="#como-funciona">Cómo se verifica</a>
+        <a href="#prueba">Evaluar</a>
+        <a href="#reporte">Monitor</a>
+        <a href="#simulacion">Monte Carlo</a>
+        <a href="#modulos">Herramientas</a>
+        <a href="#cartera">Cartera</a>
+        <a href="#diario">Diario</a>
+        <a href="#como-funciona">Aprender</a>
       </nav>
       <span class="clock"><span class="dot-live" aria-hidden="true"></span><span id="clock">--:--:-- UTC</span></span>
       <span class="pill">Solo investigación</span>
@@ -533,7 +604,7 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
     <nav class="wrap hero-tabs" aria-label="Accesos rápidos">
       <a href="#prueba">Evaluar</a>
       <a href="#como-funciona">Aprender</a>
-      <span>Cartera <small>pronto</small></span>
+      <a href="#cartera">Cartera</a>
       <a href="#diario">Diario</a>
     </nav>
     <aside class="wrap agent-card reveal" aria-label="Estado de la verificación">
@@ -548,12 +619,48 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
         <li><span class="ico ico-info">ƒ</span><span>1 derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
         <li><span class="ico ico-warn">!</span><span>1 sin verificar: quedan fuera de todo cálculo.</span></li>
       </ul>
-      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-11-19 03:47 UTC</p>
+      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-03 18:42 UTC</p>
     </aside>
   </section>
   <main class="wrap">
+    
+    <section class="panel" id="buscar" aria-labelledby="search-title">
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <h2 id="search-title"><label for="search-input">Escribe una empresa: SPGI, AAPL, MSFT, NVDA...</label></h2>
+      <div class="search-row">
+        <input id="search-input" type="text" maxlength="5" autocomplete="off" autocapitalize="characters"
+               placeholder="Escribe una empresa: SPGI, AAPL, MSFT, NVDA...">
+        <button type="button" class="btn" id="search-btn">Buscar</button>
+      </div>
+      <div class="chips-row"><button type="button" class="chip" data-ticker="SPGI">SPGI</button><button type="button" class="chip" data-ticker="AAPL">AAPL</button><button type="button" class="chip" data-ticker="MSFT">MSFT</button><button type="button" class="chip" data-ticker="SPY">SPY</button><button type="button" class="chip" data-ticker="BTC">BTC</button></div>
+      <p id="search-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="search-result" aria-live="polite"></div>
+    </section>
+    <section class="panel" id="prueba" aria-labelledby="try-it-title">
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <nav class="flow-stepper" aria-label="Flujo del Evaluador (estilo Qlib)"><a class="flow-step" href="#prueba"><span class="flow-step-num">1</span> Señal</a><span class="flow-arrow" aria-hidden="true">→</span><a class="flow-step" href="#simulacion"><span class="flow-step-num">2</span> Riesgo</a><span class="flow-arrow" aria-hidden="true">→</span><a class="flow-step" href="#cartera"><span class="flow-step-num">3</span> Cartera</a><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step is-disabled"><span class="flow-step-num">4</span> Ejecución <em>(próximamente)</em></span><span class="flow-arrow" aria-hidden="true">→</span><a class="flow-step" href="#diario"><span class="flow-step-num">5</span> Journal</a></nav><p class="flow-stepper-caption">Flujo de referencia tipo <a href="https://github.com/microsoft/qlib" target="_blank" rel="noopener noreferrer">Microsoft Qlib</a> (Research, 2020, MIT) — ninguna librería se instala aquí, solo se muestran los pasos conectados en vez de sueltos.</p>
+      <h2 id="try-it-title">Evaluador: PASA / NO PASA</h2>
+      <p class="section-intro">Ticker, tu precio y tu horizonte. Los filtros con datos inventados dicen
+      <strong>EJEMPLO - NO VERIFICADO</strong>; solo lo citado de un 10-K se marca Capa A.</p>
+      <div id="evaluator-form" class="row">
+        <div><label class="try-it-label" for="evaluator-ticker">Ticker</label>
+          <input id="evaluator-ticker" type="text" maxlength="5" autocomplete="off" autocapitalize="characters"></div>
+        <div><label class="try-it-label" for="evaluator-price">Tu precio (US$)</label>
+          <input id="evaluator-price" type="text" inputmode="decimal" maxlength="20" autocomplete="off"></div>
+        <div><label class="try-it-label" for="evaluator-horizon">Horizonte</label>
+          <select id="evaluator-horizon"><option value="0.25">3 meses</option><option value="0.5">6 meses</option>
+            <option value="1" selected>1 año</option><option value="3">3 años</option></select></div>
+        <button type="button" class="btn" id="evaluator-form-btn">Evaluar</button>
+      </div>
+      <p id="evaluator-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="evaluator-result" aria-live="polite"></div>
+    </section>
     <section class="layer layer-a" id="reporte">
       <span class="layer-tag">CAPA A · HECHOS VERIFICADOS</span>
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <div id="monitor-dyn"></div>
+      <div id="monitor-static" data-company="SPGI">
+      <p class="card-note">SPGI · Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
       
     <section class="risk reveal" aria-labelledby="risk-title">
       <h2 id="risk-title">⚠️ Riesgo y limitaciones (léase primero)</h2>
@@ -564,7 +671,7 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
     </section>
       <h2>📊 Cifras con fuente</h2>
       <p class="section-intro">Cada tarjeta dice si la cifra está citada, es derivada de otras, o no se pudo verificar.</p>
-      <div class="kpi-row">
+      <p class="card-note">Resumen · Fuente: 10-K SEC EDGAR (CIK0000064040-0000064040-26-000013) · Fecha del reporte: 2025-12-31 · la frase exacta de cada cifra está abajo.</p><div class="kpi-row">
       <article class="kpi t-vio reveal spot">
         <div class="kpi-body">
           <p class="kpi-label"><span aria-hidden="true">💰</span>Ingresos</p>
@@ -615,8 +722,9 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
           <span class="badge badge-ok">citado</span>
         </header>
         <p class="card-value" data-count="15336000000.0">US$ 15,336,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
         <details class="card-detail">
-          <summary>Ver fuente</summary>
+          <summary>Ver fuente y frase exacta</summary>
           <div>CIK0000064040-0000064040-26-000013 · Estado de resultados<blockquote>ts of Income                                            (in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336</blockquote></div>
         </details>
       </article>
@@ -627,8 +735,9 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
           <span class="badge badge-ok">citado</span>
         </header>
         <p class="card-value" data-count="6478000000.0">US$ 6,478,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
         <details class="card-detail">
-          <summary>Ver fuente</summary>
+          <summary>Ver fuente y frase exacta</summary>
           <div>CIK0000064040-0000064040-26-000013 · Estado de resultados<blockquote>n dispositions, net   ( 273 )      ( 59 )      70       Equity in income on unconsolidated subsidiaries   ( 28 )      ( 43 )      ( 36 )      Operating profit  6,478</blockquote></div>
         </details>
       </article>
@@ -639,8 +748,9 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
           <span class="badge badge-ok">citado</span>
         </header>
         <p class="card-value" data-count="1179000000.0">US$ 1,179,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
         <details class="card-detail">
-          <summary>Ver fuente</summary>
+          <summary>Ver fuente y frase exacta</summary>
           <div>CIK0000064040-0000064040-26-000013 · Estado de flujo de efectivo<blockquote>reportable segments  1,164       1,160       1,129       185       118       139       Corporate  15       13       14       10       6       4       Total  $  1,179</blockquote></div>
         </details>
       </article>
@@ -651,8 +761,9 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
           <span class="badge badge-info">derivado</span>
         </header>
         <p class="card-value" data-count="7657000000.0">US$ 7,657,000,000</p>
+        <p class="card-note">Fuente: derivado del 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
         <details class="card-detail">
-          <summary>Ver fuente</summary>
+          <summary>Ver fuente y frase exacta</summary>
           <div>EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).</div>
         </details>
       </article>
@@ -663,8 +774,9 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
           <span class="badge badge-ok">citado</span>
         </header>
         <p class="card-value" data-count="1407000000.0">US$ 1,407,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
         <details class="card-detail">
-          <summary>Ver fuente</summary>
+          <summary>Ver fuente y frase exacta</summary>
           <div>CIK0000064040-0000064040-26-000013 · Estado de resultados<blockquote>est expense, net  287       297       334                     Income before taxes on income  6,227       5,308       3,671       Provision for taxes on income  1,407</blockquote></div>
         </details>
       </article>
@@ -675,8 +787,9 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
           <span class="badge badge-ok">citado</span>
         </header>
         <p class="card-value" data-count="1502000000.0">US$ 1,502,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
         <details class="card-detail">
-          <summary>Ver fuente</summary>
+          <summary>Ver fuente y frase exacta</summary>
           <div>CIK0000064040-0000064040-26-000013 · Notas al estado de flujo de efectivo<blockquote>ear  $  1,745       $  1,666       $  1,291       Cash paid during the year for:              Interest  $  390       $  391       $  369       Income taxes  $  1,502</blockquote></div>
         </details>
       </article>
@@ -687,8 +800,9 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
           <span class="badge badge-ok">citado</span>
         </header>
         <p class="card-value" data-count="195000000.0">US$ 195,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
         <details class="card-detail">
-          <summary>Ver fuente</summary>
+          <summary>Ver fuente y frase exacta</summary>
           <div>CIK0000064040-0000064040-26-000013 · Estado de flujo de efectivo / nota de propiedad, planta y equipo<blockquote>1,129       185       118       139       Corporate  15       13       14       10       6       4       Total  $  1,179       $  1,173       $  1,143       $  195</blockquote></div>
         </details>
       </article>
@@ -699,8 +813,9 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
           <span class="badge badge-warn">no verificado</span>
         </header>
         <p class="card-value">no verificado</p>
+        <p class="card-note">Fuente: no verificado · Fecha del reporte: no verificado</p>
         <details class="card-detail">
-          <summary>Ver fuente</summary>
+          <summary>Ver fuente y frase exacta</summary>
           <div>Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado.</div>
         </details>
       </article>
@@ -712,51 +827,17 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
         <header class="card-head"><span class="card-icon" aria-hidden="true">🧮</span><h3>FCF</h3></header>
         <p class="card-value">no verificado</p>
         <p class="card-note">FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto.</p>
+        <p class="card-note">Fórmula: EBITDA − impuestos − CAPEX − ΔWK · Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
       </article>
       <article class="card reveal spot">
         <header class="card-head"><span class="card-icon" aria-hidden="true">📈</span><h3>CAGR de ingresos</h3></header>
         <p class="card-value" data-count="10.770153950216987" data-suffix="%">+10.77%</p>
         <p class="card-note">CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años).</p>
+        <p class="card-note">Fórmula: (final / inicial)^(1/años) − 1 · Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
       </article>
     </section>
       
-      
-    <section class="try-it reveal" id="prueba" aria-labelledby="try-it-title">
-      <nav class="flow-stepper" aria-label="Flujo del Evaluador (estilo Qlib)"><a class="flow-step" href="#prueba"><span class="flow-step-num">1</span> Señal</a><span class="flow-arrow" aria-hidden="true">→</span><a class="flow-step" href="#simulacion"><span class="flow-step-num">2</span> Riesgo</a><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step is-disabled"><span class="flow-step-num">3</span> Cartera <em>(próximamente)</em></span><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step is-disabled"><span class="flow-step-num">4</span> Ejecución <em>(próximamente)</em></span><span class="flow-arrow" aria-hidden="true">→</span><a class="flow-step" href="#diario"><span class="flow-step-num">5</span> Journal</a></nav><p class="flow-stepper-caption">Flujo de referencia tipo <a href="https://github.com/microsoft/qlib" target="_blank" rel="noopener noreferrer">Microsoft Qlib</a> (Research, 2020, MIT) — ninguna librería se instala aquí, solo se muestran los pasos conectados en vez de sueltos.</p>
-      <p class="try-it-warning">
-        <strong>⚠️ EJEMPLO - NO VERIFICADO.</strong> Este evaluador corre con datos ilustrativos
-        guardados en la página, no con precios ni cifras en vivo. Sirve para probar la lógica y el
-        flujo antes de conectar una fuente real (SEC EDGAR, SEDAR+, FRED, etc.). Nunca es asesoría
-        financiera ni una señal de compra o venta.
-      </p>
-      <div class="try-it-head">
-        <span class="bot-avatar" aria-hidden="true">🤖</span>
-        <div>
-          <h2 id="try-it-title">Pruébalo con una empresa</h2>
-          <p class="section-intro">Escribe un ticker de ejemplo, tu precio y tu horizonte — el evaluador corre con datos de ejemplo guardados en la página, nunca con una llamada de red.</p>
-        </div>
       </div>
-      <form id="evaluator-form" class="evaluator-form" novalidate>
-        <div class="evaluator-field">
-          <label class="try-it-label" for="evaluator-ticker">Empresa / ticker</label>
-          <input id="evaluator-ticker" class="try-it-input" type="text" autocomplete="off"
-                 maxlength="5" placeholder="Ej. AAPL" aria-describedby="evaluator-error">
-        </div>
-        <div class="evaluator-field">
-          <label class="try-it-label" for="evaluator-price">Precio que te parece justo (o precio actual)</label>
-          <input id="evaluator-price" class="try-it-input" type="number" step="0.01" min="0" placeholder="Ej. 180.00">
-        </div>
-        <div class="evaluator-field">
-          <label class="try-it-label" for="evaluator-horizon">Horizonte (años)</label>
-          <input id="evaluator-horizon" class="try-it-input" type="number" step="0.5" min="0" value="1">
-        </div>
-        <button type="submit" class="btn evaluator-submit">Evaluar</button>
-      </form>
-      <p id="evaluator-error" class="evaluator-error" role="alert" hidden></p>
-      <div id="evaluator-result" class="try-it-result" aria-live="polite"></div>
-    </section>
-    <div id="companies-data" hidden data-json="{&quot;SPGI&quot;:{&quot;ticker&quot;:&quot;SPGI&quot;,&quot;tradingview_symbol&quot;:&quot;NYSE:SPGI&quot;,&quot;filing_doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;report_date&quot;:&quot;2025-12-31&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2025-12-31)&quot;,&quot;value&quot;:15336000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;ts of Income                                            (in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:6478000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;n dispositions, net   ( 273 )      ( 59 )      70       Equity in income on unconsolidated subsidiaries   ( 28 )      ( 43 )      ( 36 )      Operating profit  6,478&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:7657000000.0,&quot;derivado&quot;:true,&quot;no_verificado&quot;:false,&quot;nota&quot;:&quot;EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:4471000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;Less: net income attributable to noncontrolling interests   ( 349 )      ( 315 )      ( 267 )                    Net income attributable to S&amp;P Global Inc.  $  4,471&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:195000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;1,129       185       118       139       Corporate  15       13       14       10       6       4       Total  $  1,179       $  1,173       $  1,143       $  195&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:null,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado.&quot;,&quot;citation&quot;:null}},&quot;revenue_series&quot;:[{&quot;period_end&quot;:&quot;2023-12-31&quot;,&quot;value&quot;:12497000000.0},{&quot;period_end&quot;:&quot;2024-12-31&quot;,&quot;value&quot;:14208000000.0},{&quot;period_end&quot;:&quot;2025-12-31&quot;,&quot;value&quot;:15336000000.0}],&quot;qa&quot;:[{&quot;pregunta&quot;:&quot;¿Cómo le fue en ingresos y crecimiento?&quot;,&quot;respuesta&quot;:&quot;Los ingresos del periodo más reciente fueron de US$ 15,336,000,000. El CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años, los que trae citados este mismo reporte) fue de 10.77%.&quot;},{&quot;pregunta&quot;:&quot;¿Qué tan cara o barata se ve con los números simples?&quot;,&quot;respuesta&quot;:&quot;Con el precio de cierre del 2026-11-18 (US$ 446.38), el P/E sale en 30.5 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \&quot;barata\&quot;; P/E ≥ 30 o FCF yield &lt; 2% para \&quot;cara\&quot;), queda marcada \&quot;cara\&quot;. Es una lectura mecánica y simple, no la metodología completa del manual de inversión.&quot;},{&quot;pregunta&quot;:&quot;¿Cuál es el principal riesgo o qué la invalidaría?&quot;,&quot;respuesta&quot;:&quot;La variación de capital de trabajo sale \&quot;no verificado\&quot; en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K.&quot;}],&quot;fcf&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto.&quot;},&quot;cagr&quot;:{&quot;value&quot;:0.10770153950216987,&quot;nota&quot;:&quot;CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años).&quot;},&quot;valuation&quot;:{&quot;price&quot;:446.38,&quot;price_as_of&quot;:&quot;2026-11-18&quot;,&quot;price_citation&quot;:{&quot;doc_id&quot;:&quot;YAHOO-CHART:SPGI&quot;,&quot;seccion&quot;:&quot;Cotización de cierre, 2026-11-18 (Yahoo Finance, fuente no oficial)&quot;,&quot;frase_exacta&quot;:&quot;\&quot;regularMarketPrice\&quot;:446.38&quot;},&quot;pe&quot;:30.46086736747931,&quot;fcf_yield&quot;:null,&quot;market_cap&quot;:136190538000.0,&quot;veredicto&quot;:&quot;cara&quot;,&quot;nota&quot;:&quot;Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir.&quot;}},&quot;COST&quot;:{&quot;ticker&quot;:&quot;COST&quot;,&quot;tradingview_symbol&quot;:&quot;NASDAQ:COST&quot;,&quot;filing_doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;report_date&quot;:&quot;2026-08-30&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2026-08-30)&quot;,&quot;value&quot;:303154000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;2024    REVENUE              Net sales  $  297,247       $  269,912       $  249,625       Membership fees  5,907       5,323       4,828       Total revenue  303,154&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:11685000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;Merchandise costs  264,279       239,886       222,358       Selling, general and administrative  27,190       24,966       22,810       Operating income  11,685&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:14359000000.0,&quot;derivado&quot;:true,&quot;no_verificado&quot;:false,&quot;nota&quot;:&quot;EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:9226000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;INCOME TAXES  12,251       10,818       9,740       Provision for income taxes  3,025       2,719       2,373                                   NET INCOME  $  9,226&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:6435000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;rovided by operating activities  15,817       13,335       11,339       CASH FLOWS FROM INVESTING ACTIVITIES              Additions to property and equipment  ( 6,435&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:-718000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo&quot;,&quot;frase_exacta&quot;:&quot;rchandise inventories  ( 1,153 )      559       ( 2,068 )      Accounts payable  2,755       404       1,938       Other operating assets and liabilities, net  718&quot;}}},&quot;revenue_series&quot;:[{&quot;period_end&quot;:&quot;2024-09-01&quot;,&quot;value&quot;:254453000000.0},{&quot;period_end&quot;:&quot;2025-08-31&quot;,&quot;value&quot;:275235000000.0},{&quot;period_end&quot;:&quot;2026-08-30&quot;,&quot;value&quot;:303154000000.0}],&quot;qa&quot;:[{&quot;pregunta&quot;:&quot;¿Cómo le fue en ingresos y crecimiento?&quot;,&quot;respuesta&quot;:&quot;Los ingresos del periodo más reciente fueron de US$ 303,154,000,000. El CAGR de ingresos entre 2024-09-01 y 2026-08-30 (1.99 años, los que trae citados este mismo reporte) fue de 9.18%.&quot;},{&quot;pregunta&quot;:&quot;¿Qué tan cara o barata se ve con los números simples?&quot;,&quot;respuesta&quot;:&quot;Con el precio de cierre del 2026-11-18 (US$ 1096.62), el P/E sale en 52.8 y el FCF yield en 1.15%. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \&quot;barata\&quot;; P/E ≥ 30 o FCF yield &lt; 2% para \&quot;cara\&quot;), queda marcada \&quot;cara\&quot;. Es una lectura mecánica y simple, no la metodología completa del manual de inversión.&quot;},{&quot;pregunta&quot;:&quot;¿Cuál es el principal riesgo o qué la invalidaría?&quot;,&quot;respuesta&quot;:&quot;El CAPEX (US$ 6,435,000,000) es grande frente al FCF (US$ 5,617,000,000) — una empresa que está invirtiendo mucho en expandirse. Vale la pena vigilar que ese ritmo de inversión no empiece a crecer más rápido que las ventas (una de las señales de alerta del manual de inversión: inversión que crece más rápido que las ventas).&quot;}],&quot;fcf&quot;:{&quot;value&quot;:5617000000.0,&quot;nota&quot;:&quot;FCF = EBITDA (derivado) − impuestos (devengado) − CAPEX − ΔWK.&quot;},&quot;cagr&quot;:{&quot;value&quot;:0.09183862498726847,&quot;nota&quot;:&quot;CAGR de ingresos entre 2024-09-01 y 2026-08-30 (1.99 años).&quot;},&quot;valuation&quot;:{&quot;price&quot;:1096.62,&quot;price_as_of&quot;:&quot;2026-11-18&quot;,&quot;price_citation&quot;:{&quot;doc_id&quot;:&quot;YAHOO-CHART:COST&quot;,&quot;seccion&quot;:&quot;Cotización de cierre, 2026-11-18 (Yahoo Finance, fuente no oficial)&quot;,&quot;frase_exacta&quot;:&quot;\&quot;regularMarketPrice\&quot;:1096.62&quot;},&quot;pe&quot;:52.82544295902883,&quot;fcf_yield&quot;:0.011525182899074685,&quot;market_cap&quot;:487367536739.99994,&quot;veredicto&quot;:&quot;cara&quot;,&quot;nota&quot;:&quot;Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir.&quot;}},&quot;AAPL&quot;:{&quot;ticker&quot;:&quot;AAPL&quot;,&quot;tradingview_symbol&quot;:&quot;NASDAQ:AAPL&quot;,&quot;filing_doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;report_date&quot;:&quot;2026-09-26&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2026-09-26)&quot;,&quot;value&quot;:478834000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;4    Net sales:               Products  $  355,533       $  307,003       $  294,866        Services  123,301       109,158       96,169       Total net sales  478,834&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:158063000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;ral and administrative  29,774       27,601       26,097       Total operating expenses  75,539       62,151       57,467                     Operating income  158,063&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:171486000000.0,&quot;derivado&quot;:true,&quot;no_verificado&quot;:false,&quot;nota&quot;:&quot;EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:132175000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;before provision for income taxes  159,237       132,729       123,485       Provision for income taxes  27,062       20,719       29,749       Net income  $  132,175&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:9041000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;51,211       Proceeds from sales of marketable securities  14,280       12,890       11,135       Payments for acquisition of property, plant and equipment  ( 9,041&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:null,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado.&quot;,&quot;citation&quot;:null}},&quot;revenue_series&quot;:[{&quot;period_end&quot;:&quot;2024-09-28&quot;,&quot;value&quot;:391035000000.0},{&quot;period_end&quot;:&quot;2025-09-27&quot;,&quot;value&quot;:416161000000.0},{&quot;period_end&quot;:&quot;2026-09-26&quot;,&quot;value&quot;:478834000000.0}],&quot;qa&quot;:[{&quot;pregunta&quot;:&quot;¿Cómo le fue en ingresos y crecimiento?&quot;,&quot;respuesta&quot;:&quot;Los ingresos del periodo más reciente fueron de US$ 478,834,000,000. El CAGR de ingresos entre 2024-09-28 y 2026-09-26 (1.99 años, los que trae citados este mismo reporte) fue de 10.70%.&quot;},{&quot;pregunta&quot;:&quot;¿Qué tan cara o barata se ve con los números simples?&quot;,&quot;respuesta&quot;:&quot;Con el precio de cierre del 2026-11-18 (US$ 352.45), el P/E sale en 39.3 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \&quot;barata\&quot;; P/E ≥ 30 o FCF yield &lt; 2% para \&quot;cara\&quot;), queda marcada \&quot;cara\&quot;. Es una lectura mecánica y simple, no la metodología completa del manual de inversión.&quot;},{&quot;pregunta&quot;:&quot;¿Cuál es el principal riesgo o qué la invalidaría?&quot;,&quot;respuesta&quot;:&quot;La variación de capital de trabajo sale \&quot;no verificado\&quot; en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K.&quot;}],&quot;fcf&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto.&quot;},&quot;cagr&quot;:{&quot;value&quot;:0.10696966768323302,&quot;nota&quot;:&quot;CAGR de ingresos entre 2024-09-28 y 2026-09-26 (1.99 años).&quot;},&quot;valuation&quot;:{&quot;price&quot;:352.45,&quot;price_as_of&quot;:&quot;2026-11-18&quot;,&quot;price_citation&quot;:{&quot;doc_id&quot;:&quot;YAHOO-CHART:AAPL&quot;,&quot;seccion&quot;:&quot;Cotización de cierre, 2026-11-18 (Yahoo Finance, fuente no oficial)&quot;,&quot;frase_exacta&quot;:&quot;\&quot;regularMarketPrice\&quot;:352.45&quot;},&quot;pe&quot;:39.25229316966143,&quot;fcf_yield&quot;:null,&quot;market_cap&quot;:5188171849700.0,&quot;veredicto&quot;:&quot;cara&quot;,&quot;nota&quot;:&quot;Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir.&quot;}},&quot;UBER&quot;:{&quot;ticker&quot;:&quot;UBER&quot;,&quot;tradingview_symbol&quot;:&quot;NYSE:UBER&quot;,&quot;filing_doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;report_date&quot;:&quot;2025-12-31&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2025-12-31)&quot;,&quot;value&quot;:52017000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;amounts)                                                   Year Ended December 31,        2023    2024    2025    Revenue    $  37,281       $  43,978       $  52,017&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:5565000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;rtization    823       711       719       Total costs and expenses    36,171       41,179       46,452       Income from operations    1,110       2,799       5,565&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:6284000000.0,&quot;derivado&quot;:true,&quot;no_verificado&quot;:false,&quot;nota&quot;:&quot;EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:10053000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;non-controlling interests, net of tax    269       ( 11 )      40       Net income attributable to Uber Technologies, Inc.    $  1,887       $  9,856       $  10,053&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:336000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;s    3,585       7,137       10,099       Cash flows from investing activities                Purchases of property and equipment    ( 223 )      ( 242 )      ( 336&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:null,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado.&quot;,&quot;citation&quot;:null}},&quot;revenue_series&quot;:[{&quot;period_end&quot;:&quot;2023-12-31&quot;,&quot;value&quot;:37281000000.0},{&quot;period_end&quot;:&quot;2024-12-31&quot;,&quot;value&quot;:43978000000.0},{&quot;period_end&quot;:&quot;2025-12-31&quot;,&quot;value&quot;:52017000000.0}],&quot;qa&quot;:[{&quot;pregunta&quot;:&quot;¿Cómo le fue en ingresos y crecimiento?&quot;,&quot;respuesta&quot;:&quot;Los ingresos del periodo más reciente fueron de US$ 52,017,000,000. El CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años, los que trae citados este mismo reporte) fue de 18.11%.&quot;},{&quot;pregunta&quot;:&quot;¿Qué tan cara o barata se ve con los números simples?&quot;,&quot;respuesta&quot;:&quot;Con el precio de cierre del 2026-11-18 (US$ 68.76), el P/E sale en 14.5 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \&quot;barata\&quot;; P/E ≥ 30 o FCF yield &lt; 2% para \&quot;cara\&quot;), queda marcada \&quot;barata\&quot;. Es una lectura mecánica y simple, no la metodología completa del manual de inversión.&quot;},{&quot;pregunta&quot;:&quot;¿Cuál es el principal riesgo o qué la invalidaría?&quot;,&quot;respuesta&quot;:&quot;Ojo con esta: la utilidad neta (US$ 10,053,000,000) es más alta que el EBITDA (US$ 6,284,000,000). Eso suele significar que hay una ganancia que no es del negocio normal (un ajuste contable, una venta de activos, algo que no se repite), no solo más ventas — la misma trampa de mirar un solo número de un solo vistazo. Vale la pena revisar la nota de \&quot;otros ingresos\&quot; del reporte antes de confiar en el P/E tal cual sale aquí.&quot;}],&quot;fcf&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto.&quot;},&quot;cagr&quot;:{&quot;value&quot;:0.181080234419132,&quot;nota&quot;:&quot;CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años).&quot;},&quot;valuation&quot;:{&quot;price&quot;:68.76,&quot;price_as_of&quot;:&quot;2026-11-18&quot;,&quot;price_citation&quot;:{&quot;doc_id&quot;:&quot;YAHOO-CHART:UBER&quot;,&quot;seccion&quot;:&quot;Cotización de cierre, 2026-11-18 (Yahoo Finance, fuente no oficial)&quot;,&quot;frase_exacta&quot;:&quot;\&quot;regularMarketPrice\&quot;:68.76&quot;},&quot;pe&quot;:14.498141414503134,&quot;fcf_yield&quot;:null,&quot;market_cap&quot;:145749815640.0,&quot;veredicto&quot;:&quot;barata&quot;,&quot;nota&quot;:&quot;Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir.&quot;}}}"></div>
-    <div id="evaluator-data" hidden data-json="{&quot;AAPL&quot;:{&quot;ticker&quot;:&quot;AAPL&quot;,&quot;nombre&quot;:&quot;Apple Inc.&quot;,&quot;sector&quot;:&quot;Tecnología&quot;,&quot;tipo_activo&quot;:&quot;Acción&quot;,&quot;banda_valor_justo_baja&quot;:150.0,&quot;banda_valor_justo_alta&quot;:220.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;},&quot;MSFT&quot;:{&quot;ticker&quot;:&quot;MSFT&quot;,&quot;nombre&quot;:&quot;Microsoft Corporation&quot;,&quot;sector&quot;:&quot;Tecnología&quot;,&quot;tipo_activo&quot;:&quot;Acción&quot;,&quot;banda_valor_justo_baja&quot;:280.0,&quot;banda_valor_justo_alta&quot;:380.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;},&quot;NVDA&quot;:{&quot;ticker&quot;:&quot;NVDA&quot;,&quot;nombre&quot;:&quot;NVIDIA Corporation&quot;,&quot;sector&quot;:&quot;Tecnología / Semiconductores&quot;,&quot;tipo_activo&quot;:&quot;Acción&quot;,&quot;banda_valor_justo_baja&quot;:60.0,&quot;banda_valor_justo_alta&quot;:110.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;},&quot;SPY&quot;:{&quot;ticker&quot;:&quot;SPY&quot;,&quot;nombre&quot;:&quot;SPDR S&amp;P 500 ETF Trust&quot;,&quot;sector&quot;:&quot;Fondo indexado (S&amp;P 500)&quot;,&quot;tipo_activo&quot;:&quot;ETF&quot;,&quot;banda_valor_justo_baja&quot;:400.0,&quot;banda_valor_justo_alta&quot;:520.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;},&quot;BTC&quot;:{&quot;ticker&quot;:&quot;BTC&quot;,&quot;nombre&quot;:&quot;Bitcoin&quot;,&quot;sector&quot;:&quot;Activo digital / Cripto&quot;,&quot;tipo_activo&quot;:&quot;Cripto&quot;,&quot;banda_valor_justo_baja&quot;:30000.0,&quot;banda_valor_justo_alta&quot;:60000.0,&quot;horizonte_minimo_anios&quot;:0.5,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;}}"></div>
     </section>
     
     <div class="frontier" role="separator">
@@ -764,6 +845,8 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
     </div>
     
     <section class="layer layer-b" id="simulacion" aria-labelledby="mc-title">
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <p class="capa-b-tag">SIMULADO - NO ES UN DATO REAL</p>
       <span class="layer-tag">CAPA B · SIMULADO · SIN VALIDAR</span>
       <h2 id="mc-title">Simulación Monte Carlo</h2>
       <div class="notice-b">
@@ -772,18 +855,20 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
         backtest, así que no las uses para decidir por sí solas.</p>
       </div>
       <div class="mc-controls">
-        <div class="field wide">
-          <label for="mc-source">Origen de μ y σ</label>
-          <select id="mc-source"><option value="">Supuestos manuales (no verificados)</option></select>
-        </div>
-        <div class="field"><label for="mc-s0">Precio inicial (US$)</label><input id="mc-s0" type="number" step="any" min="0" value="100"></div>
-        <div class="field"><label for="mc-mu">μ, retorno anual (%)</label><input id="mc-mu" type="number" step="any" value="8"></div>
-        <div class="field"><label for="mc-sigma">σ, volatilidad anual (%)</label><input id="mc-sigma" type="number" step="any" min="0" value="25"></div>
-        <div class="field"><label for="mc-days">Días de mercado</label><input id="mc-days" type="number" step="1" min="1" max="756" value="90"></div>
-        <div class="field"><label for="mc-paths">Simulaciones</label><input id="mc-paths" type="number" step="100" min="100" max="5000" value="2000"></div>
-        <div class="field"><label for="mc-capital">Capital simulado (US$)</label><input id="mc-capital" type="number" step="any" min="0" value="1000"></div>
-        <div class="field"><label for="mc-seed">Semilla (reproducible)</label><input id="mc-seed" type="number" step="1" value="42"></div>
+        <div class="field"><label for="mc-s0">Precio (US$)</label><input id="mc-s0" type="number" step="any" min="0" value="100"></div>
+        <div class="field"><label for="mc-horizon">Horizonte</label><select id="mc-horizon"><option value="63">3 meses</option><option value="126">6 meses</option><option value="252" selected>1 año</option><option value="756">3 años</option></select></div>
         <div class="field"><label>&nbsp;</label><button type="button" id="mc-run" class="btn">Simular</button></div>
+        <div class="field"><label>&nbsp;</label><button type="button" id="mc-advanced-btn" class="btn btn-ghost" aria-expanded="false" aria-controls="mc-advanced">Ver avanzado</button></div>
+        <div id="mc-advanced" class="mc-adv" hidden>
+          <div class="field wide"><label for="mc-source">Origen de μ y σ</label>
+            <select id="mc-source"><option value="">Supuestos manuales (no verificados)</option></select></div>
+          <div class="field"><label for="mc-mu">μ, retorno anual (%)</label><input id="mc-mu" type="number" step="any" value="8"></div>
+          <div class="field"><label for="mc-sigma">σ, volatilidad anual (%)</label><input id="mc-sigma" type="number" step="any" min="0" value="25"></div>
+          <div class="field"><label for="mc-days">Días de mercado</label><input id="mc-days" type="number" step="1" min="1" max="756" value="252"></div>
+          <div class="field"><label for="mc-paths">Simulaciones</label><input id="mc-paths" type="number" step="100" min="100" max="5000" value="2000"></div>
+          <div class="field"><label for="mc-capital">Capital simulado (US$)</label><input id="mc-capital" type="number" step="any" min="0" value="1000"></div>
+          <div class="field"><label for="mc-seed">Semilla (reproducible)</label><input id="mc-seed" type="number" step="1" value="42"></div>
+        </div>
       </div>
       <p id="mc-meta" class="mc-meta"></p>
       <p id="mc-error" class="mc-error" role="alert"></p>
@@ -799,32 +884,86 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
       </div>
     </section>
     
+    <section class="panel" id="modulos" aria-labelledby="mod-title">
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <h2 id="mod-title">Tres herramientas: tú + datos</h2>
+      <details class="modulo" id="rebalancer" name="modulos" open>
+        <summary>1 · Rebalanceador: tengo esto, quiero esto</summary>
+        <div class="row">
+          <div><label class="try-it-label" for="reb-have">Lo que tengo hoy</label>
+            <input id="reb-have" type="text" maxlength="200" value="60% SPY, 30% AAPL, 10% BTC"></div>
+          <div><label class="try-it-label" for="reb-want">Lo que quiero</label>
+            <input id="reb-want" type="text" maxlength="200" value="50% SPY, 30% AAPL, 20% BTC"></div>
+          <div><label class="try-it-label" for="reb-total">Total de ejemplo (US$)</label>
+            <input id="reb-total" type="text" inputmode="decimal" maxlength="12" value="10000"></div>
+          <button type="button" class="btn" id="reb-run">Calcular</button>
+        </div>
+        <div id="reb-result" aria-live="polite"></div>
+      </details>
+      <details class="modulo" id="fraude" name="modulos">
+        <summary>2 · Banderas rojas para revisar</summary>
+        <p class="section-intro">Usa el mismo ticker del Evaluador. Esto es una señal para revisar, no una acusación.</p>
+        <button type="button" class="btn" id="fraud-btn">Revisar banderas</button>
+        <div id="fraud-result" aria-live="polite"></div>
+      </details>
+      <details class="modulo" id="contexto" name="modulos">
+        <summary>3 · Contexto humano: ¿qué viste tú?</summary>
+        <label class="try-it-label" for="ctx-text">¿Qué viste tú en la calle que el gráfico no ve?</label>
+        <textarea id="ctx-text" maxlength="500" rows="3" placeholder="Ej. La tienda de X siempre llena / La tienda de Y vacía / Mucha gente usando Z"></textarea>
+        <p class="section-intro">Se queda en tu navegador, no se envía a ningún servidor. No escribas datos personales.</p>
+        <div class="chips-row">
+          <button type="button" class="btn" id="ctx-run">Comparar con el gráfico</button>
+          <button type="button" class="btn btn-ghost" id="ctx-save">Guardar en mi Diario</button>
+          <button type="button" class="btn btn-ghost" id="ctx-clear">Borrar</button>
+        </div>
+        <p id="ctx-status" role="status"></p>
+        <div id="ctx-result" aria-live="polite"></div>
+      </details>
+    </section>
+    <section class="panel" id="cartera" aria-labelledby="cartera-title">
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <h2 id="cartera-title">Tu cartera de ejemplo - EJEMPLO - NO VERIFICADO</h2>
+      <p class="section-intro">Sin cartera real, sin broker, sin banco. Solo se guarda en este navegador si tú lo pides.</p>
+      <div class="row">
+        <div><label class="try-it-label" for="cartera-ticker">Ticker</label>
+          <input id="cartera-ticker" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="SPY"></div>
+        <div><label class="try-it-label" for="cartera-pct">% que tienes</label>
+          <input id="cartera-pct" type="text" inputmode="decimal" maxlength="6" placeholder="50"></div>
+        <button type="button" class="btn" id="cartera-add">Añadir</button>
+      </div>
+      <p id="cartera-status" class="nv" role="status"></p>
+      <div id="cartera-list"></div>
+      <div id="cartera-result" aria-live="polite"></div>
+      <div class="chips-row">
+        <button type="button" class="btn" id="cartera-rebalance">¿Qué debería cambiar?</button>
+        <button type="button" class="btn btn-ghost" id="cartera-save">Guardar en navegador</button>
+        <button type="button" class="btn btn-ghost" id="cartera-clear">Borrar cartera</button>
+      </div>
+    </section>
     <section class="layer" id="diario" aria-labelledby="diary-title">
       <div class="diary">
+        <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
         <h2 id="diary-title">Diario de decisiones</h2>
-        <p class="section-intro">Anota qué hecho verificado y qué escenario simulado miraste, y por qué.
-        Quedan en campos separados. Esta página no guarda nada: copia el texto o descárgalo.</p>
-        <div class="grid2">
-          <div><label for="diary-fact">Hecho verificado (Capa A)</label>
-            <select id="diary-fact"><option value="">— ninguno —</option></select></div>
-          <div><label for="diary-scenario">Escenario simulado (Capa B)</label>
-            <select id="diary-scenario"><option value="">— ninguno (corre una simulación primero) —</option></select></div>
-        </div>
-        <fieldset>
-          <legend>Mi postura (tuya, no del sistema)</legend>
+        <p class="section-intro">Se rellena desde el Evaluador. Edítalo y llévatelo con un clic.</p>
+        <div class="grid2"><div><label for="diary-empresa">Empresa</label><input type="text" id="diary-empresa" maxlength="200"></div><div><label for="diary-ticker">Ticker</label><input type="text" id="diary-ticker" maxlength="200"></div><div><label for="diary-fecha">Fecha</label><input type="text" id="diary-fecha" maxlength="200"></div><div><label for="diary-precio">Precio</label><input type="text" id="diary-precio" maxlength="200"></div></div>
+        <div><label for="diary-tesis">Tesis en 3 frases</label><textarea class="corta" id="diary-tesis" maxlength="1500" placeholder=""></textarea></div>
+        <div><label for="diary-contra">Argumento en contra</label><textarea class="corta" id="diary-contra" maxlength="1500" placeholder=""></textarea></div>
+        <div><label for="diary-caida">Qué haría si cae 10%</label><textarea class="corta" id="diary-caida" maxlength="1500" placeholder="Escríbelo antes de que pase"></textarea></div>
+        <div class="capa capa-a"><span class="capa-tag">CAPA A - VERIFICADO</span><div><label for="diary-capaA">Dato citado (o no verificado)</label><textarea class="corta" id="diary-capaA" maxlength="1500" placeholder=""></textarea></div></div>
+        <div class="capa capa-b"><p class="capa-b-tag">SIMULADO - NO ES UN DATO REAL</p><div><label for="diary-capaB">Escenario de la simulación</label><textarea class="corta" id="diary-capaB" maxlength="1500" placeholder=""></textarea></div></div>
+        <div><label for="diary-veredicto">Veredicto</label><input type="text" id="diary-veredicto" maxlength="200"></div>
+        <fieldset><legend>Mi postura</legend>
           <label><input type="radio" name="diary-posture" value="Seguir investigando" checked> Seguir investigando</label>
           <label><input type="radio" name="diary-posture" value="Esperar más información"> Esperar más información</label>
           <label><input type="radio" name="diary-posture" value="Descartar por ahora"> Descartar por ahora</label>
         </fieldset>
-        <label for="diary-note">Mi razonamiento (incluye qué argumento en contra consideraste)</label>
-        <textarea id="diary-note" maxlength="1000" placeholder="¿Qué me convenció? ¿Qué me haría cambiar de opinión?"></textarea>
-        <label for="diary-preview" style="display:block;margin-top:14px">Vista previa (Markdown)</label>
-        <textarea id="diary-preview" class="preview" readonly></textarea>
         <div class="actions">
-          <button type="button" id="diary-copy" class="btn">Copiar</button>
-          <button type="button" id="diary-download" class="btn btn-ghost">Descargar .md</button>
+          <button type="button" id="diary-download" class="btn">Descargar .md</button>
+          <button type="button" id="diary-copy" class="btn btn-ghost">Copiar</button>
         </div>
         <p id="diary-status" class="hint" role="status"></p>
+        <details><summary>Ver el texto (Markdown)</summary>
+          <label for="diary-preview">Vista previa</label><textarea id="diary-preview" class="preview" readonly></textarea></details>
       </div>
     </section>
     <section class="layer" aria-label="Cómo se verifica">
@@ -880,7 +1019,7 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
   
   <div class="bot-fab">
     <div class="bot-greet">¿Te ayudo a leer el reporte? Pregúntame lo que quieras.</div>
-    <button type="button" class="bot-btn" id="bot-open" aria-label="Abrir el asistente Quant" aria-expanded="false" aria-controls="bot-drawer"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none"><line x1="20" y1="3" x2="20" y2="9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="3.2" r="2.2" fill="#2bd9a0"/><rect x="6" y="9" width="28" height="23" rx="9" fill="#0b0820" stroke="#fff" stroke-opacity=".85" stroke-width="2"/><ellipse class="bot-eye" cx="14.5" cy="20" rx="3" ry="3.6" fill="#2bd9a0"/><ellipse class="bot-eye" cx="25.5" cy="20" rx="3" ry="3.6" fill="#2bd9a0"/><path d="M15 27.2q5 3 10 0" stroke="#9a8fff" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button type="button" class="bot-btn" id="bot-open" aria-label="Abrir el asistente Quant" aria-expanded="false" aria-controls="bot-drawer"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none"><line x1="20" y1="3" x2="20" y2="9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="3.2" r="2.2" fill="#fff"/><rect x="6" y="9" width="28" height="23" rx="9" fill="#1D4ED8" stroke="#fff" stroke-opacity=".85" stroke-width="2"/><ellipse class="bot-eye" cx="14.5" cy="20" rx="3" ry="3.6" fill="#fff"/><ellipse class="bot-eye" cx="25.5" cy="20" rx="3" ry="3.6" fill="#fff"/><path d="M15 27.2q5 3 10 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button>
   </div>
   <div class="bot-scrim" id="bot-scrim"></div>
   <aside class="bot-drawer" id="bot-drawer" role="dialog" aria-label="Asistente Quant" aria-hidden="true">
@@ -901,7 +1040,16 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
     </div>
     <p class="bot-fine">Respuestas ya preparadas con las cifras verificadas; no es un chat en vivo y no es asesoría financiera. No escribas datos personales.</p>
   </aside>
-  <div id="bot-data" hidden data-kb="[{&quot;pregunta&quot;:&quot;¿Cuánto fueron los ingresos?&quot;,&quot;respuesta&quot;:&quot;En el reporte de ejemplo (SPGI, CIK0000064040-0000064040-26-000013) los ingresos son US$ 15,336,000,000. Está citado en «Estado de resultados» (CIK0000064040-0000064040-26-000013); abre «Ver fuente» en la tarjeta de Ingresos.&quot;,&quot;keywords&quot;:[&quot;ingresos&quot;,&quot;ventas&quot;,&quot;revenue&quot;,&quot;facturacion&quot;,&quot;cuanto&quot;]},{&quot;pregunta&quot;:&quot;¿Qué cifras no se pudieron verificar?&quot;,&quot;respuesta&quot;:&quot;En este reporte quedaron sin verificar: Variación de capital de trabajo. No se usaron en ningún cálculo.&quot;,&quot;keywords&quot;:[&quot;verificar&quot;,&quot;verificado&quot;,&quot;verificadas&quot;,&quot;faltan&quot;,&quot;falta&quot;,&quot;cifras&quot;,&quot;sin&quot;]},{&quot;pregunta&quot;:&quot;¿Cuál es el CAGR de ingresos?&quot;,&quot;respuesta&quot;:&quot;El CAGR de ingresos de este reporte es +10.77%. CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años). Lo calcula el código con cifras ya citadas, no la IA.&quot;,&quot;keywords&quot;:[&quot;cagr&quot;,&quot;crecimiento&quot;,&quot;crecio&quot;,&quot;tasa&quot;,&quot;anual&quot;]},{&quot;pregunta&quot;:&quot;¿Por qué no hay flujo de caja libre (FCF)?&quot;,&quot;respuesta&quot;:&quot;El FCF no se pudo calcular: FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto. Es una limitación de los datos disponibles, no un juicio sobre la empresa.&quot;,&quot;keywords&quot;:[&quot;fcf&quot;,&quot;flujo&quot;,&quot;caja&quot;,&quot;libre&quot;,&quot;free&quot;,&quot;cash&quot;]},{&quot;pregunta&quot;:&quot;¿Cómo se verifica cada cifra?&quot;,&quot;respuesta&quot;:&quot;El código extrae la cifra de los datos estructurados del documento oficial y guarda la frase exacta. Un verificador vuelve a abrir el documento descargado (con su huella hash) y comprueba que la frase exista literal. Si no existe, la cifra se descarta y se marca «no verificado». La IA nunca ve el documento crudo.&quot;,&quot;keywords&quot;:[&quot;verifica&quot;,&quot;verificar&quot;,&quot;verificacion&quot;,&quot;cita&quot;,&quot;citas&quot;,&quot;hash&quot;,&quot;huella&quot;,&quot;fuente&quot;,&quot;como&quot;,&quot;funciona&quot;,&quot;pipeline&quot;]},{&quot;pregunta&quot;:&quot;¿Qué significa «no verificado»?&quot;,&quot;respuesta&quot;:&quot;Que no se encontró una fuente que respalde la cifra. En ese caso el sistema lo dice en lugar de inventar, y esa cifra no entra en ningún cálculo.&quot;,&quot;keywords&quot;:[&quot;verificado&quot;,&quot;significa&quot;,&quot;inventar&quot;,&quot;fuente&quot;,&quot;falta&quot;]},{&quot;pregunta&quot;:&quot;¿Qué diferencia hay entre Capa A y Capa B?&quot;,&quot;respuesta&quot;:&quot;La Capa A son hechos con cita exacta del documento oficial. La Capa B son escenarios simulados con supuestos que tú ves y cambias: muestran probabilidades, no predicciones. Nunca se mezclan: nada simulado cruza hacia los hechos, y una cita nunca justifica un precio simulado.&quot;,&quot;keywords&quot;:[&quot;capa&quot;,&quot;diferencia&quot;,&quot;hechos&quot;,&quot;simulado&quot;,&quot;simulacion&quot;,&quot;escenarios&quot;,&quot;separadas&quot;,&quot;mezclan&quot;]},{&quot;pregunta&quot;:&quot;¿Qué es el Monte Carlo y qué no es?&quot;,&quot;respuesta&quot;:&quot;Simula miles de caminos posibles del precio con un modelo (movimiento browniano geométrico) usando μ y σ. Estima probabilidades y riesgo; no predice el futuro, supone que el pasado reciente se parece al futuro y subestima caídas extremas. Sus probabilidades no están validadas con un backtest.&quot;,&quot;keywords&quot;:[&quot;monte&quot;,&quot;carlo&quot;,&quot;simulacion&quot;,&quot;simular&quot;,&quot;probabilidad&quot;,&quot;probabilidades&quot;,&quot;var&quot;,&quot;percentil&quot;,&quot;gbm&quot;,&quot;riesgo&quot;,&quot;prediccion&quot;]},{&quot;pregunta&quot;:&quot;¿De dónde salen los gráficos en vivo?&quot;,&quot;respuesta&quot;:&quot;De widgets externos de TradingView, cargados en un marco aislado (sandbox). Este proyecto no los verifica: sirven solo como referencia visual y sus datos pueden ir con retraso.&quot;,&quot;keywords&quot;:[&quot;tradingview&quot;,&quot;grafico&quot;,&quot;graficos&quot;,&quot;grafica&quot;,&quot;vivo&quot;,&quot;noticias&quot;,&quot;widget&quot;,&quot;precio&quot;,&quot;precios&quot;]},{&quot;pregunta&quot;:&quot;¿Esto es asesoría financiera?&quot;,&quot;respuesta&quot;:&quot;No. Es una herramienta para investigar y justificar. Nunca dice «compra» ni «vende»: la decisión y el riesgo que aceptas son tuyos.&quot;,&quot;keywords&quot;:[&quot;asesoria&quot;,&quot;financiera&quot;,&quot;consejo&quot;,&quot;recomendacion&quot;,&quot;recomiendas&quot;,&quot;invertir&quot;,&quot;comprar&quot;,&quot;vender&quot;,&quot;debo&quot;]},{&quot;pregunta&quot;:&quot;¿Qué es el Diario de decisiones?&quot;,&quot;respuesta&quot;:&quot;Un formulario para anotar qué hecho verificado y qué escenario simulado miraste, tu postura y tu razonamiento, en campos separados. No guarda nada: copias el texto o descargas un .md.&quot;,&quot;keywords&quot;:[&quot;diario&quot;,&quot;decisiones&quot;,&quot;decision&quot;,&quot;notion&quot;,&quot;guardar&quot;,&quot;anotar&quot;]}]"></div>
+  <div id="evaluator-data" hidden data-json="{&quot;AAPL&quot;:{&quot;ticker&quot;:&quot;AAPL&quot;,&quot;nombre&quot;:&quot;Apple Inc.&quot;,&quot;sector&quot;:&quot;Tecnología&quot;,&quot;tipo_activo&quot;:&quot;Acción&quot;,&quot;banda_valor_justo_baja&quot;:150.0,&quot;banda_valor_justo_alta&quot;:220.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:190,&quot;mu_ejemplo&quot;:0.1,&quot;sigma_ejemplo&quot;:0.28,&quot;banderas&quot;:{&quot;crec_cxc&quot;:9,&quot;crec_ingresos&quot;:7,&quot;crec_deuda&quot;:4,&quot;flujo_operativo&quot;:118,&quot;utilidad_neta&quot;:100}},&quot;MSFT&quot;:{&quot;ticker&quot;:&quot;MSFT&quot;,&quot;nombre&quot;:&quot;Microsoft Corporation&quot;,&quot;sector&quot;:&quot;Tecnología&quot;,&quot;tipo_activo&quot;:&quot;Acción&quot;,&quot;banda_valor_justo_baja&quot;:280.0,&quot;banda_valor_justo_alta&quot;:380.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:350,&quot;mu_ejemplo&quot;:0.11,&quot;sigma_ejemplo&quot;:0.26,&quot;banderas&quot;:{&quot;crec_cxc&quot;:17,&quot;crec_ingresos&quot;:12,&quot;crec_deuda&quot;:14,&quot;flujo_operativo&quot;:125,&quot;utilidad_neta&quot;:100}},&quot;NVDA&quot;:{&quot;ticker&quot;:&quot;NVDA&quot;,&quot;nombre&quot;:&quot;NVIDIA Corporation&quot;,&quot;sector&quot;:&quot;Tecnología / Semiconductores&quot;,&quot;tipo_activo&quot;:&quot;Acción&quot;,&quot;banda_valor_justo_baja&quot;:60.0,&quot;banda_valor_justo_alta&quot;:110.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:95,&quot;mu_ejemplo&quot;:0.18,&quot;sigma_ejemplo&quot;:0.5,&quot;banderas&quot;:{&quot;crec_cxc&quot;:60,&quot;crec_ingresos&quot;:48,&quot;crec_deuda&quot;:5,&quot;flujo_operativo&quot;:70,&quot;utilidad_neta&quot;:100}},&quot;SPY&quot;:{&quot;ticker&quot;:&quot;SPY&quot;,&quot;nombre&quot;:&quot;SPDR S&amp;P 500 ETF Trust&quot;,&quot;sector&quot;:&quot;Fondo indexado (S&amp;P 500)&quot;,&quot;tipo_activo&quot;:&quot;ETF&quot;,&quot;banda_valor_justo_baja&quot;:400.0,&quot;banda_valor_justo_alta&quot;:520.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:480,&quot;mu_ejemplo&quot;:0.08,&quot;sigma_ejemplo&quot;:0.16,&quot;banderas&quot;:null},&quot;BTC&quot;:{&quot;ticker&quot;:&quot;BTC&quot;,&quot;nombre&quot;:&quot;Bitcoin&quot;,&quot;sector&quot;:&quot;Activo digital / Cripto&quot;,&quot;tipo_activo&quot;:&quot;Cripto&quot;,&quot;banda_valor_justo_baja&quot;:30000.0,&quot;banda_valor_justo_alta&quot;:60000.0,&quot;horizonte_minimo_anios&quot;:0.5,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:45000,&quot;mu_ejemplo&quot;:0.15,&quot;sigma_ejemplo&quot;:0.7,&quot;banderas&quot;:null},&quot;SPGI&quot;:{&quot;ticker&quot;:&quot;SPGI&quot;,&quot;nombre&quot;:&quot;S&amp;P Global Inc.&quot;,&quot;sector&quot;:&quot;Información financiera&quot;,&quot;tipo_activo&quot;:&quot;Acción&quot;,&quot;banda_valor_justo_baja&quot;:420.0,&quot;banda_valor_justo_alta&quot;:540.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:500,&quot;mu_ejemplo&quot;:0.09,&quot;sigma_ejemplo&quot;:0.22,&quot;banderas&quot;:{&quot;crec_cxc&quot;:24,&quot;crec_ingresos&quot;:8,&quot;crec_deuda&quot;:31,&quot;flujo_operativo&quot;:110,&quot;utilidad_neta&quot;:100}}}"></div><div id="cited-data" hidden data-json="{&quot;SPGI&quot;:{&quot;fuente&quot;:&quot;10-K SEC EDGAR&quot;,&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;fecha&quot;:&quot;2025-12-31&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;value&quot;:15336000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;ts of Income                                            (in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336&quot;}},&quot;operating_income&quot;:{&quot;value&quot;:6478000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;n dispositions, net   ( 273 )      ( 59 )      70       Equity in income on unconsolidated subsidiaries   ( 28 )      ( 43 )      ( 36 )      Operating profit  6,478&quot;}},&quot;net_income&quot;:{&quot;value&quot;:4471000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;Less: net income attributable to noncontrolling interests   ( 349 )      ( 315 )      ( 267 )                    Net income attributable to S&amp;P Global Inc.  $  4,471&quot;}},&quot;capex&quot;:{&quot;value&quot;:195000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;1,129       185       118       139       Corporate  15       13       14       10       6       4       Total  $  1,179       $  1,173       $  1,143       $  195&quot;}},&quot;depreciation_amortization&quot;:{&quot;value&quot;:1179000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Estado de flujo de efectivo&quot;,&quot;frase_exacta&quot;:&quot;reportable segments  1,164       1,160       1,129       185       118       139       Corporate  15       13       14       10       6       4       Total  $  1,179&quot;}},&quot;income_tax_expense&quot;:{&quot;value&quot;:1407000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;est expense, net  287       297       334                     Income before taxes on income  6,227       5,308       3,671       Provision for taxes on income  1,407&quot;}},&quot;income_tax_paid&quot;:{&quot;value&quot;:1502000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Notas al estado de flujo de efectivo&quot;,&quot;frase_exacta&quot;:&quot;ear  $  1,745       $  1,666       $  1,291       Cash paid during the year for:              Interest  $  390       $  391       $  369       Income taxes  $  1,502&quot;}}},&quot;cagr&quot;:{&quot;value&quot;:0.10770153950216987}},&quot;COST&quot;:{&quot;fuente&quot;:&quot;10-K SEC EDGAR&quot;,&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;fecha&quot;:&quot;2026-08-30&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;value&quot;:303154000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;2024    REVENUE              Net sales  $  297,247       $  269,912       $  249,625       Membership fees  5,907       5,323       4,828       Total revenue  303,154&quot;}},&quot;operating_income&quot;:{&quot;value&quot;:11685000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;Merchandise costs  264,279       239,886       222,358       Selling, general and administrative  27,190       24,966       22,810       Operating income  11,685&quot;}},&quot;net_income&quot;:{&quot;value&quot;:9226000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;INCOME TAXES  12,251       10,818       9,740       Provision for income taxes  3,025       2,719       2,373                                   NET INCOME  $  9,226&quot;}},&quot;capex&quot;:{&quot;value&quot;:6435000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;rovided by operating activities  15,817       13,335       11,339       CASH FLOWS FROM INVESTING ACTIVITIES              Additions to property and equipment  ( 6,435&quot;}},&quot;working_capital_change&quot;:{&quot;value&quot;:-718000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo&quot;,&quot;frase_exacta&quot;:&quot;rchandise inventories  ( 1,153 )      559       ( 2,068 )      Accounts payable  2,755       404       1,938       Other operating assets and liabilities, net  718&quot;}}},&quot;cagr&quot;:{&quot;value&quot;:0.09183862498726847,&quot;nota&quot;:&quot;CAGR de ingresos entre 2024-09-01 y 2026-08-30 (1.99 años).&quot;}},&quot;AAPL&quot;:{&quot;fuente&quot;:&quot;10-K SEC EDGAR&quot;,&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;fecha&quot;:&quot;2026-09-26&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;value&quot;:478834000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;4    Net sales:               Products  $  355,533       $  307,003       $  294,866        Services  123,301       109,158       96,169       Total net sales  478,834&quot;}},&quot;operating_income&quot;:{&quot;value&quot;:158063000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;ral and administrative  29,774       27,601       26,097       Total operating expenses  75,539       62,151       57,467                     Operating income  158,063&quot;}},&quot;net_income&quot;:{&quot;value&quot;:132175000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;before provision for income taxes  159,237       132,729       123,485       Provision for income taxes  27,062       20,719       29,749       Net income  $  132,175&quot;}},&quot;capex&quot;:{&quot;value&quot;:9041000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;51,211       Proceeds from sales of marketable securities  14,280       12,890       11,135       Payments for acquisition of property, plant and equipment  ( 9,041&quot;}}},&quot;cagr&quot;:{&quot;value&quot;:0.10696966768323302,&quot;nota&quot;:&quot;CAGR de ingresos entre 2024-09-28 y 2026-09-26 (1.99 años).&quot;}},&quot;UBER&quot;:{&quot;fuente&quot;:&quot;10-K SEC EDGAR&quot;,&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;fecha&quot;:&quot;2025-12-31&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;value&quot;:52017000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;amounts)                                                   Year Ended December 31,        2023    2024    2025    Revenue    $  37,281       $  43,978       $  52,017&quot;}},&quot;operating_income&quot;:{&quot;value&quot;:5565000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;rtization    823       711       719       Total costs and expenses    36,171       41,179       46,452       Income from operations    1,110       2,799       5,565&quot;}},&quot;net_income&quot;:{&quot;value&quot;:10053000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;non-controlling interests, net of tax    269       ( 11 )      40       Net income attributable to Uber Technologies, Inc.    $  1,887       $  9,856       $  10,053&quot;}},&quot;capex&quot;:{&quot;value&quot;:336000000.0,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;s    3,585       7,137       10,099       Cash flows from investing activities                Purchases of property and equipment    ( 223 )      ( 242 )      ( 336&quot;}}},&quot;cagr&quot;:{&quot;value&quot;:0.181080234419132,&quot;nota&quot;:&quot;CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años).&quot;}}}"></div><div id="companies-data" hidden data-json="{&quot;SPGI&quot;:{&quot;ticker&quot;:&quot;SPGI&quot;,&quot;tradingview_symbol&quot;:&quot;NYSE:SPGI&quot;,&quot;filing_doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;report_date&quot;:&quot;2025-12-31&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2025-12-31)&quot;,&quot;value&quot;:15336000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;ts of Income                                            (in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:6478000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;n dispositions, net   ( 273 )      ( 59 )      70       Equity in income on unconsolidated subsidiaries   ( 28 )      ( 43 )      ( 36 )      Operating profit  6,478&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:7657000000.0,&quot;derivado&quot;:true,&quot;no_verificado&quot;:false,&quot;nota&quot;:&quot;EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:4471000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;Less: net income attributable to noncontrolling interests   ( 349 )      ( 315 )      ( 267 )                    Net income attributable to S&amp;P Global Inc.  $  4,471&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:195000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;1,129       185       118       139       Corporate  15       13       14       10       6       4       Total  $  1,179       $  1,173       $  1,143       $  195&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:null,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado.&quot;,&quot;citation&quot;:null}},&quot;revenue_series&quot;:[{&quot;period_end&quot;:&quot;2023-12-31&quot;,&quot;value&quot;:12497000000.0},{&quot;period_end&quot;:&quot;2024-12-31&quot;,&quot;value&quot;:14208000000.0},{&quot;period_end&quot;:&quot;2025-12-31&quot;,&quot;value&quot;:15336000000.0}],&quot;qa&quot;:[{&quot;pregunta&quot;:&quot;¿Cómo le fue en ingresos y crecimiento?&quot;,&quot;respuesta&quot;:&quot;Los ingresos del periodo más reciente fueron de US$ 15,336,000,000. El CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años, los que trae citados este mismo reporte) fue de 10.77%.&quot;},{&quot;pregunta&quot;:&quot;¿Qué tan cara o barata se ve con los números simples?&quot;,&quot;respuesta&quot;:&quot;Con el precio de cierre del 2026-11-18 (US$ 446.38), el P/E sale en 30.5 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \&quot;barata\&quot;; P/E ≥ 30 o FCF yield &lt; 2% para \&quot;cara\&quot;), queda marcada \&quot;cara\&quot;. Es una lectura mecánica y simple, no la metodología completa del manual de inversión.&quot;},{&quot;pregunta&quot;:&quot;¿Cuál es el principal riesgo o qué la invalidaría?&quot;,&quot;respuesta&quot;:&quot;La variación de capital de trabajo sale \&quot;no verificado\&quot; en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K.&quot;}],&quot;fcf&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto.&quot;},&quot;cagr&quot;:{&quot;value&quot;:0.10770153950216987,&quot;nota&quot;:&quot;CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años).&quot;},&quot;valuation&quot;:{&quot;price&quot;:446.38,&quot;price_as_of&quot;:&quot;2026-11-18&quot;,&quot;price_citation&quot;:{&quot;doc_id&quot;:&quot;YAHOO-CHART:SPGI&quot;,&quot;seccion&quot;:&quot;Cotización de cierre, 2026-11-18 (Yahoo Finance, fuente no oficial)&quot;,&quot;frase_exacta&quot;:&quot;\&quot;regularMarketPrice\&quot;:446.38&quot;},&quot;pe&quot;:30.46086736747931,&quot;fcf_yield&quot;:null,&quot;market_cap&quot;:136190538000.0,&quot;veredicto&quot;:&quot;cara&quot;,&quot;nota&quot;:&quot;Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir.&quot;}},&quot;COST&quot;:{&quot;ticker&quot;:&quot;COST&quot;,&quot;tradingview_symbol&quot;:&quot;NASDAQ:COST&quot;,&quot;filing_doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;report_date&quot;:&quot;2026-08-30&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2026-08-30)&quot;,&quot;value&quot;:303154000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;2024    REVENUE              Net sales  $  297,247       $  269,912       $  249,625       Membership fees  5,907       5,323       4,828       Total revenue  303,154&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:11685000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;Merchandise costs  264,279       239,886       222,358       Selling, general and administrative  27,190       24,966       22,810       Operating income  11,685&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:14359000000.0,&quot;derivado&quot;:true,&quot;no_verificado&quot;:false,&quot;nota&quot;:&quot;EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:9226000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;INCOME TAXES  12,251       10,818       9,740       Provision for income taxes  3,025       2,719       2,373                                   NET INCOME  $  9,226&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:6435000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;rovided by operating activities  15,817       13,335       11,339       CASH FLOWS FROM INVESTING ACTIVITIES              Additions to property and equipment  ( 6,435&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:-718000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo&quot;,&quot;frase_exacta&quot;:&quot;rchandise inventories  ( 1,153 )      559       ( 2,068 )      Accounts payable  2,755       404       1,938       Other operating assets and liabilities, net  718&quot;}}},&quot;revenue_series&quot;:[{&quot;period_end&quot;:&quot;2024-09-01&quot;,&quot;value&quot;:254453000000.0},{&quot;period_end&quot;:&quot;2025-08-31&quot;,&quot;value&quot;:275235000000.0},{&quot;period_end&quot;:&quot;2026-08-30&quot;,&quot;value&quot;:303154000000.0}],&quot;qa&quot;:[{&quot;pregunta&quot;:&quot;¿Cómo le fue en ingresos y crecimiento?&quot;,&quot;respuesta&quot;:&quot;Los ingresos del periodo más reciente fueron de US$ 303,154,000,000. El CAGR de ingresos entre 2024-09-01 y 2026-08-30 (1.99 años, los que trae citados este mismo reporte) fue de 9.18%.&quot;},{&quot;pregunta&quot;:&quot;¿Qué tan cara o barata se ve con los números simples?&quot;,&quot;respuesta&quot;:&quot;Con el precio de cierre del 2026-11-18 (US$ 1096.62), el P/E sale en 52.8 y el FCF yield en 1.15%. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \&quot;barata\&quot;; P/E ≥ 30 o FCF yield &lt; 2% para \&quot;cara\&quot;), queda marcada \&quot;cara\&quot;. Es una lectura mecánica y simple, no la metodología completa del manual de inversión.&quot;},{&quot;pregunta&quot;:&quot;¿Cuál es el principal riesgo o qué la invalidaría?&quot;,&quot;respuesta&quot;:&quot;El CAPEX (US$ 6,435,000,000) es grande frente al FCF (US$ 5,617,000,000) — una empresa que está invirtiendo mucho en expandirse. Vale la pena vigilar que ese ritmo de inversión no empiece a crecer más rápido que las ventas (una de las señales de alerta del manual de inversión: inversión que crece más rápido que las ventas).&quot;}],&quot;fcf&quot;:{&quot;value&quot;:5617000000.0,&quot;nota&quot;:&quot;FCF = EBITDA (derivado) − impuestos (devengado) − CAPEX − ΔWK.&quot;},&quot;cagr&quot;:{&quot;value&quot;:0.09183862498726847,&quot;nota&quot;:&quot;CAGR de ingresos entre 2024-09-01 y 2026-08-30 (1.99 años).&quot;},&quot;valuation&quot;:{&quot;price&quot;:1096.62,&quot;price_as_of&quot;:&quot;2026-11-18&quot;,&quot;price_citation&quot;:{&quot;doc_id&quot;:&quot;YAHOO-CHART:COST&quot;,&quot;seccion&quot;:&quot;Cotización de cierre, 2026-11-18 (Yahoo Finance, fuente no oficial)&quot;,&quot;frase_exacta&quot;:&quot;\&quot;regularMarketPrice\&quot;:1096.62&quot;},&quot;pe&quot;:52.82544295902883,&quot;fcf_yield&quot;:0.011525182899074685,&quot;market_cap&quot;:487367536739.99994,&quot;veredicto&quot;:&quot;cara&quot;,&quot;nota&quot;:&quot;Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir.&quot;}},&quot;AAPL&quot;:{&quot;ticker&quot;:&quot;AAPL&quot;,&quot;tradingview_symbol&quot;:&quot;NASDAQ:AAPL&quot;,&quot;filing_doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;report_date&quot;:&quot;2026-09-26&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2026-09-26)&quot;,&quot;value&quot;:478834000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;4    Net sales:               Products  $  355,533       $  307,003       $  294,866        Services  123,301       109,158       96,169       Total net sales  478,834&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:158063000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;ral and administrative  29,774       27,601       26,097       Total operating expenses  75,539       62,151       57,467                     Operating income  158,063&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:171486000000.0,&quot;derivado&quot;:true,&quot;no_verificado&quot;:false,&quot;nota&quot;:&quot;EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:132175000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;before provision for income taxes  159,237       132,729       123,485       Provision for income taxes  27,062       20,719       29,749       Net income  $  132,175&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:9041000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;51,211       Proceeds from sales of marketable securities  14,280       12,890       11,135       Payments for acquisition of property, plant and equipment  ( 9,041&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:null,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado.&quot;,&quot;citation&quot;:null}},&quot;revenue_series&quot;:[{&quot;period_end&quot;:&quot;2024-09-28&quot;,&quot;value&quot;:391035000000.0},{&quot;period_end&quot;:&quot;2025-09-27&quot;,&quot;value&quot;:416161000000.0},{&quot;period_end&quot;:&quot;2026-09-26&quot;,&quot;value&quot;:478834000000.0}],&quot;qa&quot;:[{&quot;pregunta&quot;:&quot;¿Cómo le fue en ingresos y crecimiento?&quot;,&quot;respuesta&quot;:&quot;Los ingresos del periodo más reciente fueron de US$ 478,834,000,000. El CAGR de ingresos entre 2024-09-28 y 2026-09-26 (1.99 años, los que trae citados este mismo reporte) fue de 10.70%.&quot;},{&quot;pregunta&quot;:&quot;¿Qué tan cara o barata se ve con los números simples?&quot;,&quot;respuesta&quot;:&quot;Con el precio de cierre del 2026-11-18 (US$ 352.45), el P/E sale en 39.3 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \&quot;barata\&quot;; P/E ≥ 30 o FCF yield &lt; 2% para \&quot;cara\&quot;), queda marcada \&quot;cara\&quot;. Es una lectura mecánica y simple, no la metodología completa del manual de inversión.&quot;},{&quot;pregunta&quot;:&quot;¿Cuál es el principal riesgo o qué la invalidaría?&quot;,&quot;respuesta&quot;:&quot;La variación de capital de trabajo sale \&quot;no verificado\&quot; en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K.&quot;}],&quot;fcf&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto.&quot;},&quot;cagr&quot;:{&quot;value&quot;:0.10696966768323302,&quot;nota&quot;:&quot;CAGR de ingresos entre 2024-09-28 y 2026-09-26 (1.99 años).&quot;},&quot;valuation&quot;:{&quot;price&quot;:352.45,&quot;price_as_of&quot;:&quot;2026-11-18&quot;,&quot;price_citation&quot;:{&quot;doc_id&quot;:&quot;YAHOO-CHART:AAPL&quot;,&quot;seccion&quot;:&quot;Cotización de cierre, 2026-11-18 (Yahoo Finance, fuente no oficial)&quot;,&quot;frase_exacta&quot;:&quot;\&quot;regularMarketPrice\&quot;:352.45&quot;},&quot;pe&quot;:39.25229316966143,&quot;fcf_yield&quot;:null,&quot;market_cap&quot;:5188171849700.0,&quot;veredicto&quot;:&quot;cara&quot;,&quot;nota&quot;:&quot;Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir.&quot;}},&quot;UBER&quot;:{&quot;ticker&quot;:&quot;UBER&quot;,&quot;tradingview_symbol&quot;:&quot;NYSE:UBER&quot;,&quot;filing_doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;report_date&quot;:&quot;2025-12-31&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2025-12-31)&quot;,&quot;value&quot;:52017000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;amounts)                                                   Year Ended December 31,        2023    2024    2025    Revenue    $  37,281       $  43,978       $  52,017&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:5565000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;rtization    823       711       719       Total costs and expenses    36,171       41,179       46,452       Income from operations    1,110       2,799       5,565&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:6284000000.0,&quot;derivado&quot;:true,&quot;no_verificado&quot;:false,&quot;nota&quot;:&quot;EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:10053000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;non-controlling interests, net of tax    269       ( 11 )      40       Net income attributable to Uber Technologies, Inc.    $  1,887       $  9,856       $  10,053&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:336000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:false,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;s    3,585       7,137       10,099       Cash flows from investing activities                Purchases of property and equipment    ( 223 )      ( 242 )      ( 336&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:null,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado.&quot;,&quot;citation&quot;:null}},&quot;revenue_series&quot;:[{&quot;period_end&quot;:&quot;2023-12-31&quot;,&quot;value&quot;:37281000000.0},{&quot;period_end&quot;:&quot;2024-12-31&quot;,&quot;value&quot;:43978000000.0},{&quot;period_end&quot;:&quot;2025-12-31&quot;,&quot;value&quot;:52017000000.0}],&quot;qa&quot;:[{&quot;pregunta&quot;:&quot;¿Cómo le fue en ingresos y crecimiento?&quot;,&quot;respuesta&quot;:&quot;Los ingresos del periodo más reciente fueron de US$ 52,017,000,000. El CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años, los que trae citados este mismo reporte) fue de 18.11%.&quot;},{&quot;pregunta&quot;:&quot;¿Qué tan cara o barata se ve con los números simples?&quot;,&quot;respuesta&quot;:&quot;Con el precio de cierre del 2026-11-18 (US$ 68.76), el P/E sale en 14.5 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \&quot;barata\&quot;; P/E ≥ 30 o FCF yield &lt; 2% para \&quot;cara\&quot;), queda marcada \&quot;barata\&quot;. Es una lectura mecánica y simple, no la metodología completa del manual de inversión.&quot;},{&quot;pregunta&quot;:&quot;¿Cuál es el principal riesgo o qué la invalidaría?&quot;,&quot;respuesta&quot;:&quot;Ojo con esta: la utilidad neta (US$ 10,053,000,000) es más alta que el EBITDA (US$ 6,284,000,000). Eso suele significar que hay una ganancia que no es del negocio normal (un ajuste contable, una venta de activos, algo que no se repite), no solo más ventas — la misma trampa de mirar un solo número de un solo vistazo. Vale la pena revisar la nota de \&quot;otros ingresos\&quot; del reporte antes de confiar en el P/E tal cual sale aquí.&quot;}],&quot;fcf&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto.&quot;},&quot;cagr&quot;:{&quot;value&quot;:0.181080234419132,&quot;nota&quot;:&quot;CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años).&quot;},&quot;valuation&quot;:{&quot;price&quot;:68.76,&quot;price_as_of&quot;:&quot;2026-11-18&quot;,&quot;price_citation&quot;:{&quot;doc_id&quot;:&quot;YAHOO-CHART:UBER&quot;,&quot;seccion&quot;:&quot;Cotización de cierre, 2026-11-18 (Yahoo Finance, fuente no oficial)&quot;,&quot;frase_exacta&quot;:&quot;\&quot;regularMarketPrice\&quot;:68.76&quot;},&quot;pe&quot;:14.498141414503134,&quot;fcf_yield&quot;:null,&quot;market_cap&quot;:145749815640.0,&quot;veredicto&quot;:&quot;barata&quot;,&quot;nota&quot;:&quot;Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir.&quot;}}}"></div>
+  
+  <nav class="bottom-nav" aria-label="Menú">
+    <a href="#prueba"><span aria-hidden="true">🔎</span>Evaluar</a>
+    <a href="#como-funciona"><span aria-hidden="true">🎓</span>Aprender</a>
+    <a href="#cartera"><span aria-hidden="true">💼</span>Cartera</a>
+    <a href="#diario"><span aria-hidden="true">📓</span>Diario</a>
+  </nav>
+  <div class="legal-bar" role="note">No es asesoría financiera. Herramienta para investigar y justificar. La decisión es tuya.</div>
+  <div id="bot-data" hidden data-kb="[{&quot;pregunta&quot;:&quot;¿Cuánto fueron los ingresos?&quot;,&quot;respuesta&quot;:&quot;En el reporte de ejemplo (SPGI, CIK0000064040-0000064040-26-000013) los ingresos son US$ 15,336,000,000. Está citado en «Estado de resultados» (CIK0000064040-0000064040-26-000013); abre «Ver fuente» en la tarjeta de Ingresos.&quot;,&quot;keywords&quot;:[&quot;ingresos&quot;,&quot;ventas&quot;,&quot;revenue&quot;,&quot;facturacion&quot;,&quot;cuanto&quot;]},{&quot;pregunta&quot;:&quot;¿Qué cifras no se pudieron verificar?&quot;,&quot;respuesta&quot;:&quot;En este reporte quedaron sin verificar: Variación de capital de trabajo. No se usaron en ningún cálculo.&quot;,&quot;keywords&quot;:[&quot;verificar&quot;,&quot;verificado&quot;,&quot;verificadas&quot;,&quot;faltan&quot;,&quot;falta&quot;,&quot;cifras&quot;,&quot;sin&quot;]},{&quot;pregunta&quot;:&quot;¿Cuál es el CAGR de ingresos?&quot;,&quot;respuesta&quot;:&quot;El CAGR de ingresos de este reporte es +10.77%. CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años). Lo calcula el código con cifras ya citadas, no la IA.&quot;,&quot;keywords&quot;:[&quot;cagr&quot;,&quot;crecimiento&quot;,&quot;crecio&quot;,&quot;tasa&quot;,&quot;anual&quot;]},{&quot;pregunta&quot;:&quot;¿Por qué no hay flujo de caja libre (FCF)?&quot;,&quot;respuesta&quot;:&quot;El FCF no se pudo calcular: FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto. Es una limitación de los datos disponibles, no un juicio sobre la empresa.&quot;,&quot;keywords&quot;:[&quot;fcf&quot;,&quot;flujo&quot;,&quot;caja&quot;,&quot;libre&quot;,&quot;free&quot;,&quot;cash&quot;]},{&quot;pregunta&quot;:&quot;¿Cómo se verifica cada cifra?&quot;,&quot;respuesta&quot;:&quot;El código extrae la cifra de los datos estructurados del documento oficial y guarda la frase exacta. Un verificador vuelve a abrir el documento descargado (con su huella hash) y comprueba que la frase exista literal. Si no existe, la cifra se descarta y se marca «no verificado». La IA nunca ve el documento crudo.&quot;,&quot;keywords&quot;:[&quot;verifica&quot;,&quot;verificar&quot;,&quot;verificacion&quot;,&quot;cita&quot;,&quot;citas&quot;,&quot;hash&quot;,&quot;huella&quot;,&quot;fuente&quot;,&quot;como&quot;,&quot;funciona&quot;,&quot;pipeline&quot;]},{&quot;pregunta&quot;:&quot;¿Qué significa «no verificado»?&quot;,&quot;respuesta&quot;:&quot;Que no se encontró una fuente que respalde la cifra. En ese caso el sistema lo dice en lugar de inventar, y esa cifra no entra en ningún cálculo.&quot;,&quot;keywords&quot;:[&quot;verificado&quot;,&quot;significa&quot;,&quot;inventar&quot;,&quot;fuente&quot;,&quot;falta&quot;]},{&quot;pregunta&quot;:&quot;¿Qué diferencia hay entre Capa A y Capa B?&quot;,&quot;respuesta&quot;:&quot;La Capa A son hechos con cita exacta del documento oficial. La Capa B son escenarios simulados con supuestos que tú ves y cambias: muestran probabilidades, no predicciones. Nunca se mezclan: nada simulado cruza hacia los hechos, y una cita nunca justifica un precio simulado.&quot;,&quot;keywords&quot;:[&quot;capa&quot;,&quot;diferencia&quot;,&quot;hechos&quot;,&quot;simulado&quot;,&quot;simulacion&quot;,&quot;escenarios&quot;,&quot;separadas&quot;,&quot;mezclan&quot;]},{&quot;pregunta&quot;:&quot;¿Qué es el Monte Carlo y qué no es?&quot;,&quot;respuesta&quot;:&quot;Simula miles de caminos posibles del precio con un modelo (movimiento browniano geométrico) usando μ y σ. Estima probabilidades y riesgo; no predice el futuro, supone que el pasado reciente se parece al futuro y subestima caídas extremas. Sus probabilidades no están validadas con un backtest.&quot;,&quot;keywords&quot;:[&quot;monte&quot;,&quot;carlo&quot;,&quot;simulacion&quot;,&quot;simular&quot;,&quot;probabilidad&quot;,&quot;probabilidades&quot;,&quot;var&quot;,&quot;percentil&quot;,&quot;gbm&quot;,&quot;riesgo&quot;,&quot;prediccion&quot;]},{&quot;pregunta&quot;:&quot;¿De dónde salen los gráficos en vivo?&quot;,&quot;respuesta&quot;:&quot;De widgets externos de TradingView, cargados en un marco aislado (sandbox). Este proyecto no los verifica: sirven solo como referencia visual y sus datos pueden ir con retraso.&quot;,&quot;keywords&quot;:[&quot;tradingview&quot;,&quot;grafico&quot;,&quot;graficos&quot;,&quot;grafica&quot;,&quot;vivo&quot;,&quot;noticias&quot;,&quot;widget&quot;,&quot;precio&quot;,&quot;precios&quot;]},{&quot;pregunta&quot;:&quot;¿Esto es asesoría financiera?&quot;,&quot;respuesta&quot;:&quot;No. Es una herramienta para investigar y justificar. Nunca dice «compra» ni «vende»: la decisión y el riesgo que aceptas son tuyos.&quot;,&quot;keywords&quot;:[&quot;asesoria&quot;,&quot;financiera&quot;,&quot;consejo&quot;,&quot;recomendacion&quot;,&quot;recomiendas&quot;,&quot;invertir&quot;,&quot;comprar&quot;,&quot;vender&quot;,&quot;debo&quot;]},{&quot;pregunta&quot;:&quot;¿Qué es el Diario de decisiones?&quot;,&quot;respuesta&quot;:&quot;Un formulario para anotar qué hecho verificado y qué escenario simulado miraste, tu postura y tu razonamiento, en campos separados. El Diario no se envía a ningún lado: copias el texto o descargas un .md.&quot;,&quot;keywords&quot;:[&quot;diario&quot;,&quot;decisiones&quot;,&quot;decision&quot;,&quot;notion&quot;,&quot;guardar&quot;,&quot;anotar&quot;]}]"></div>
   <script>(function () {
   "use strict";
   // Primera línea a propósito: recién ahora es seguro "pre-esconder" el
@@ -964,426 +1112,6 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
     }
     window.requestAnimationFrame(step);
   }
-
-  // --- "Pruébalo con una empresa" (Evaluador, EJEMPLO - NO VERIFICADO): el
-  // usuario escribe un ticker de la lista de ejemplo + precio + horizonte,
-  // todo se calcula con datos ya embebidos en la página (data-json), nunca
-  // una llamada de red. Construido solo con createElement y textContent.
-  (function () {
-    var dataEl = document.getElementById("evaluator-data");
-    var form = document.getElementById("evaluator-form");
-    var tickerInput = document.getElementById("evaluator-ticker");
-    var priceInput = document.getElementById("evaluator-price");
-    var horizonInput = document.getElementById("evaluator-horizon");
-    var errorEl = document.getElementById("evaluator-error");
-    var resultEl = document.getElementById("evaluator-result");
-    if (!dataEl || !form || !tickerInput || !priceInput || !horizonInput || !errorEl || !resultEl) return;
-
-    var examples = {};
-    try {
-      examples = JSON.parse(dataEl.getAttribute("data-json") || "{}");
-    } catch (e) {
-      examples = {};
-    }
-    var exampleTickers = Object.keys(examples).sort();
-
-    var TICKER_PATTERN = /^[A-Z]{1,5}$/;
-
-    function clear(el) {
-      while (el.firstChild) el.removeChild(el.firstChild);
-    }
-
-    function money(value) {
-      return "US$ " + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function showError(text) {
-      errorEl.textContent = text;
-      errorEl.hidden = false;
-    }
-
-    function hideError() {
-      errorEl.hidden = true;
-      errorEl.textContent = "";
-    }
-
-    function badge(text, kind) {
-      var span = document.createElement("span");
-      span.className = "badge badge-" + kind;
-      span.textContent = text;
-      return span;
-    }
-
-    function fichaCard(example) {
-      var card = document.createElement("div");
-      card.className = "ficha-card";
-      [
-        ["Nombre", example.nombre],
-        ["Ticker", example.ticker],
-        ["Sector", example.sector],
-        ["Tipo de activo", example.tipo_activo]
-      ].forEach(function (pair) {
-        var item = document.createElement("div");
-        var label = document.createElement("span");
-        label.className = "ficha-item-label";
-        label.textContent = pair[0];
-        var value = document.createElement("span");
-        value.className = "ficha-item-value";
-        value.textContent = pair[1];
-        item.appendChild(label);
-        item.appendChild(value);
-        card.appendChild(item);
-      });
-      return card;
-    }
-
-    // --- Lógica de cálculo (separada del render): recibe el ejemplo
-    // guardado + lo que escribió el usuario, devuelve los filtros ya
-    // evaluados. Nunca toca el DOM.
-    function computeFiltros(example, price, horizon) {
-      var bandaBaja = example.banda_valor_justo_baja;
-      var bandaAlta = example.banda_valor_justo_alta;
-      var horizonteMinimo = example.horizonte_minimo_anios;
-      var precioPasa = price >= bandaBaja && price <= bandaAlta;
-      var horizontePasa = horizon >= horizonteMinimo;
-      return [
-        {
-          nombre: "Precio dentro de la banda de valor justo (EJEMPLO)",
-          formula: "PASÓ si banda_baja ≤ precio ≤ banda_alta",
-          valor: money(price) + " (banda " + money(bandaBaja) + " – " + money(bandaAlta) + ")",
-          regla: money(bandaBaja) + " – " + money(bandaAlta),
-          fuente: example.fuente,
-          pasa: precioPasa
-        },
-        {
-          nombre: "Horizonte cumple el mínimo sugerido (EJEMPLO)",
-          formula: "PASÓ si horizonte ≥ horizonte_mínimo",
-          valor: horizon + " año(s)",
-          regla: "≥ " + horizonteMinimo + " año(s)",
-          fuente: example.fuente,
-          pasa: horizontePasa
-        }
-      ];
-    }
-
-    function veredictoDeFiltros(filtros) {
-      var pasan = filtros.filter(function (f) { return f.pasa; }).length;
-      if (pasan === filtros.length) return { texto: "Pasa los filtros de ejemplo", kind: "ok" };
-      if (pasan === 0) return { texto: "No pasa los filtros de ejemplo", kind: "warn" };
-      return { texto: "Pasa parcialmente los filtros de ejemplo", kind: "info" };
-    }
-
-    function queArreglarPrimero(filtros) {
-      var primero = filtros.filter(function (f) { return !f.pasa; })[0];
-      if (!primero) {
-        return "Nada que arreglar en estos filtros de ejemplo. Cuando conectemos una fuente real, " +
-          "se repetirá este mismo chequeo con cifras verificadas.";
-      }
-      return "Primero arregla esto: " + primero.nombre + " — tu valor (" + primero.valor +
-        ") no cumple la regla de ejemplo (" + primero.regla + ").";
-    }
-
-    function filtroRow(filtro) {
-      var row = document.createElement("div");
-      row.className = "filtro-row";
-      var nombre = document.createElement("span");
-      nombre.className = "filtro-nombre";
-      nombre.textContent = filtro.nombre;
-      var formula = document.createElement("span");
-      formula.className = "filtro-formula";
-      formula.textContent = filtro.formula;
-      var valor = document.createElement("span");
-      valor.className = "filtro-valor";
-      valor.textContent = filtro.valor;
-      row.appendChild(nombre);
-      row.appendChild(formula);
-      row.appendChild(valor);
-      row.appendChild(badge(filtro.pasa ? "PASÓ" : "NO PASÓ", filtro.pasa ? "ok" : "warn"));
-      return row;
-    }
-
-    function renderEvaluation(example, price, horizon) {
-      clear(resultEl);
-
-      var head = document.createElement("div");
-      head.className = "try-it-result-head";
-      var title = document.createElement("h3");
-      title.textContent = example.ticker + " — " + example.nombre;
-      head.appendChild(title);
-      head.appendChild(badge(example.fuente, "warn"));
-      resultEl.appendChild(head);
-
-      resultEl.appendChild(fichaCard(example));
-
-      var filtros = computeFiltros(example, price, horizon);
-      var table = document.createElement("div");
-      table.className = "filtro-table";
-      filtros.forEach(function (filtro) { table.appendChild(filtroRow(filtro)); });
-      resultEl.appendChild(table);
-
-      var veredicto = veredictoDeFiltros(filtros);
-      var veredictoDiv = document.createElement("div");
-      veredictoDiv.className = "evaluator-veredicto";
-      var veredictoLabel = document.createElement("strong");
-      veredictoLabel.textContent = "Veredicto (EJEMPLO):";
-      veredictoDiv.appendChild(veredictoLabel);
-      veredictoDiv.appendChild(badge(veredicto.texto, veredicto.kind));
-      resultEl.appendChild(veredictoDiv);
-
-      var fixP = document.createElement("p");
-      fixP.className = "evaluator-fix";
-      fixP.textContent = "Qué arreglar primero: " + queArreglarPrimero(filtros);
-      resultEl.appendChild(fixP);
-    }
-
-    form.addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      hideError();
-      clear(resultEl);
-
-      var ticker = tickerInput.value.trim().toUpperCase();
-      tickerInput.value = ticker;
-
-      var priceRaw = priceInput.value.trim();
-      var price = parseFloat(priceRaw);
-      var priceOk = priceRaw !== "" && isFinite(price) && price > 0;
-
-      var tickerOk = TICKER_PATTERN.test(ticker);
-
-      if (!tickerOk || !priceOk) {
-        showError("Revisa el ticker / precio.");
-        return;
-      }
-
-      var horizonRaw = horizonInput.value.trim();
-      var horizon = parseFloat(horizonRaw);
-      if (!isFinite(horizon) || horizon <= 0) horizon = 1;
-
-      var example = examples[ticker];
-      if (!example) {
-        showError(
-          "Empresa de ejemplo no encontrada. Prueba con " + exampleTickers.join(", ") +
-          ". Cuando conectemos APIs, podrás buscar cualquier empresa."
-        );
-        return;
-      }
-
-      renderEvaluation(example, price, horizon);
-    });
-  })();
-
-  // --- Solo presentación del Evaluador: barra de progreso y tarjetas que se
-  // expanden. Lee lo que la lógica ya dibujó; no calcula ni cambia resultados.
-  (function () {
-    var out = document.getElementById("evaluator-result");
-    if (!out || !("MutationObserver" in window)) return;
-    function toggle(card) {
-      var open = card.classList.toggle("is-open");
-      card.setAttribute("aria-expanded", open ? "true" : "false");
-    }
-    function enhance() {
-      var table = out.querySelector(".filtro-table");
-      if (!table || out.querySelector(".ql-progress")) return;
-      var cards = table.querySelectorAll(".filtro-row");
-      var passed = 0;
-      Array.prototype.forEach.call(cards, function (card, i) {
-        if (card.lastChild.textContent === "PASÓ") passed++;
-        card.style.animationDelay = (i * 120) + "ms";
-        card.tabIndex = 0;
-        card.setAttribute("role", "button");
-        card.setAttribute("aria-expanded", "false");
-        card.addEventListener("click", function () { toggle(card); });
-        card.addEventListener("keydown", function (ev) {
-          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(card); }
-        });
-      });
-      var box = document.createElement("div");
-      box.className = "ql-progress";
-      var label = document.createElement("strong");
-      label.textContent = passed + " de " + cards.length + " pasaron";
-      var track = document.createElement("div");
-      track.className = "ql-track";
-      var fill = document.createElement("i");
-      fill.style.width = (cards.length ? (passed / cards.length) * 100 : 0) + "%";
-      track.appendChild(fill);
-      box.appendChild(label);
-      box.appendChild(track);
-      table.parentNode.insertBefore(box, table);
-    }
-    new MutationObserver(enhance).observe(out, { childList: true });
-  })();
-
-  // --- Solo presentación: profundidad, animación y lectura al tocar en las
-  // gráficas. Lee lo ya dibujado o ya calculado; no cambia ningún resultado.
-  (function () {
-    var NS = "http://www.w3.org/2000/svg";
-    var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var finePointer = window.matchMedia("(pointer: fine)").matches;
-    var uid = 0;
-    function make(tag, attrs, cls) {
-      var n = document.createElementNS(NS, tag);
-      Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, String(attrs[k])); });
-      if (cls) n.setAttribute("class", cls);
-      return n;
-    }
-    function gradient(svg, top, bottom) {
-      var id = "qlg" + (++uid);
-      var defs = make("defs");
-      var g = make("linearGradient", { id: id, x1: 0, y1: 0, x2: 0, y2: 1 });
-      g.appendChild(make("stop", { offset: "0%", "stop-color": "#1f6feb", "stop-opacity": top }));
-      g.appendChild(make("stop", { offset: "100%", "stop-color": "#1f6feb", "stop-opacity": bottom }));
-      defs.appendChild(g);
-      svg.insertBefore(defs, svg.firstChild);
-      return "url(#" + id + ")";
-    }
-    function points(path) {
-      return path.getAttribute("d").split(" ").map(function (c) {
-        var xy = c.slice(1).split(",");
-        return { x: Number(xy[0]), y: Number(xy[1]) };
-      });
-    }
-    function line(pts) {
-      return pts.map(function (p, i) { return (i ? "L" : "M") + p.x + "," + p.y; }).join(" ");
-    }
-    // Cursor vertical + punto + globo de texto que siguen al dedo o al mouse.
-    function scrub(svg, host, pts, textFor) {
-      var box = svg.viewBox.baseVal;
-      var rule = make("line", { y1: 0, y2: box.height }, "ql-rule");
-      var dot = make("circle", { r: 6 }, "ql-dot");
-      var tip = document.createElement("div");
-      tip.className = "ql-tip";
-      tip.setAttribute("aria-live", "polite");
-      svg.appendChild(rule);
-      svg.appendChild(dot);
-      host.appendChild(tip);
-      var current = pts.length - 1;
-      function show(i) {
-        current = Math.max(0, Math.min(pts.length - 1, i));
-        var p = pts[current];
-        rule.setAttribute("x1", p.x);
-        rule.setAttribute("x2", p.x);
-        dot.setAttribute("cx", p.x);
-        dot.setAttribute("cy", p.y);
-        tip.textContent = textFor(current);
-        host.classList.add("ql-active");
-      }
-      function move(ev) {
-        var r = svg.getBoundingClientRect();
-        var x = ((ev.clientX - r.left) / r.width) * box.width;
-        var best = 0;
-        pts.forEach(function (p, i) { if (Math.abs(p.x - x) < Math.abs(pts[best].x - x)) best = i; });
-        show(best);
-      }
-      svg.addEventListener("pointermove", move);
-      svg.addEventListener("pointerdown", move);
-      svg.setAttribute("tabindex", "0");
-      svg.addEventListener("keydown", function (ev) {
-        if (ev.key === "ArrowLeft") { ev.preventDefault(); show(current - 1); }
-        if (ev.key === "ArrowRight") { ev.preventDefault(); show(current + 1); }
-      });
-      show(current);
-    }
-    function tilt(node, degrees) {
-      if (calm || !finePointer) return;
-      node.addEventListener("pointermove", function (ev) {
-        var r = node.getBoundingClientRect();
-        var dx = (ev.clientX - r.left) / r.width - 0.5;
-        var dy = (ev.clientY - r.top) / r.height - 0.5;
-        node.style.transform = "perspective(1000px) rotateX(" + (-dy * degrees).toFixed(2) +
-          "deg) rotateY(" + (dx * degrees).toFixed(2) + "deg) translateY(-4px)";
-      });
-      node.addEventListener("pointerleave", function () { node.style.transform = ""; });
-    }
-
-    // Portada: zona sombreada, línea que se redibuja y lectura por paso.
-    var hero = document.querySelector(".hero-card");
-    var chart = hero && hero.querySelector(".hero-chart");
-    if (chart) {
-      var all = Array.prototype.map.call(chart.querySelectorAll(".hc-path"), points);
-      var mean = chart.querySelector(".hc-mean");
-      var meanPts = points(mean);
-      var high = meanPts.map(function (p, i) {
-        return { x: p.x, y: Math.min.apply(null, all.map(function (a) { return a[i].y; })) };
-      });
-      var low = meanPts.map(function (p, i) {
-        return { x: p.x, y: Math.max.apply(null, all.map(function (a) { return a[i].y; })) };
-      });
-      var band = make("path", { d: line(high) + " L" + line(low.slice().reverse()).slice(1) + " Z" }, "ql-band");
-      band.setAttribute("fill", gradient(chart, 0.28, 0.03));
-      chart.insertBefore(band, chart.querySelector(".hc-path"));
-      [30, 75, 120, 165].forEach(function (y) {
-        chart.insertBefore(make("line", { x1: 0, x2: 330, y1: y, y2: y }, "ql-grid"), band);
-      });
-      scrub(chart, hero, meanPts, function (i) {
-        return "Paso " + i + " · promedio " + (100 + (110 - meanPts[i].y) / 1.6).toFixed(1) + " (base 100, ilustración)";
-      });
-      var again = document.createElement("button");
-      again.type = "button";
-      again.className = "ql-replay";
-      again.textContent = "↻ Ver otra vez";
-      again.addEventListener("click", function () {
-        chart.querySelectorAll(".hc-path, .hc-mean, .ql-band").forEach(function (n) {
-          n.style.animation = "none";
-          n.getBoundingClientRect();
-          n.style.animation = "";
-        });
-      });
-      hero.appendChild(again);
-      tilt(hero, 10);
-    }
-
-    // Ingresos por año: barrido por los puntos ya citados.
-    document.querySelectorAll(".chart-card").forEach(function (card) {
-      var svg = card.querySelector(".line-chart");
-      if (!svg) return;
-      var dots = svg.querySelectorAll(".chart-dot");
-      var values = svg.querySelectorAll(".chart-value-label");
-      var years = svg.querySelectorAll(".chart-year-label");
-      var pts = Array.prototype.map.call(dots, function (d) {
-        return { x: Number(d.getAttribute("cx")), y: Number(d.getAttribute("cy")) };
-      });
-      scrub(svg, card, pts, function (i) { return years[i].textContent + " · ingresos " + values[i].textContent; });
-      tilt(card, 4);
-    });
-
-    // Monte Carlo: se vuelve a decorar cada vez que la simulación se redibuja.
-    function money(v) { return "US$ " + Math.round(v).toLocaleString("en-US"); }
-    document.addEventListener("mc-updated", function () {
-      var last = window.__qlLastSim && window.__qlLastSim();
-      var figures = document.querySelectorAll("#mc-results .mc-figure");
-      if (!last || figures.length < 2) return;
-      var s = last.s;
-      var fan = figures[0].querySelector("svg");
-      var median = fan.querySelector(".mc-median");
-      var medianPts = points(median);
-      fan.querySelector(".mc-band-outer").setAttribute("fill", gradient(fan, 0.22, 0.04));
-      fan.querySelectorAll(".mc-path, .mc-median").forEach(function (path, i) {
-        path.setAttribute("pathLength", "1");
-        path.style.animationDelay = (i * 35) + "ms";
-      });
-      scrub(fan, figures[0], medianPts, function (i) {
-        return "Día " + s.stepIdx[i] + " · malo " + money(s.bands[i][0]) + " · medio " +
-          money(s.bands[i][2]) + " · bueno " + money(s.bands[i][4]);
-      });
-      var hist = figures[1].querySelector("svg");
-      var tip = document.createElement("div");
-      tip.className = "ql-tip";
-      figures[1].appendChild(tip);
-      hist.querySelectorAll("rect").forEach(function (bar, i) {
-        bar.style.animationDelay = (i * 25) + "ms";
-        function show() {
-          var from = s.hist.lo + s.hist.width * i;
-          tip.textContent = money(from) + " a " + money(from + s.hist.width) + " · " + s.hist.bins[i] + " simulaciones";
-          figures[1].classList.add("ql-active");
-        }
-        bar.addEventListener("pointerenter", show);
-        bar.addEventListener("pointerdown", show);
-      });
-      tip.textContent = "Toca una barra para ver su rango.";
-      figures[1].classList.add("ql-active");
-      figures.forEach(function (f) { tilt(f, 3); });
-    });
-  })();
 
   // --- Motor Monte Carlo (GBM) — Capa B, SIMULADO -------------------------
   // S[t+1] = S[t] * exp((mu - sigma^2/2) dt + sigma sqrt(dt) Z), dt = 1/252.
@@ -1512,17 +1240,29 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
     var resultsEl = document.getElementById("mc-results");
     var lastSummary = null;
 
-    var dataEl = document.getElementById("companies-data");
-    var companies = {};
-    try { companies = JSON.parse((dataEl && dataEl.getAttribute("data-json")) || "{}"); } catch (e) { companies = {}; }
-    Object.keys(companies).sort().forEach(function (ticker) {
-      var mc = companies[ticker].monte_carlo;
-      if (!mc) return;
+    var dataEl = document.getElementById("evaluator-data");
+    var examples = {};
+    try { examples = JSON.parse((dataEl && dataEl.getAttribute("data-json")) || "{}"); } catch (e) { examples = {}; }
+    Object.keys(examples).sort().forEach(function (ticker) {
       var opt = document.createElement("option");
       opt.value = ticker;
-      opt.textContent = ticker + " — μ y σ históricos";
+      opt.textContent = ticker + " — μ y σ de EJEMPLO";
       sourceSel.appendChild(opt);
     });
+    var horizonSel = document.getElementById("mc-horizon");
+    var advBtn = document.getElementById("mc-advanced-btn");
+    var advanced = document.getElementById("mc-advanced");
+    horizonSel.addEventListener("change", function () { fields.days.value = horizonSel.value; });
+    advBtn.addEventListener("click", function () {
+      advanced.hidden = !advanced.hidden;
+      advBtn.setAttribute("aria-expanded", advanced.hidden ? "false" : "true");
+      advBtn.textContent = advanced.hidden ? "Ver avanzado" : "Ocultar avanzado";
+    });
+    function showAssumptions() {
+      metaEl.textContent = "Usando μ de ejemplo: " + fields.mu.value + "%, σ de ejemplo: " + fields.sigma.value + "% - EJEMPLO - NO VERIFICADO";
+    }
+    fields.mu.addEventListener("input", showAssumptions);
+    fields.sigma.addEventListener("input", showAssumptions);
 
     function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
     function el(tag, cls, text) {
@@ -1541,23 +1281,15 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
     function pctText(v) { return (v * 100).toFixed(0) + "%"; }
 
     function applySource() {
-      var t = sourceSel.value;
-      metaEl.textContent = "";
-      if (t && companies[t] && companies[t].monte_carlo) {
-        var mc = companies[t].monte_carlo;
-        fields.s0.value = mc.s0.toFixed(2);
-        fields.mu.value = (mc.mu * 100).toFixed(1);
-        fields.sigma.value = (mc.sigma * 100).toFixed(1);
-        metaEl.textContent =
-          "μ y σ calculados de " + mc.n_obs + " retornos diarios hasta " + mc.as_of + " — " + mc.source +
-          ". Huella de la respuesta: " + String(mc.source_hash).slice(0, 12) + "… (histórico: no garantiza nada hacia adelante).";
-      } else {
-        fields.s0.value = "100";
-        fields.mu.value = "8";
-        fields.sigma.value = "25";
-        metaEl.textContent =
-          "Supuestos manuales de ejemplo: NO verificados y NO son de ninguna empresa. Cámbialos por los tuyos.";
-      }
+      var ex = examples[sourceSel.value];
+      fields.s0.value = ex ? String(ex.precio_ejemplo) : "100";
+      fields.mu.value = ex ? (ex.mu_ejemplo * 100).toFixed(1) : "8";
+      fields.sigma.value = ex ? (ex.sigma_ejemplo * 100).toFixed(1) : "25";
+      showAssumptions();
+      // resultados de otra empresa no deben quedar en pantalla
+      clear(resultsEl);
+      lastSummary = null;
+      document.dispatchEvent(new CustomEvent("mc-updated"));
     }
     sourceSel.addEventListener("change", applySource);
     applySource();
@@ -1705,100 +1437,6 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
     });
 
     window.__qlLastSim = function () { return lastSummary; };
-  })();
-
-  (function () {
-    var factSel = document.getElementById("diary-fact");
-    var scenSel = document.getElementById("diary-scenario");
-    var noteEl = document.getElementById("diary-note");
-    var previewEl = document.getElementById("diary-preview");
-    var copyBtn = document.getElementById("diary-copy");
-    var dlBtn = document.getElementById("diary-download");
-    var statusEl = document.getElementById("diary-status");
-    if (!factSel || !scenSel || !noteEl || !previewEl) return;
-
-    function usd(v) { return "US$ " + Math.round(v).toLocaleString("en-US"); }
-
-    document.querySelectorAll("[data-figure-label]").forEach(function (card) {
-      var opt = document.createElement("option");
-      opt.value = card.getAttribute("data-figure-label");
-      opt.textContent = card.getAttribute("data-figure-label");
-      factSel.appendChild(opt);
-    });
-
-    function refreshScenarios() {
-      var keep = scenSel.value;
-      while (scenSel.options.length > 1) scenSel.remove(1);
-      var last = window.__qlLastSim && window.__qlLastSim();
-      if (last) {
-        [["P5 (escenario malo)", last.s.p5], ["P50 (mediana)", last.s.p50], ["P95 (escenario bueno)", last.s.p95]].forEach(function (pair) {
-          var opt = document.createElement("option");
-          opt.value = pair[0] + " = " + usd(pair[1]) + " en " + last.p.days + " días (SIMULADO)";
-          opt.textContent = pair[0] + " — " + usd(pair[1]);
-          scenSel.appendChild(opt);
-        });
-      }
-      scenSel.value = keep && Array.prototype.some.call(scenSel.options, function (o) { return o.value === keep; }) ? keep : "";
-    }
-    document.addEventListener("mc-updated", function () { refreshScenarios(); build(); });
-
-    function posture() {
-      var r = document.querySelector('input[name="diary-posture"]:checked');
-      return r ? r.value : "Sin definir";
-    }
-
-    function build() {
-      var today = new Date().toISOString().slice(0, 10);
-      var last = window.__qlLastSim && window.__qlLastSim();
-      var lines = [
-        "# Diario de decisiones — " + today,
-        "",
-        "## Hecho verificado (Capa A)",
-        factSel.value || "(ninguno elegido)",
-        "",
-        "## Escenario simulado (Capa B)",
-        scenSel.value || "(ninguno elegido)"
-      ];
-      if (last) {
-        lines.push("Supuestos: precio inicial " + last.p.s0 + ", μ " + (last.p.mu * 100).toFixed(1) + "%, σ " +
-          (last.p.sigma * 100).toFixed(1) + "%, " + last.p.days + " días, " + last.p.paths + " simulaciones, semilla " + last.p.seed + ".");
-      }
-      lines.push("", "## Mi postura", posture(), "", "## Mi razonamiento", noteEl.value || "(vacío)", "",
-        "---", "Análisis informativo, no asesoría financiera. La decisión es tuya.", "");
-      previewEl.value = lines.join("\n");
-    }
-    [factSel, scenSel, noteEl].forEach(function (n) { n.addEventListener("input", build); n.addEventListener("change", build); });
-    document.querySelectorAll('input[name="diary-posture"]').forEach(function (r) { r.addEventListener("change", build); });
-    build();
-
-    function say(msg) { statusEl.textContent = msg; }
-
-    copyBtn.addEventListener("click", function () {
-      build();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(previewEl.value).then(
-          function () { say("Copiado. Pégalo donde guardes tu diario (por ejemplo, Notion)."); },
-          function () { previewEl.select(); say("No se pudo copiar solo: el texto quedó seleccionado, copia con Ctrl/Cmd+C."); }
-        );
-      } else {
-        previewEl.select();
-        say("Este navegador no permite copiar solo: copia el texto seleccionado con Ctrl/Cmd+C.");
-      }
-    });
-
-    dlBtn.addEventListener("click", function () {
-      build();
-      var blob = new Blob([previewEl.value], { type: "text/markdown;charset=utf-8" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = "diario-" + new Date().toISOString().slice(0, 10) + ".md";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      say("Descargado. Esta página no guarda nada: tu texto solo vive en el archivo que descargas.");
-    });
   })();
 
   // --- Reloj UTC, spotlight, navegación activa y cinta de TradingView --------
@@ -2116,6 +1754,643 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
     });
   }, { threshold: 0.15 });
   items.forEach(function (el) { observer.observe(el); });
-})();</script>
+})();
+// --- Lógica pura (QL): sin DOM, sin red, sin almacenamiento. Se prueba con Node.
+var QL = (function () {
+  "use strict";
+  var NV = "no verificado";
+  var EJ = "EJEMPLO - NO VERIFICADO";
+  var CHIPS = ["SPGI", "AAPL", "MSFT", "SPY", "BTC"];
+  var NOT_FOUND = "Empresa de ejemplo no encontrada. Prueba con SPGI, AAPL, MSFT, SPY, BTC. Cuando conectemos APIs, podrás buscar cualquier empresa.";
+  var HORIZONS = { "0.25": "3 meses", "0.5": "6 meses", "1": "1 año", "3": "3 años" };
+
+  function parseTicker(raw) {
+    var t = String(raw === undefined || raw === null ? "" : raw).trim().toUpperCase();
+    return /^[A-Z]{1,5}$/.test(t) ? t : null;
+  }
+  function parseNumber(raw, max) {
+    var s = String(raw === undefined || raw === null ? "" : raw).trim();
+    if (!/^\d{1,12}(\.\d{1,8})?$/.test(s)) return null;
+    var n = Number(s);
+    return n > 0 && n <= (max || 1e9) ? n : null;
+  }
+  function cleanText(raw, max) {
+    return String(raw || "").replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim().slice(0, max || 500);
+  }
+  function own(obj, key) { return !!obj && Object.prototype.hasOwnProperty.call(obj, key); }
+  function money(v) { return v === null || v === undefined ? NV : "US$ " + v.toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function pct(v, d) { return v === null || v === undefined ? NV : v.toFixed(d === undefined ? 1 : d) + "%"; }
+
+  function figure(cited, key) {
+    var f = cited && cited.figures && cited.figures[key];
+    return f && typeof f.value === "number" && f.citation ? f : null;
+  }
+
+  function evaluate(input, examples, citedAll) {
+    var ticker = parseTicker(input.ticker);
+    var price = parseNumber(input.price);
+    var horizon = String(input.horizon);
+    if (!ticker || price === null || !own(HORIZONS, horizon)) return { ok: false, error: "Revisa el ticker / precio." };
+    if (!own(examples, ticker)) return { ok: false, error: NOT_FOUND };
+    var c = examples[ticker];
+    var cited = own(citedAll, ticker) ? citedAll[ticker] : null;
+    var years = Number(horizon);
+    var filters = [];
+    function demo(name, formula, value, rule, pass, fix) {
+      filters.push({ name: name, formula: formula, value: value, rule: rule, source: EJ, date: NV, state: pass ? "PASA" : "NO PASA", layer: "ejemplo", fix: fix });
+    }
+    function fact(name, formula, value, rule, pass, quote, fix) {
+      filters.push({
+        name: name, formula: formula, value: value, rule: rule,
+        source: pass === null ? NV : cited.fuente, date: pass === null ? NV : cited.fecha,
+        quote: pass === null ? null : quote,
+        state: pass === null ? "NO VERIFICADO" : pass ? "PASA" : "NO PASA",
+        layer: pass === null ? "sin-fuente" : "A", fix: fix
+      });
+    }
+    var lo = c.banda_valor_justo_baja, hi = c.banda_valor_justo_alta;
+    demo("Precio frente a la banda de ejemplo", "banda baja ≤ tu precio ≤ banda alta", money(price),
+      "PASA si está entre " + money(lo) + " y " + money(hi), price >= lo && price <= hi,
+      "Revisa tu precio: la banda de ejemplo es " + money(lo) + " a " + money(hi) + ".");
+    demo("Horizonte", "tu horizonte ≥ horizonte mínimo", HORIZONS[horizon],
+      "PASA si es de al menos " + c.horizonte_minimo_anios + " año(s)", years >= c.horizonte_minimo_anios,
+      "Amplía el horizonte a " + c.horizonte_minimo_anios + " año(s) o más.");
+    var swing = c.sigma_ejemplo * Math.sqrt(years) * 100;
+    demo("Vaivén esperado en tu horizonte", "σ anual × √años", pct(swing), "PASA si es ≤ 50%", swing <= 50,
+      "El vaivén es alto: acorta el horizonte o acepta un tamaño menor.");
+    var cagr = cited && cited.cagr && typeof cited.cagr.value === "number" && figure(cited, "revenue") ? cited.cagr.value : null;
+    fact("Crecimiento de ingresos (CAGR)", "(ingreso final / ingreso inicial)^(1/años) − 1",
+      cagr === null ? NV : pct(cagr * 100, 2), "PASA si es > 0%", cagr === null ? null : cagr > 0,
+      cagr === null ? null : figure(cited, "revenue").citation.frase_exacta, "Los ingresos no crecen: busca la causa en el reporte.");
+    var rev = figure(cited, "revenue"), ni = figure(cited, "net_income");
+    var margin = rev && ni && rev.value > 0 ? (ni.value / rev.value) * 100 : null;
+    fact("Margen neto", "utilidad neta / ingresos", margin === null ? NV : pct(margin), "PASA si es ≥ 10%",
+      margin === null ? null : margin >= 10, margin === null ? null : ni.citation.frase_exacta,
+      "Margen bajo: revisa los costos en el estado de resultados.");
+
+    var failed = filters.filter(function (f) { return f.state === "NO PASA"; });
+    var passed = filters.filter(function (f) { return f.state === "PASA"; }).length;
+    var missing = filters.filter(function (f) { return f.state === "NO VERIFICADO"; }).length;
+    var verdict = failed.length ? "NO PASA" : "PASA";
+    var detail = passed + " pasan, " + failed.length + " no pasan, " + missing + " sin verificar";
+    var thesis = [
+      c.nombre + " cumple " + passed + " de " + (filters.length - missing) + " filtros que se pudieron evaluar a " + HORIZONS[horizon] + ".",
+      cagr === null ? "No hay fuente citada de sus ingresos, así que el crecimiento queda sin verificar." : "Sus ingresos citados crecieron " + pct(cagr * 100, 2) + " anual (10-K, " + cited.fecha + ").",
+      "El precio que escribiste (" + money(price) + ") " + (price >= lo && price <= hi ? "está dentro" : "está fuera") + " de una banda de EJEMPLO no verificada."
+    ];
+    var against = (missing ? "Faltan " + missing + " dato(s) con fuente: el resultado puede cambiar al conseguirlos. " : "Un buen pasado no garantiza el futuro. ") +
+      "La banda de precio y la volatilidad son inventadas para probar el flujo.";
+    return { ok: true, ticker: ticker, name: c.nombre, price: price, horizon: horizon, horizonLabel: HORIZONS[horizon],
+      filters: filters, verdict: verdict, detail: detail, fixes: failed.map(function (f) { return f.fix; }), thesis: thesis, against: against };
+  }
+
+  function level(value, greenOk, amberOk) { return greenOk(value) ? "Verde" : amberOk(value) ? "Amarillo" : "Rojo"; }
+  function redFlags(ticker, examples) {
+    if (!own(examples, ticker)) return null;
+    var b = examples[ticker].banderas;
+    var defs = [
+      { name: "Cuentas por cobrar crecen más que los ingresos", formula: "crecimiento de cuentas por cobrar − crecimiento de ingresos", rule: "Verde ≤ 5 pts · Amarillo ≤ 15 pts · Rojo > 15 pts" },
+      { name: "Flujo de caja frente a utilidad neta", formula: "flujo de caja operativo / utilidad neta", rule: "Verde ≥ 1.0 · Amarillo ≥ 0.8 · Rojo < 0.8" },
+      { name: "Deuda sube mucho más rápido que ingresos", formula: "crecimiento de deuda − crecimiento de ingresos", rule: "Verde ≤ 5 pts · Amarillo ≤ 15 pts · Rojo > 15 pts" }
+    ];
+    var values = [null, null, null];
+    if (b) values = [b.crec_cxc - b.crec_ingresos, b.flujo_operativo / b.utilidad_neta, b.crec_deuda - b.crec_ingresos];
+    var items = defs.map(function (d, i) {
+      var v = values[i], lvl = NV;
+      if (v !== null) lvl = i === 1
+        ? level(v, function (x) { return x >= 1; }, function (x) { return x >= 0.8; })
+        : level(v, function (x) { return x <= 5; }, function (x) { return x <= 15; });
+      return { name: d.name, formula: d.formula, rule: d.rule, level: lvl,
+        value: v === null ? NV : i === 1 ? v.toFixed(2) : (v >= 0 ? "+" : "") + v.toFixed(0) + " pts",
+        source: v === null ? NV : EJ + " (cifras inventadas)", date: NV };
+    });
+    var flags = items.filter(function (i) { return i.level === "Rojo" || i.level === "Amarillo"; }).length;
+    var title = !b ? ticker + " - " + NV + ": no hay estados financieros de ejemplo, no se rellena con 0"
+      : ticker + " (datos inventados de ejemplo) - " + (flags ? flags + (flags === 1 ? " bandera roja" : " banderas rojas") + ", ojo: revisar" : "sin banderas en este ejemplo");
+    return { title: title, flags: flags, items: items };
+  }
+
+  // Filas [{ticker, pct}] -> valida; la suma nunca pasa de 100.
+  function checkRows(rows, examples) {
+    var seen = {}, total = 0, out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var t = parseTicker(rows[i].ticker), p = parseNumber(rows[i].pct, 100);
+      if (!t || p === null) return { ok: false, error: "Revisa el ticker (1 a 5 letras) y el % (mayor que 0, hasta 100)." };
+      if (!own(examples, t)) return { ok: false, error: NOT_FOUND };
+      if (own(seen, t)) return { ok: false, error: t + " está repetido: quítalo y vuelve a añadirlo." };
+      seen[t] = true; total += p; out.push({ ticker: t, pct: p });
+    }
+    if (total > 100 + 1e-9) return { ok: false, error: "Te pasaste de 100%, ajusta los %" };
+    return { ok: true, rows: out, total: total };
+  }
+  function parseAllocation(text, examples) {
+    var parts = cleanText(text, 200).split(/[,;\n]+/).filter(function (s) { return s.trim(); });
+    var rows = [];
+    for (var i = 0; i < parts.length; i++) {
+      var a = parts[i].trim().match(/^(\d{1,3}(?:\.\d{1,2})?)\s*%?\s+([A-Za-z]{1,5})$/);
+      var b = parts[i].trim().match(/^([A-Za-z]{1,5})\s+(\d{1,3}(?:\.\d{1,2})?)\s*%?$/);
+      if (!a && !b) return { ok: false, error: "Escribe así: 60% SPY, 30% AAPL, 10% BTC" };
+      rows.push(a ? { pct: a[1], ticker: a[2] } : { ticker: b[1], pct: b[2] });
+    }
+    if (!rows.length) return { ok: false, error: "Escribe así: 60% SPY, 30% AAPL, 10% BTC" };
+    return checkRows(rows, examples);
+  }
+  function rebalance(have, want, total) {
+    var names = [];
+    var h = {}, w = {};
+    have.forEach(function (r) { h[r.ticker] = r.pct; names.push(r.ticker); });
+    want.forEach(function (r) { w[r.ticker] = r.pct; if (names.indexOf(r.ticker) === -1) names.push(r.ticker); });
+    function cash(m) { return 100 - Object.keys(m).reduce(function (s, k) { return s + m[k]; }, 0); }
+    var ch = cash(h), cw = cash(w);
+    if (ch > 0.005 || cw > 0.005) { names.push("Efectivo"); h.Efectivo = Math.max(ch, 0); w.Efectivo = Math.max(cw, 0); }
+    return names.map(function (n) {
+      var a = h[n] || 0, b = w[n] || 0, diff = b - a;
+      var action = Math.abs(diff) < 0.5 ? "Mantener" : diff > 0 ? "Comprar" : "Vender";
+      return { asset: n, have: a, want: b, diff: diff, action: action, amount: action === "Mantener" ? 0 : Math.abs(diff) / 100 * total };
+    });
+  }
+  // Supuestos de ejemplo: correlación 0.3 entre activos y tasa libre de riesgo 3%.
+  function portfolio(rows, examples, total) {
+    var ret = 0, variance = 0, rho = 0.3, rf = 0.03;
+    rows.forEach(function (r, i) {
+      var wi = r.pct / 100, a = examples[r.ticker];
+      ret += wi * a.mu_ejemplo;
+      rows.forEach(function (q, j) {
+        variance += wi * (q.pct / 100) * a.sigma_ejemplo * examples[q.ticker].sigma_ejemplo * (i === j ? 1 : rho);
+      });
+    });
+    var invested = rows.reduce(function (s, r) { return s + r.pct; }, 0);
+    ret += (1 - invested / 100) * rf;
+    var vol = Math.sqrt(variance);
+    return { ret: ret, vol: vol, sharpe: vol > 0 ? (ret - rf) / vol : null, rho: rho, rf: rf, invested: invested,
+      rows: rows.map(function (r) { return { ticker: r.ticker, pct: r.pct, price: examples[r.ticker].precio_ejemplo, value: r.pct / 100 * total }; }) };
+  }
+
+  function diaryMarkdown(d) {
+    function v(x) { return x ? x : "(vacío)"; }
+    return ["# Diario de decisiones", "",
+      "- Empresa: " + v(d.empresa), "- Ticker: " + v(d.ticker), "- Fecha: " + v(d.fecha), "- Precio: " + v(d.precio), "",
+      "## Tesis en 3 frases", v(d.tesis), "", "## Argumento en contra", v(d.contra), "", "## Qué haría si cae 10%", v(d.caida), "",
+      "## Capa A - VERIFICADO (o no verificado)", v(d.capaA), "", "## Capa B - SIMULADO (no es un dato real)", v(d.capaB), "",
+      "## Veredicto", v(d.veredicto), "", "## Mi contexto (lo que vi yo)", v(d.contexto), "", "## Mi postura", v(d.postura), "",
+      "---", "No es asesoría financiera. Herramienta para investigar y justificar. La decisión es tuya.", ""].join("\n");
+  }
+
+  return { NV: NV, EJ: EJ, CHIPS: CHIPS, NOT_FOUND: NOT_FOUND, HORIZONS: HORIZONS, parseTicker: parseTicker, parseNumber: parseNumber,
+    cleanText: cleanText, own: own, money: money, pct: pct, figure: figure, evaluate: evaluate, redFlags: redFlags,
+    checkRows: checkRows, parseAllocation: parseAllocation, rebalance: rebalance, portfolio: portfolio, diaryMarkdown: diaryMarkdown };
+})();
+if (typeof module !== "undefined") module.exports = QL;
+
+// --- Interfaz: buscador, evaluador, monitor, módulos, cartera y diario.
+// Solo createElement/textContent. Sin red. Guardado solo en este navegador.
+(function () {
+  "use strict";
+  var dataEl = document.getElementById("evaluator-data");
+  if (!dataEl) return;
+  function readJson(el) { try { return JSON.parse((el && el.getAttribute("data-json")) || "{}"); } catch (e) { return {}; } }
+  var examples = readJson(dataEl);
+  var cited = readJson(document.getElementById("cited-data"));
+  var companies = readJson(document.getElementById("companies-data"));
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var NS = "http://www.w3.org/2000/svg";
+  var TOTAL = 10000;
+  var KEY_PORTFOLIO = "quantlab.cartera.v1", KEY_NOTES = "quantlab.contexto.v1";
+  var current = "SPGI", lastEval = null, lastContext = "";
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
+  function animate(n) { n.classList.remove("rise"); void n.offsetWidth; n.classList.add("rise"); }
+  function store(key, value) {
+    try {
+      if (value === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) { return false; }
+  }
+  function load(key) { try { return JSON.parse(window.localStorage.getItem(key)); } catch (e) { return null; } }
+
+  function capaA(title, children) {
+    var box = el("div", "capa capa-a");
+    add(box, el("span", "capa-tag", "CAPA A - VERIFICADO"), el("h4", "", title));
+    children.forEach(function (c) { box.appendChild(c); });
+    return box;
+  }
+  function capaB(title, children) {
+    var box = el("div", "capa capa-b");
+    add(box, el("p", "capa-b-tag", "SIMULADO - NO ES UN DATO REAL"), el("h4", "", title));
+    children.forEach(function (c) { box.appendChild(c); });
+    return box;
+  }
+  function noSource(text) { return el("p", "sin-fuente", text || "no verificado. No hay fuente: no se rellena con 0."); }
+
+  function citedList(ticker) {
+    var c = QL.own(cited, ticker) ? cited[ticker] : null;
+    var out = [];
+    [["revenue", "Ingresos"], ["net_income", "Utilidad neta"], ["operating_income", "Utilidad operativa"], ["capex", "CAPEX"]].forEach(function (pair) {
+      var f = QL.figure(c, pair[0]);
+      var item = el("div", "cifra");
+      if (!f) {
+        add(item, el("b", "", pair[1] + ": "), el("span", "nv", "no verificado"), el("small", "", "Fuente: no verificado · Fecha del reporte: no verificado"));
+      } else {
+        add(item, el("b", "", pair[1] + ": " + QL.money(f.value)), el("small", "", "Fuente: " + c.fuente + " · Fecha del reporte: " + c.fecha + " · " + f.citation.seccion + " · " + c.doc_id));
+        var d = el("details");
+        add(d, el("summary", "", "Frase exacta"), el("blockquote", "", f.citation.frase_exacta));
+        item.appendChild(d);
+      }
+      out.push(item);
+    });
+    return out;
+  }
+  function capaAFor(ticker) {
+    return QL.own(cited, ticker) ? capaA(ticker + " · cifras del reporte oficial", citedList(ticker))
+      : capaA(ticker + " · sin reporte citado", [noSource()]);
+  }
+
+  // ---------- buscador ----------
+  function select(ticker, scroll) {
+    current = ticker;
+    var box = $("search-result");
+    clear(box);
+    var c = examples[ticker];
+    var head = el("div", "ficha-card");
+    [["Empresa", c.nombre], ["Tipo", c.tipo_activo + " · " + c.sector], ["Precio de ejemplo", QL.money(c.precio_ejemplo)], ["Estado del ejemplo", QL.EJ]].forEach(function (p) {
+      add(head, add(el("div"), el("span", "ficha-item-label", p[0]), el("span", "ficha-item-value", p[1])));
+    });
+    add(box, el("p", "ej-tag", ticker + " · " + QL.EJ), head, capaAFor(ticker));
+    animate(box);
+    $("evaluator-ticker").value = ticker;
+    $("evaluator-price").value = String(c.precio_ejemplo);
+    $("evaluator-error").hidden = true;
+    runEvaluator();
+    renderMonitor(ticker);
+    renderFlags(ticker);
+    $("mc-source").value = ticker;
+    $("mc-source").dispatchEvent(new Event("change"));
+    document.dispatchEvent(new CustomEvent("company-chosen", { detail: { ticker: ticker, qa: (companies[ticker] && companies[ticker].qa) || [] } }));
+    if (scroll) box.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+  }
+  function search(raw) {
+    var t = QL.parseTicker(raw), err = $("search-error");
+    if (!t || !QL.own(examples, t)) {
+      err.textContent = t || !String(raw).trim() ? QL.NOT_FOUND : "Revisa el ticker: solo letras, de 1 a 5.";
+      err.hidden = false;
+      return;
+    }
+    err.hidden = true;
+    $("search-input").value = t;
+    select(t, true);
+  }
+  $("search-btn").addEventListener("click", function () { search($("search-input").value); });
+  $("search-input").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); search(e.target.value); } });
+  document.querySelectorAll("[data-ticker]").forEach(function (b) { b.addEventListener("click", function () { search(b.getAttribute("data-ticker")); }); });
+
+  // ---------- evaluador ----------
+  function runEvaluator() {
+    var res = QL.evaluate({ ticker: $("evaluator-ticker").value, price: $("evaluator-price").value, horizon: $("evaluator-horizon").value }, examples, cited);
+    var out = $("evaluator-result"), err = $("evaluator-error");
+    clear(out);
+    if (!res.ok) { lastEval = null; err.textContent = res.error; err.hidden = false; syncDiary(); return; }
+    err.hidden = true;
+    lastEval = res;
+    var table = el("table", "tabla stack");
+    var hr = el("tr");
+    ["Filtro", "Fórmula", "Valor", "Regla", "Fuente + Fecha", "Estado"].forEach(function (h) { hr.appendChild(el("th", "", h)); });
+    add(table, add(el("thead"), hr));
+    var body = el("tbody");
+    res.filters.forEach(function (f) {
+      var tr = el("tr", "layer-row-" + f.layer);
+      function td(label, node) { var c = el("td"); c.setAttribute("data-label", label); c.appendChild(node); tr.appendChild(c); return c; }
+      td("Filtro", el("strong", "", f.name));
+      td("Fórmula", el("code", "", f.formula));
+      td("Valor", el("span", f.value === QL.NV ? "nv" : "", f.value));
+      td("Regla", el("span", "", f.rule));
+      var src = td("Fuente + Fecha", el("span", "origen origen-" + f.layer, f.layer === "A" ? "CAPA A - VERIFICADO" : f.layer === "ejemplo" ? QL.EJ : "NO VERIFICADO"));
+      src.appendChild(el("small", "", "Fuente: " + f.source + " · Fecha del reporte: " + f.date));
+      if (f.quote) add(src, add(el("details"), el("summary", "", "Frase exacta"), el("blockquote", "", f.quote)));
+      td("Estado", el("span", "estado estado-" + (f.state === "PASA" ? "si" : f.state === "NO PASA" ? "no" : "nv"), f.state));
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    var verdict = el("div", "veredicto " + (res.verdict === "PASA" ? "si" : "no"));
+    add(verdict, el("strong", "", res.ticker + ": " + res.verdict), el("span", "", res.detail + " · usa datos de ejemplo, no es una señal de compra o venta"));
+    var fix = el("div", "bloque");
+    add(fix, el("h4", "", "Qué arreglar primero"));
+    if (res.fixes.length) { var ul = el("ul"); res.fixes.forEach(function (t) { ul.appendChild(el("li", "", t)); }); fix.appendChild(ul); }
+    else fix.appendChild(el("p", "", "Ningún filtro evaluado falló."));
+    var thesis = el("div", "bloque");
+    add(thesis, el("h4", "", "Tesis en 3 frases"));
+    res.thesis.forEach(function (t) { thesis.appendChild(el("p", "", t)); });
+    var against = add(el("div", "bloque"), el("h4", "", "Argumento en contra"), el("p", "", res.against));
+    var you = el("p", "tu-decides", "Tú decides.");
+    var toDiary = el("a", "btn btn-ghost", "Llevar al Diario ↓");
+    toDiary.href = "#diario";
+    add(out, verdict, table, fix, thesis, against, you, toDiary);
+    animate(out);
+    syncDiary();
+  }
+  $("evaluator-form-btn").addEventListener("click", runEvaluator);
+  ["evaluator-ticker", "evaluator-price"].forEach(function (id) {
+    $(id).addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); runEvaluator(); } });
+  });
+
+  // ---------- monitor ----------
+  function renderMonitor(ticker) {
+    var stat = $("monitor-static"), dyn = $("monitor-dyn");
+    var isStatic = stat.getAttribute("data-company") === ticker;
+    stat.hidden = !isStatic;
+    clear(dyn);
+    if (!isStatic) dyn.appendChild(capaAFor(ticker));
+    animate(isStatic ? stat : dyn);
+  }
+
+  // ---------- banderas rojas ----------
+  function renderFlags(ticker) {
+    var out = $("fraud-result");
+    clear(out);
+    var r = QL.redFlags(ticker, examples);
+    if (!r) { out.appendChild(el("p", "sin-fuente", QL.NOT_FOUND)); return; }
+    var cards = el("div", "acordeon");
+    r.items.forEach(function (i) {
+      var d = el("details", "tarjeta nivel-" + (i.level === QL.NV ? "nv" : i.level.toLowerCase()));
+      d.setAttribute("name", "banderas");
+      add(d, add(el("summary"), el("span", "nivel", i.level), el("span", "", i.name)),
+        el("p", "", "Fórmula: " + i.formula), el("p", "", "Valor de ejemplo: " + i.value), el("p", "", "Niveles: " + i.rule),
+        el("p", "", "Fuente: " + i.source + " · Fecha del reporte: " + i.date));
+      cards.appendChild(d);
+    });
+    add(out, capaB(r.title, [cards, el("p", "disclaimer-mini", "Esto es una señal para revisar, no una acusación.")]));
+    animate(out);
+  }
+  $("fraud-btn").addEventListener("click", function () {
+    var t = QL.parseTicker($("evaluator-ticker").value);
+    if (t) renderFlags(t); else { clear($("fraud-result")); $("fraud-result").appendChild(el("p", "sin-fuente", "Revisa el ticker del Evaluador.")); }
+  });
+
+  // ---------- tabla genérica ----------
+  function table(headers, rows) {
+    var t = el("table", "tabla stack"), hr = el("tr");
+    headers.forEach(function (h) { hr.appendChild(el("th", "", h)); });
+    add(t, add(el("thead"), hr));
+    var body = el("tbody");
+    rows.forEach(function (r) {
+      var tr = el("tr");
+      r.forEach(function (v, i) { var td = el("td", "", v); td.setAttribute("data-label", headers[i]); tr.appendChild(td); });
+      body.appendChild(tr);
+    });
+    t.appendChild(body);
+    return t;
+  }
+
+  // ---------- rebalanceo ----------
+  function runRebalance() {
+    var out = $("reb-result");
+    clear(out);
+    var have = QL.parseAllocation($("reb-have").value, examples), want = QL.parseAllocation($("reb-want").value, examples);
+    var total = QL.parseNumber($("reb-total").value);
+    var bad = !have.ok ? "Lo que tengo: " + have.error : !want.ok ? "Lo que quiero: " + want.error : total === null ? "Revisa el monto total de ejemplo." : "";
+    if (bad) { out.appendChild(el("p", "sin-fuente", bad)); return; }
+    var rows = QL.rebalance(have.rows, want.rows, total).map(function (r) {
+      return [r.asset, QL.pct(r.have), QL.pct(r.want), (r.diff > 0 ? "+" : "") + r.diff.toFixed(1) + " pts", r.action, QL.money(Math.round(r.amount * 100) / 100)];
+    });
+    add(out, capaB("Rebalanceo de ejemplo sobre " + QL.money(total), [
+      table(["Activo", "Tengo hoy", "Quiero", "Diferencia", "Acción", "Monto de ejemplo"], rows),
+      el("p", "formula", "Fórmula: monto = |% que quiero − % que tengo| ÷ 100 × total. Menos de 0.5 puntos de diferencia = Mantener."),
+      el("p", "disclaimer-mini", "Es aritmética hacia el objetivo que tú escribiste, no una recomendación.")
+    ]));
+    animate(out);
+  }
+  $("reb-run").addEventListener("click", runRebalance);
+
+  // ---------- cartera ----------
+  var rows = [];
+  var saved = load(KEY_PORTFOLIO);
+  if (Array.isArray(saved) && saved.length <= 20) {
+    var chk = QL.checkRows(saved.filter(function (r) { return r && typeof r === "object"; }), examples);
+    if (chk.ok) rows = chk.rows;
+  }
+  if (!rows.length) rows = [{ ticker: "SPY", pct: 50 }, { ticker: "AAPL", pct: 30 }, { ticker: "BTC", pct: 20 }];
+
+  function pie(items) {
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 42 42"); svg.setAttribute("class", "pie"); svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Gráfica de pastel: " + items.map(function (i) { return i.name + " " + i.pct + "%"; }).join(", "));
+    var offset = 25, legend = el("ul", "pie-legend");
+    items.forEach(function (it, i) {
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", "21"); c.setAttribute("cy", "21"); c.setAttribute("r", "15.9155");
+      c.setAttribute("fill", "none"); c.setAttribute("stroke-width", "10");
+      c.setAttribute("stroke-dasharray", it.pct + " " + (100 - it.pct));
+      c.setAttribute("stroke-dashoffset", String(offset));
+      c.setAttribute("class", "slice s" + (it.name === "Sin asignar" ? "x" : i % 6));
+      offset -= it.pct;
+      svg.appendChild(c);
+      add(legend, add(el("li"), el("i", "s" + (it.name === "Sin asignar" ? "x" : i % 6)), el("span", "", it.name + " " + QL.pct(it.pct))));
+    });
+    return add(el("div", "pie-wrap"), svg, legend);
+  }
+  function renderPortfolio() {
+    var list = $("cartera-list"), out = $("cartera-result");
+    clear(list); clear(out);
+    rows.forEach(function (r, i) {
+      var c = examples[r.ticker];
+      var d = el("details", "tarjeta");
+      d.setAttribute("name", "cartera");
+      var rm = el("button", "btn btn-ghost", "Quitar");
+      rm.type = "button";
+      rm.setAttribute("aria-label", "Quitar " + r.ticker);
+      rm.addEventListener("click", function () { rows.splice(i, 1); renderPortfolio(); });
+      add(d, add(el("summary"), el("strong", "", r.ticker), el("span", "", QL.pct(r.pct))),
+        el("p", "", c.nombre + " · Precio de ejemplo: " + QL.money(c.precio_ejemplo)),
+        el("p", "", "Valor de ejemplo: " + QL.money(r.pct / 100 * TOTAL) + " · Fuente: " + QL.EJ + " · Fecha del reporte: " + QL.NV), rm);
+      list.appendChild(d);
+    });
+    if (!rows.length) { out.appendChild(el("p", "sin-fuente", "Tu cartera de ejemplo está vacía.")); return; }
+    var p = QL.portfolio(rows, examples, TOTAL);
+    var slices = p.rows.map(function (r) { return { name: r.ticker, pct: r.pct }; });
+    if (p.invested < 100) slices.push({ name: "Sin asignar", pct: Math.round((100 - p.invested) * 100) / 100 });
+    var stats = el("div", "mc-stats mc-stats-3");
+    [["Retorno esperado de ejemplo", QL.pct(p.ret * 100)], ["Volatilidad de ejemplo", QL.pct(p.vol * 100)], ["Sharpe de ejemplo", p.sharpe === null ? QL.NV : p.sharpe.toFixed(2)]].forEach(function (s) {
+      add(stats, add(el("div", "mc-stat"), el("p", "mc-stat-label", s[0] + " · SIMULADO"), el("p", "mc-stat-value", s[1])));
+    });
+    add(out,
+      el("p", "ej-tag", "Tabla de mi cartera · " + QL.EJ + " · total inventado " + QL.money(TOTAL)),
+      table(["Activo", "%", "Precio de ejemplo", "Valor de ejemplo"], p.rows.map(function (r) { return [r.ticker, QL.pct(r.pct), QL.money(r.price), QL.money(r.value)]; })),
+      pie(slices),
+      capaB("Resumen de la cartera", [stats, el("p", "formula", "Retorno = Σ peso×μ (lo no asignado rinde " + QL.pct(p.rf * 100) + "). Volatilidad = √ΣΣ wᵢwⱼσᵢσⱼρ, con ρ = " + p.rho + " entre activos distintos. Sharpe = (retorno − " + QL.pct(p.rf * 100) + ") ÷ volatilidad. μ y σ son inventados.")]));
+    animate(out);
+  }
+  function say(id, msg) { $(id).textContent = msg; }
+  $("cartera-add").addEventListener("click", function () {
+    var next = rows.concat([{ ticker: $("cartera-ticker").value, pct: $("cartera-pct").value }]);
+    var chk = QL.checkRows(next, examples);
+    if (!chk.ok) { say("cartera-status", chk.error); return; }
+    rows = chk.rows;
+    $("cartera-ticker").value = ""; $("cartera-pct").value = "";
+    say("cartera-status", "");
+    renderPortfolio();
+  });
+  $("cartera-save").addEventListener("click", function () {
+    say("cartera-status", store(KEY_PORTFOLIO, rows) ? "Guardado solo en este navegador. Nada se envió a ningún servidor." : "Este navegador no permite guardar.");
+  });
+  $("cartera-clear").addEventListener("click", function () {
+    rows = []; store(KEY_PORTFOLIO, null); renderPortfolio(); say("cartera-status", "Cartera borrada de este navegador.");
+  });
+  $("cartera-rebalance").addEventListener("click", function () {
+    if (!rows.length) { say("cartera-status", "Añade al menos un activo."); return; }
+    $("reb-have").value = rows.map(function (r) { return r.pct + "% " + r.ticker; }).join(", ");
+    runRebalance();
+    $("rebalancer").open = true;
+    $("rebalancer").scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+  });
+
+  // ---------- contexto humano ----------
+  function chartSays() {
+    var sim = window.__qlLastSim && window.__qlLastSim();
+    var a = capaAFor(current);
+    var b = capaB("Última simulación Monte Carlo", [sim
+      ? el("p", "", "Precio mediano simulado: " + QL.money(Math.round(sim.s.priceP50)) + " (de " + QL.money(sim.s.s0) + ") en " + sim.p.days + " días.")
+      : el("p", "", "Todavía no corriste una simulación.")]);
+    return [a, b];
+  }
+  $("ctx-run").addEventListener("click", function () {
+    var text = QL.cleanText($("ctx-text").value, 500), out = $("ctx-result");
+    clear(out);
+    if (!text) { out.appendChild(el("p", "sin-fuente", "Escribe primero qué viste tú.")); return; }
+    lastContext = current + ": " + text;
+    var card = el("div", "bloque");
+    add(card, el("h4", "", "Lo que dice el gráfico · " + current));
+    chartSays().forEach(function (n) { card.appendChild(n); });
+    add(card, el("h4", "", "Lo que viste tú (tu contexto, no verificado)"), el("p", "ctx-quote", text),
+      el("p", "tu-decides", "¿Tu observación confirma o contradice el gráfico? ¿Por qué?"));
+    out.appendChild(card);
+    animate(out);
+  });
+  $("ctx-save").addEventListener("click", function () {
+    var text = QL.cleanText($("ctx-text").value, 500);
+    if (!text) { say("ctx-status", "Escribe primero qué viste tú."); return; }
+    lastContext = current + ": " + text;
+    var ok = store(KEY_NOTES, lastContext);
+    syncDiary();
+    say("ctx-status", ok ? "Añadido a tu Diario y guardado solo en este navegador." : "Añadido a tu Diario (este navegador no permite guardar).");
+  });
+  $("ctx-clear").addEventListener("click", function () {
+    lastContext = ""; $("ctx-text").value = ""; clear($("ctx-result")); store(KEY_NOTES, null); syncDiary(); say("ctx-status", "Borrado.");
+  });
+  var note = load(KEY_NOTES);
+  if (typeof note === "string") lastContext = QL.cleanText(note, 520);
+
+  // ---------- diario ----------
+  var FIELDS = ["empresa", "ticker", "fecha", "precio", "tesis", "contra", "caida", "capaA", "capaB", "veredicto"];
+  function field(name) { return $("diary-" + name); }
+  function capaAText(ticker) {
+    var c = QL.own(cited, ticker) ? cited[ticker] : null, f = QL.figure(c, "revenue");
+    return f ? "Ingresos: " + QL.money(f.value) + " - Fuente: " + c.fuente + " - Fecha del reporte: " + c.fecha + " - Frase exacta: " + f.citation.frase_exacta.replace(/\s+/g, " ") : "no verificado (no se rellena con 0)";
+  }
+  function capaBText() {
+    var s = window.__qlLastSim && window.__qlLastSim();
+    return s ? "Precio P5 / P50 / P95: " + [s.s.priceP5, s.s.priceP50, s.s.priceP95].map(function (v) { return QL.money(Math.round(v)); }).join(" / ") + " en " + s.p.days + " días. μ " + (s.p.mu * 100).toFixed(1) + "%, σ " + (s.p.sigma * 100).toFixed(1) + "% (de ejemplo o manuales)." : "(sin simulación)";
+  }
+  function posture() { var r = document.querySelector('input[name="diary-posture"]:checked'); return r ? r.value : ""; }
+  function buildDiary() {
+    var d = { contexto: lastContext, postura: posture() };
+    FIELDS.forEach(function (n) { d[n] = QL.cleanText(field(n).value, 1500); });
+    $("diary-preview").value = QL.diaryMarkdown(d);
+  }
+  // Rellena desde el Evaluador; lo que tú escribiste en "Qué haría si cae 10%" no se toca.
+  function syncDiary() {
+    if (!field("ticker")) return;
+    var r = lastEval;
+    field("empresa").value = r ? r.name : "";
+    field("ticker").value = r ? r.ticker : "";
+    field("fecha").value = new Date().toLocaleDateString("en-CA");
+    field("precio").value = r ? QL.money(r.price) + " (el que escribiste)" : "";
+    field("tesis").value = r ? r.thesis.join(" ") : "";
+    field("contra").value = r ? r.against : "";
+    field("capaA").value = r ? capaAText(r.ticker) : "";
+    field("capaB").value = capaBText();
+    field("veredicto").value = r ? r.verdict + " (" + r.detail + "; con datos de ejemplo)" : "";
+    buildDiary();
+  }
+  FIELDS.forEach(function (n) { field(n).addEventListener("input", buildDiary); });
+  document.querySelectorAll('input[name="diary-posture"]').forEach(function (r) { r.addEventListener("change", buildDiary); });
+  document.addEventListener("mc-updated", function () { field("capaB").value = capaBText(); buildDiary(); });
+  $("diary-copy").addEventListener("click", function () {
+    buildDiary();
+    var pre = $("diary-preview");
+    function fallback() { pre.closest("details").open = true; pre.select(); say("diary-status", "No se pudo copiar solo: el texto quedó seleccionado, usa Ctrl/Cmd+C."); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(pre.value).then(function () { say("diary-status", "¡Copiado!"); }, fallback);
+    else fallback();
+  });
+  $("diary-download").addEventListener("click", function () {
+    buildDiary();
+    var url = URL.createObjectURL(new Blob([$("diary-preview").value], { type: "text/markdown;charset=utf-8" }));
+    var a = el("a");
+    a.href = url;
+    a.download = "diario-" + (QL.parseTicker(field("ticker").value) || "quantlab") + "-" + new Date().toLocaleDateString("en-CA") + ".md";
+    add(document.body, a); a.click(); document.body.removeChild(a);
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    say("diary-status", "Descargado.");
+  });
+
+  // ---------- acordeón: al abrir una tarjeta se cierra la anterior ----------
+  document.addEventListener("toggle", function (e) {
+    var d = e.target;
+    if (!d.open || !d.getAttribute || !d.getAttribute("name")) return;
+    document.querySelectorAll('details[name="' + d.getAttribute("name") + '"]').forEach(function (o) { if (o !== d) o.open = false; });
+  }, true);
+  document.querySelectorAll('a[href="#rebalancer"], a[href="#contexto"], a[href="#fraude"]').forEach(function (a) {
+    a.addEventListener("click", function () { var t = $(a.getAttribute("href").slice(1)); if (t) t.open = true; });
+  });
+
+  // En móvil cada fila de tabla es una tarjeta: se toca para ver el detalle.
+  var narrow = window.matchMedia("(max-width: 720px)");
+  function collapse(tr, open) {
+    for (var i = 1; i < tr.children.length; i++) {
+      var td = tr.children[i];
+      if (td.getAttribute("data-label") !== "Estado" && td.getAttribute("data-label") !== "Acción") td.classList.toggle("cerrada", !open);
+    }
+    tr.setAttribute("data-open", open ? "1" : "0");
+    tr.children[0].setAttribute("tabindex", "0");
+  }
+  function collapseAll(root) { if (narrow.matches) root.querySelectorAll(".stack tbody tr:not([data-open])").forEach(function (tr) { collapse(tr, false); }); }
+  new MutationObserver(function () { collapseAll(document); }).observe(document.querySelector("main"), { childList: true, subtree: true });
+  document.addEventListener("click", function (e) {
+    var cell = e.target.closest && e.target.closest(".stack tbody td:first-child");
+    if (!cell || !narrow.matches) return;
+    var tr = cell.parentNode, open = tr.getAttribute("data-open") !== "1";
+    tr.parentNode.querySelectorAll("tr").forEach(function (o) { collapse(o, false); });
+    collapse(tr, open);
+  });
+
+  document.querySelectorAll("#monitor-static .grid .card > header").forEach(function (head) {
+    var card = head.parentNode;
+    head.setAttribute("tabindex", "0");
+    function toggle() {
+      if (!narrow.matches) return;
+      var open = !card.classList.contains("abierta");
+      card.parentNode.querySelectorAll(".card").forEach(function (o) { o.classList.remove("abierta"); });
+      card.classList.toggle("abierta", open);
+    }
+    head.addEventListener("click", toggle);
+    head.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+  });
+  // El detalle de cada fila también se abre con el teclado.
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.matches && e.target.matches(".stack tbody td:first-child")) e.target.click();
+  });
+
+  renderPortfolio();
+  select("SPGI", false);
+  collapseAll(document);
+})();
+</script>
 </body>
 </html>
