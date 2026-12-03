@@ -275,6 +275,7 @@ def test_try_it_section_has_warning_and_bot_avatar():
     html = build_html_report(
         empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
         verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies(),
+        evaluator_examples=_load_real_evaluator_examples(),
     )
     assert "EJEMPLO - NO VERIFICADO" in html
     assert "no es asesoría financiera" in html.lower() or "asesoría financiera" in html
@@ -291,6 +292,7 @@ def test_try_it_section_escapes_embedded_company_data():
     html = build_html_report(
         empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
         verified=verified, fcf=fcf, cagr=cagr, companies=companies,
+        evaluator_examples=_load_real_evaluator_examples(),
     )
     assert "<script>alert(1)</script>" not in html
     # El JSON va dentro de un atributo HTML (data-json), nunca en un <script> propio.
@@ -326,7 +328,7 @@ def _load_real_evaluator_examples():
 
 def test_evaluator_examples_file_covers_aapl_spy_btc_with_required_fields():
     data = _load_real_evaluator_examples()
-    for ticker in ("AAPL", "MSFT", "NVDA", "SPY", "BTC"):
+    for ticker in ("SPGI", "AAPL", "MSFT", "NVDA", "SPY", "BTC"):
         item = data[ticker]
         assert item["ticker"] == ticker
         assert item["nombre"]
@@ -361,7 +363,7 @@ def test_evaluator_section_validation_and_not_found_messages_are_in_the_script()
     assert "Revisa el ticker / precio." in _SCRIPT
     assert "Empresa de ejemplo no encontrada." in _SCRIPT
     assert "/^[A-Z]{1,5}$/" in _SCRIPT
-    assert "PASÓ" in _SCRIPT and "NO PASÓ" in _SCRIPT
+    assert '"PASA"' in _SCRIPT and "NO PASA" in _SCRIPT
     assert "Qué arreglar primero" in _SCRIPT
 
 
@@ -376,8 +378,9 @@ def test_evaluator_has_qlib_style_flow_stepper():
     assert 'class="flow-stepper"' in html
     for label in ("Señal", "Riesgo", "Cartera", "Ejecución", "Journal"):
         assert label in html
-    # Cartera y Ejecución no existen todavía como sección: nunca se enlazan.
-    assert html.count("próximamente") == 2
+    # Ejecución no existe como sección: nunca se enlaza. Cartera ya funciona.
+    assert html.count("(próximamente)") == 1
+    assert 'href="#cartera"' in html and 'id="cartera"' in html
     assert 'href="#prueba"' in html
     assert 'href="#simulacion"' in html
     assert 'href="#diario"' in html
@@ -446,6 +449,32 @@ def _plain_html(companies=None):
     )
 
 
+def test_page_order_matches_the_brief():
+    html = _full_html()
+    ids = ["buscar", "prueba", "reporte", "simulacion", "modulos", "cartera", "diario", "como-funciona"]
+    positions = [html.index(f'<section class="{c}" id="{i}"') for c, i in (
+        ("panel", "buscar"), ("panel", "prueba"), ("layer layer-a", "reporte"), ("layer layer-b", "simulacion"),
+        ("panel", "modulos"), ("panel", "cartera"), ("layer", "diario"), ("pipeline", "como-funciona"))]
+    assert positions == sorted(positions), ids
+    assert "pronto" not in html.split('class="wrap hero-tabs"')[1].split("</nav>")[0]
+    assert "No es asesoría financiera. Herramienta para investigar y justificar. La decisión es tuya." in html
+
+
+def _full_html():
+    verified = _verified_fixture()
+    fcf, cagr = _fcf_cagr()
+    return build_html_report(
+        empresa_ejemplo="SPGI", filing_doc_id="CIK0-0001", verified=verified, fcf=fcf, cagr=cagr,
+        evaluator_examples=_load_real_evaluator_examples(), report_date="2025-12-31",
+    )
+
+
+def test_every_figure_card_shows_source_and_report_date():
+    html = _full_html()
+    assert "Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31" in html
+    assert "Fuente: no verificado · Fecha del reporte: no verificado" in html
+
+
 def test_layers_are_ordered_and_separated_by_a_frontier():
     html = _plain_html()
     assert html.index("CAPA A · HECHOS VERIFICADOS") < html.index('role="separator"') < html.index("CAPA B · SIMULADO")
@@ -467,13 +496,15 @@ def test_layer_a_has_no_simulated_numbers():
         assert word not in layer_a
 
 
-def test_diary_keeps_fact_and_scenario_in_separate_fields_and_never_stores():
+def test_diary_keeps_facts_and_scenario_apart_and_nothing_leaves_the_browser():
     html = _plain_html()
-    assert 'id="diary-fact"' in html and 'id="diary-scenario"' in html
-    assert 'maxlength="1000"' in html
-    for forbidden in ("localStorage", "sessionStorage", "document.cookie", "XMLHttpRequest", "fetch("):
+    assert 'id="diary-capaA"' in html and 'id="diary-capaB"' in html and 'id="diary-caida"' in html
+    for forbidden in ("sessionStorage", "document.cookie", "XMLHttpRequest", "fetch(", "sendBeacon", "WebSocket"):
         assert forbidden not in html
     assert "<form" not in html.lower()
+    # localStorage: solo cartera y contexto de ejemplo, con dos llaves fijas y borrables.
+    assert "quantlab.cartera.v1" in html and "quantlab.contexto.v1" in html
+    assert 'id="ctx-clear"' not in html  # sin datos de ejemplo no hay módulos
 
 
 def test_figure_cards_expose_labels_for_the_diary():

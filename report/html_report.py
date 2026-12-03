@@ -38,7 +38,7 @@ from pathlib import Path
 
 from calc.fcf import CagrResult, FcfResult
 from extract.facts import CitedValue
-from report import page_kit
+from report import page_kit, sections
 from report.report import DISCLAIMER, _DISPLAY_ORDER
 
 _REPO_URL = "https://github.com/Hsoja/quant-lab"
@@ -121,254 +121,6 @@ _SCRIPT = """(function () {
     }
     window.requestAnimationFrame(step);
   }
-
-  // --- "Pruébalo con una empresa" (Evaluador, EJEMPLO - NO VERIFICADO): el
-  // usuario escribe un ticker de la lista de ejemplo + precio + horizonte,
-  // todo se calcula con datos ya embebidos en la página (data-json), nunca
-  // una llamada de red. Construido solo con createElement y textContent.
-  (function () {
-    var dataEl = document.getElementById("evaluator-data");
-    var form = document.getElementById("evaluator-form");
-    var tickerInput = document.getElementById("evaluator-ticker");
-    var priceInput = document.getElementById("evaluator-price");
-    var horizonInput = document.getElementById("evaluator-horizon");
-    var errorEl = document.getElementById("evaluator-error");
-    var resultEl = document.getElementById("evaluator-result");
-    if (!dataEl || !form || !tickerInput || !priceInput || !horizonInput || !errorEl || !resultEl) return;
-
-    var examples = {};
-    try {
-      examples = JSON.parse(dataEl.getAttribute("data-json") || "{}");
-    } catch (e) {
-      examples = {};
-    }
-    var exampleTickers = Object.keys(examples).sort();
-
-    var TICKER_PATTERN = /^[A-Z]{1,5}$/;
-
-    function clear(el) {
-      while (el.firstChild) el.removeChild(el.firstChild);
-    }
-
-    function money(value) {
-      return "US$ " + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function showError(text) {
-      errorEl.textContent = text;
-      errorEl.hidden = false;
-    }
-
-    function hideError() {
-      errorEl.hidden = true;
-      errorEl.textContent = "";
-    }
-
-    function badge(text, kind) {
-      var span = document.createElement("span");
-      span.className = "badge badge-" + kind;
-      span.textContent = text;
-      return span;
-    }
-
-    function fichaCard(example) {
-      var card = document.createElement("div");
-      card.className = "ficha-card";
-      [
-        ["Nombre", example.nombre],
-        ["Ticker", example.ticker],
-        ["Sector", example.sector],
-        ["Tipo de activo", example.tipo_activo]
-      ].forEach(function (pair) {
-        var item = document.createElement("div");
-        var label = document.createElement("span");
-        label.className = "ficha-item-label";
-        label.textContent = pair[0];
-        var value = document.createElement("span");
-        value.className = "ficha-item-value";
-        value.textContent = pair[1];
-        item.appendChild(label);
-        item.appendChild(value);
-        card.appendChild(item);
-      });
-      return card;
-    }
-
-    // --- Lógica de cálculo (separada del render): recibe el ejemplo
-    // guardado + lo que escribió el usuario, devuelve los filtros ya
-    // evaluados. Nunca toca el DOM.
-    function computeFiltros(example, price, horizon) {
-      var bandaBaja = example.banda_valor_justo_baja;
-      var bandaAlta = example.banda_valor_justo_alta;
-      var horizonteMinimo = example.horizonte_minimo_anios;
-      var precioPasa = price >= bandaBaja && price <= bandaAlta;
-      var horizontePasa = horizon >= horizonteMinimo;
-      return [
-        {
-          nombre: "Precio dentro de la banda de valor justo (EJEMPLO)",
-          formula: "PASÓ si banda_baja ≤ precio ≤ banda_alta",
-          valor: money(price) + " (banda " + money(bandaBaja) + " – " + money(bandaAlta) + ")",
-          regla: money(bandaBaja) + " – " + money(bandaAlta),
-          fuente: example.fuente,
-          pasa: precioPasa
-        },
-        {
-          nombre: "Horizonte cumple el mínimo sugerido (EJEMPLO)",
-          formula: "PASÓ si horizonte ≥ horizonte_mínimo",
-          valor: horizon + " año(s)",
-          regla: "≥ " + horizonteMinimo + " año(s)",
-          fuente: example.fuente,
-          pasa: horizontePasa
-        }
-      ];
-    }
-
-    function veredictoDeFiltros(filtros) {
-      var pasan = filtros.filter(function (f) { return f.pasa; }).length;
-      if (pasan === filtros.length) return { texto: "Pasa los filtros de ejemplo", kind: "ok" };
-      if (pasan === 0) return { texto: "No pasa los filtros de ejemplo", kind: "warn" };
-      return { texto: "Pasa parcialmente los filtros de ejemplo", kind: "info" };
-    }
-
-    function queArreglarPrimero(filtros) {
-      var primero = filtros.filter(function (f) { return !f.pasa; })[0];
-      if (!primero) {
-        return "Nada que arreglar en estos filtros de ejemplo. Cuando conectemos una fuente real, " +
-          "se repetirá este mismo chequeo con cifras verificadas.";
-      }
-      return "Primero arregla esto: " + primero.nombre + " — tu valor (" + primero.valor +
-        ") no cumple la regla de ejemplo (" + primero.regla + ").";
-    }
-
-    function filtroRow(filtro) {
-      var row = document.createElement("div");
-      row.className = "filtro-row";
-      var nombre = document.createElement("span");
-      nombre.className = "filtro-nombre";
-      nombre.textContent = filtro.nombre;
-      var formula = document.createElement("span");
-      formula.className = "filtro-formula";
-      formula.textContent = filtro.formula;
-      var valor = document.createElement("span");
-      valor.className = "filtro-valor";
-      valor.textContent = filtro.valor;
-      row.appendChild(nombre);
-      row.appendChild(formula);
-      row.appendChild(valor);
-      row.appendChild(badge(filtro.pasa ? "PASÓ" : "NO PASÓ", filtro.pasa ? "ok" : "warn"));
-      return row;
-    }
-
-    function renderEvaluation(example, price, horizon) {
-      clear(resultEl);
-
-      var head = document.createElement("div");
-      head.className = "try-it-result-head";
-      var title = document.createElement("h3");
-      title.textContent = example.ticker + " — " + example.nombre;
-      head.appendChild(title);
-      head.appendChild(badge(example.fuente, "warn"));
-      resultEl.appendChild(head);
-
-      resultEl.appendChild(fichaCard(example));
-
-      var filtros = computeFiltros(example, price, horizon);
-      var table = document.createElement("div");
-      table.className = "filtro-table";
-      filtros.forEach(function (filtro) { table.appendChild(filtroRow(filtro)); });
-      resultEl.appendChild(table);
-
-      var veredicto = veredictoDeFiltros(filtros);
-      var veredictoDiv = document.createElement("div");
-      veredictoDiv.className = "evaluator-veredicto";
-      var veredictoLabel = document.createElement("strong");
-      veredictoLabel.textContent = "Veredicto (EJEMPLO):";
-      veredictoDiv.appendChild(veredictoLabel);
-      veredictoDiv.appendChild(badge(veredicto.texto, veredicto.kind));
-      resultEl.appendChild(veredictoDiv);
-
-      var fixP = document.createElement("p");
-      fixP.className = "evaluator-fix";
-      fixP.textContent = "Qué arreglar primero: " + queArreglarPrimero(filtros);
-      resultEl.appendChild(fixP);
-    }
-
-    form.addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      hideError();
-      clear(resultEl);
-
-      var ticker = tickerInput.value.trim().toUpperCase();
-      tickerInput.value = ticker;
-
-      var priceRaw = priceInput.value.trim();
-      var price = parseFloat(priceRaw);
-      var priceOk = priceRaw !== "" && isFinite(price) && price > 0;
-
-      var tickerOk = TICKER_PATTERN.test(ticker);
-
-      if (!tickerOk || !priceOk) {
-        showError("Revisa el ticker / precio.");
-        return;
-      }
-
-      var horizonRaw = horizonInput.value.trim();
-      var horizon = parseFloat(horizonRaw);
-      if (!isFinite(horizon) || horizon <= 0) horizon = 1;
-
-      var example = examples[ticker];
-      if (!example) {
-        showError(
-          "Empresa de ejemplo no encontrada. Prueba con " + exampleTickers.join(", ") +
-          ". Cuando conectemos APIs, podrás buscar cualquier empresa."
-        );
-        return;
-      }
-
-      renderEvaluation(example, price, horizon);
-    });
-  })();
-
-  // --- Solo presentación del Evaluador: barra de progreso y tarjetas que se
-  // expanden. Lee lo que la lógica ya dibujó; no calcula ni cambia resultados.
-  (function () {
-    var out = document.getElementById("evaluator-result");
-    if (!out || !("MutationObserver" in window)) return;
-    function toggle(card) {
-      var open = card.classList.toggle("is-open");
-      card.setAttribute("aria-expanded", open ? "true" : "false");
-    }
-    function enhance() {
-      var table = out.querySelector(".filtro-table");
-      if (!table || out.querySelector(".ql-progress")) return;
-      var cards = table.querySelectorAll(".filtro-row");
-      var passed = 0;
-      Array.prototype.forEach.call(cards, function (card, i) {
-        if (card.lastChild.textContent === "PASÓ") passed++;
-        card.style.animationDelay = (i * 120) + "ms";
-        card.tabIndex = 0;
-        card.setAttribute("role", "button");
-        card.setAttribute("aria-expanded", "false");
-        card.addEventListener("click", function () { toggle(card); });
-        card.addEventListener("keydown", function (ev) {
-          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(card); }
-        });
-      });
-      var box = document.createElement("div");
-      box.className = "ql-progress";
-      var label = document.createElement("strong");
-      label.textContent = passed + " de " + cards.length + " pasaron";
-      var track = document.createElement("div");
-      track.className = "ql-track";
-      var fill = document.createElement("i");
-      fill.style.width = (cards.length ? (passed / cards.length) * 100 : 0) + "%";
-      track.appendChild(fill);
-      box.appendChild(label);
-      box.appendChild(track);
-      table.parentNode.insertBefore(box, table);
-    }
-    new MutationObserver(enhance).observe(out, { childList: true });
-  })();
 
   // --- Motor Monte Carlo (GBM) — Capa B, SIMULADO -------------------------
   // S[t+1] = S[t] * exp((mu - sigma^2/2) dt + sigma sqrt(dt) Z), dt = 1/252.
@@ -497,17 +249,29 @@ _SCRIPT = """(function () {
     var resultsEl = document.getElementById("mc-results");
     var lastSummary = null;
 
-    var dataEl = document.getElementById("companies-data");
-    var companies = {};
-    try { companies = JSON.parse((dataEl && dataEl.getAttribute("data-json")) || "{}"); } catch (e) { companies = {}; }
-    Object.keys(companies).sort().forEach(function (ticker) {
-      var mc = companies[ticker].monte_carlo;
-      if (!mc) return;
+    var dataEl = document.getElementById("evaluator-data");
+    var examples = {};
+    try { examples = JSON.parse((dataEl && dataEl.getAttribute("data-json")) || "{}"); } catch (e) { examples = {}; }
+    Object.keys(examples).sort().forEach(function (ticker) {
       var opt = document.createElement("option");
       opt.value = ticker;
-      opt.textContent = ticker + " — μ y σ históricos";
+      opt.textContent = ticker + " — μ y σ de EJEMPLO";
       sourceSel.appendChild(opt);
     });
+    var horizonSel = document.getElementById("mc-horizon");
+    var advBtn = document.getElementById("mc-advanced-btn");
+    var advanced = document.getElementById("mc-advanced");
+    horizonSel.addEventListener("change", function () { fields.days.value = horizonSel.value; });
+    advBtn.addEventListener("click", function () {
+      advanced.hidden = !advanced.hidden;
+      advBtn.setAttribute("aria-expanded", advanced.hidden ? "false" : "true");
+      advBtn.textContent = advanced.hidden ? "Ver avanzado" : "Ocultar avanzado";
+    });
+    function showAssumptions() {
+      metaEl.textContent = "Usando μ de ejemplo: " + fields.mu.value + "%, σ de ejemplo: " + fields.sigma.value + "% - EJEMPLO - NO VERIFICADO";
+    }
+    fields.mu.addEventListener("input", showAssumptions);
+    fields.sigma.addEventListener("input", showAssumptions);
 
     function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
     function el(tag, cls, text) {
@@ -526,23 +290,15 @@ _SCRIPT = """(function () {
     function pctText(v) { return (v * 100).toFixed(0) + "%"; }
 
     function applySource() {
-      var t = sourceSel.value;
-      metaEl.textContent = "";
-      if (t && companies[t] && companies[t].monte_carlo) {
-        var mc = companies[t].monte_carlo;
-        fields.s0.value = mc.s0.toFixed(2);
-        fields.mu.value = (mc.mu * 100).toFixed(1);
-        fields.sigma.value = (mc.sigma * 100).toFixed(1);
-        metaEl.textContent =
-          "μ y σ calculados de " + mc.n_obs + " retornos diarios hasta " + mc.as_of + " — " + mc.source +
-          ". Huella de la respuesta: " + String(mc.source_hash).slice(0, 12) + "… (histórico: no garantiza nada hacia adelante).";
-      } else {
-        fields.s0.value = "100";
-        fields.mu.value = "8";
-        fields.sigma.value = "25";
-        metaEl.textContent =
-          "Supuestos manuales de ejemplo: NO verificados y NO son de ninguna empresa. Cámbialos por los tuyos.";
-      }
+      var ex = examples[sourceSel.value];
+      fields.s0.value = ex ? String(ex.precio_ejemplo) : "100";
+      fields.mu.value = ex ? (ex.mu_ejemplo * 100).toFixed(1) : "8";
+      fields.sigma.value = ex ? (ex.sigma_ejemplo * 100).toFixed(1) : "25";
+      showAssumptions();
+      // resultados de otra empresa no deben quedar en pantalla
+      clear(resultsEl);
+      lastSummary = null;
+      document.dispatchEvent(new CustomEvent("mc-updated"));
     }
     sourceSel.addEventListener("change", applySource);
     applySource();
@@ -690,100 +446,6 @@ _SCRIPT = """(function () {
     });
 
     window.__qlLastSim = function () { return lastSummary; };
-  })();
-
-  (function () {
-    var factSel = document.getElementById("diary-fact");
-    var scenSel = document.getElementById("diary-scenario");
-    var noteEl = document.getElementById("diary-note");
-    var previewEl = document.getElementById("diary-preview");
-    var copyBtn = document.getElementById("diary-copy");
-    var dlBtn = document.getElementById("diary-download");
-    var statusEl = document.getElementById("diary-status");
-    if (!factSel || !scenSel || !noteEl || !previewEl) return;
-
-    function usd(v) { return "US$ " + Math.round(v).toLocaleString("en-US"); }
-
-    document.querySelectorAll("[data-figure-label]").forEach(function (card) {
-      var opt = document.createElement("option");
-      opt.value = card.getAttribute("data-figure-label");
-      opt.textContent = card.getAttribute("data-figure-label");
-      factSel.appendChild(opt);
-    });
-
-    function refreshScenarios() {
-      var keep = scenSel.value;
-      while (scenSel.options.length > 1) scenSel.remove(1);
-      var last = window.__qlLastSim && window.__qlLastSim();
-      if (last) {
-        [["P5 (escenario malo)", last.s.p5], ["P50 (mediana)", last.s.p50], ["P95 (escenario bueno)", last.s.p95]].forEach(function (pair) {
-          var opt = document.createElement("option");
-          opt.value = pair[0] + " = " + usd(pair[1]) + " en " + last.p.days + " días (SIMULADO)";
-          opt.textContent = pair[0] + " — " + usd(pair[1]);
-          scenSel.appendChild(opt);
-        });
-      }
-      scenSel.value = keep && Array.prototype.some.call(scenSel.options, function (o) { return o.value === keep; }) ? keep : "";
-    }
-    document.addEventListener("mc-updated", function () { refreshScenarios(); build(); });
-
-    function posture() {
-      var r = document.querySelector('input[name="diary-posture"]:checked');
-      return r ? r.value : "Sin definir";
-    }
-
-    function build() {
-      var today = new Date().toISOString().slice(0, 10);
-      var last = window.__qlLastSim && window.__qlLastSim();
-      var lines = [
-        "# Diario de decisiones — " + today,
-        "",
-        "## Hecho verificado (Capa A)",
-        factSel.value || "(ninguno elegido)",
-        "",
-        "## Escenario simulado (Capa B)",
-        scenSel.value || "(ninguno elegido)"
-      ];
-      if (last) {
-        lines.push("Supuestos: precio inicial " + last.p.s0 + ", μ " + (last.p.mu * 100).toFixed(1) + "%, σ " +
-          (last.p.sigma * 100).toFixed(1) + "%, " + last.p.days + " días, " + last.p.paths + " simulaciones, semilla " + last.p.seed + ".");
-      }
-      lines.push("", "## Mi postura", posture(), "", "## Mi razonamiento", noteEl.value || "(vacío)", "",
-        "---", "Análisis informativo, no asesoría financiera. La decisión es tuya.", "");
-      previewEl.value = lines.join("\\n");
-    }
-    [factSel, scenSel, noteEl].forEach(function (n) { n.addEventListener("input", build); n.addEventListener("change", build); });
-    document.querySelectorAll('input[name="diary-posture"]').forEach(function (r) { r.addEventListener("change", build); });
-    build();
-
-    function say(msg) { statusEl.textContent = msg; }
-
-    copyBtn.addEventListener("click", function () {
-      build();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(previewEl.value).then(
-          function () { say("Copiado. Pégalo donde guardes tu diario (por ejemplo, Notion)."); },
-          function () { previewEl.select(); say("No se pudo copiar solo: el texto quedó seleccionado, copia con Ctrl/Cmd+C."); }
-        );
-      } else {
-        previewEl.select();
-        say("Este navegador no permite copiar solo: copia el texto seleccionado con Ctrl/Cmd+C.");
-      }
-    });
-
-    dlBtn.addEventListener("click", function () {
-      build();
-      var blob = new Blob([previewEl.value], { type: "text/markdown;charset=utf-8" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = "diario-" + new Date().toISOString().slice(0, 10) + ".md";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      say("Descargado. Esta página no guarda nada: tu texto solo vive en el archivo que descargas.");
-    });
   })();
 
   // --- Reloj UTC, spotlight, navegación activa y cinta de TradingView --------
@@ -1105,6 +767,11 @@ _SCRIPT = """(function () {
 
 
 
+_WEB = Path(__file__).resolve().parent / "web"
+_SCRIPT = "\n".join(
+    [_SCRIPT, (_WEB / "logic.js").read_text(encoding="utf-8"), (_WEB / "app.js").read_text(encoding="utf-8")]
+)
+
 _SCRIPT_HASH = page_kit.sha256_b64(_SCRIPT)
 
 _TRADINGVIEW_ORIGIN = "https://www.tradingview-widget.com"
@@ -1120,7 +787,9 @@ _CSP = (
     "form-action 'none'"
 )
 
-_STYLE = (_ASSETS / "style.css").read_text(encoding="utf-8").replace(
+_STYLE = (
+    (_ASSETS / "style.css").read_text(encoding="utf-8") + (_WEB / "app.css").read_text(encoding="utf-8")
+).replace(
     "/*FONTS*/", page_kit.font_css(_ASSETS / "fonts", _FONT_FACES)
 )
 
@@ -1316,7 +985,7 @@ def _count_attr(value: float | None, suffix: str = "") -> str:
     return f' data-count="{value!r}"{suffix_attr}'
 
 
-def _figure_card(index: int, key: str, label: str, cv: CitedValue) -> str:
+def _figure_card(index: int, key: str, label: str, cv: CitedValue, report_date: str | None = None) -> str:
     icon = _CONCEPT_ICONS.get(key, "🔎")
     if cv.no_verificado:
         detail = _esc(cv.nota) or "Sin fuente suficiente; no se usó en ningún cálculo."
@@ -1328,6 +997,13 @@ def _figure_card(index: int, key: str, label: str, cv: CitedValue) -> str:
             f"<blockquote>{_esc(cv.citation.frase_exacta)}</blockquote>"
         )
     delay = min(index, 6) * 60
+    fecha = report_date or "no verificado"
+    if cv.no_verificado:
+        origin = "Fuente: no verificado · Fecha del reporte: no verificado"
+    elif cv.derivado:
+        origin = f"Fuente: derivado del 10-K SEC EDGAR · Fecha del reporte: {fecha}"
+    else:
+        origin = f"Fuente: 10-K SEC EDGAR · Fecha del reporte: {fecha}"
     return f"""
       <article class="card reveal spot" style="transition-delay:{delay}ms" data-key="{_esc(key)}" data-figure-label="{_esc(label)}">
         <header class="card-head">
@@ -1336,8 +1012,9 @@ def _figure_card(index: int, key: str, label: str, cv: CitedValue) -> str:
           {_badge(cv)}
         </header>
         <p class="card-value"{_count_attr(cv.value)}>{_esc(_fmt_money(cv.value))}</p>
+        <p class="card-note">{_esc(origin)}</p>
         <details class="card-detail">
-          <summary>Ver fuente</summary>
+          <summary>Ver fuente y frase exacta</summary>
           <div>{detail}</div>
         </details>
       </article>"""
@@ -1352,11 +1029,13 @@ def _site_header() -> str:
         Quant <span class="lab">Lab</span>
       </span>
       <nav class="nav" aria-label="Secciones">
-        <a href="#reporte">1 · Reporte</a>
-        <a href="#prueba">Pruébalo</a>
-        <a href="#simulacion">2 · Simulación</a>
-        <a href="#diario">3 · Diario</a>
-        <a href="#como-funciona">Cómo se verifica</a>
+        <a href="#prueba">Evaluar</a>
+        <a href="#reporte">Monitor</a>
+        <a href="#simulacion">Monte Carlo</a>
+        <a href="#modulos">Herramientas</a>
+        <a href="#cartera">Cartera</a>
+        <a href="#diario">Diario</a>
+        <a href="#como-funciona">Aprender</a>
       </nav>
       <span class="clock"><span class="dot-live" aria-hidden="true"></span><span id="clock">--:--:-- UTC</span></span>
       <span class="pill">Solo investigación</span>
@@ -1496,7 +1175,7 @@ def _bot_kb(empresa: str, filing_doc_id: str, verified: dict, fcf: FcfResult, ca
         _kb_item(
             "¿Qué es el Diario de decisiones?",
             "Un formulario para anotar qué hecho verificado y qué escenario simulado miraste, tu postura y tu "
-            "razonamiento, en campos separados. No guarda nada: copias el texto o descargas un .md.",
+            "razonamiento, en campos separados. El Diario no se envía a ningún lado: copias el texto o descargas un .md.",
             ["diario", "decisiones", "decision", "notion", "guardar", "anotar"],
         ),
     ]
@@ -1570,7 +1249,7 @@ def _hero(empresa_ejemplo: str, filing_doc_id: str, generated_at: datetime, veri
     <nav class="wrap hero-tabs" aria-label="Accesos rápidos">
       <a href="#prueba">Evaluar</a>
       <a href="#como-funciona">Aprender</a>
-      <span>Cartera <small>pronto</small></span>
+      <a href="#cartera">Cartera</a>
       <a href="#diario">Diario</a>
     </nav>
     <aside class="wrap agent-card reveal" aria-label="Estado de la verificación">
@@ -1598,8 +1277,10 @@ def _frontier() -> str:
 
 
 def _mc_section() -> str:
-    return """
+    return f"""
     <section class="layer layer-b" id="simulacion" aria-labelledby="mc-title">
+      {sections.NV_BOX}
+      <p class="capa-b-tag">SIMULADO - NO ES UN DATO REAL</p>
       <span class="layer-tag">CAPA B · SIMULADO · SIN VALIDAR</span>
       <h2 id="mc-title">Simulación Monte Carlo</h2>
       <div class="notice-b">
@@ -1608,19 +1289,20 @@ def _mc_section() -> str:
         backtest, así que no las uses para decidir por sí solas.</p>
       </div>
       <div class="mc-controls">
-        <p class="mc-controls-title field wide">⚙️ Ajusta los supuestos y corre la simulación</p>
-        <div class="field wide">
-          <label for="mc-source">Origen de μ y σ</label>
-          <select id="mc-source"><option value="">Supuestos manuales (no verificados)</option></select>
-        </div>
-        <div class="field"><label for="mc-s0">Precio inicial (US$)</label><input id="mc-s0" type="number" step="any" min="0" value="100"></div>
-        <div class="field"><label for="mc-mu">μ, retorno anual (%)</label><input id="mc-mu" type="number" step="any" value="8"></div>
-        <div class="field"><label for="mc-sigma">σ, volatilidad anual (%)</label><input id="mc-sigma" type="number" step="any" min="0" value="25"></div>
-        <div class="field"><label for="mc-days">Días de mercado</label><input id="mc-days" type="number" step="1" min="1" max="756" value="90"></div>
-        <div class="field"><label for="mc-paths">Simulaciones</label><input id="mc-paths" type="number" step="100" min="100" max="5000" value="2000"></div>
-        <div class="field"><label for="mc-capital">Capital simulado (US$)</label><input id="mc-capital" type="number" step="any" min="0" value="1000"></div>
-        <div class="field"><label for="mc-seed">Semilla (reproducible)</label><input id="mc-seed" type="number" step="1" value="42"></div>
+        <div class="field"><label for="mc-s0">Precio (US$)</label><input id="mc-s0" type="number" step="any" min="0" value="100"></div>
+        <div class="field"><label for="mc-horizon">Horizonte</label><select id="mc-horizon"><option value="63">3 meses</option><option value="126">6 meses</option><option value="252" selected>1 año</option><option value="756">3 años</option></select></div>
         <div class="field"><label>&nbsp;</label><button type="button" id="mc-run" class="btn">Simular</button></div>
+        <div class="field"><label>&nbsp;</label><button type="button" id="mc-advanced-btn" class="btn btn-ghost" aria-expanded="false" aria-controls="mc-advanced">Ver avanzado</button></div>
+        <div id="mc-advanced" class="mc-adv" hidden>
+          <div class="field wide"><label for="mc-source">Origen de μ y σ</label>
+            <select id="mc-source"><option value="">Supuestos manuales (no verificados)</option></select></div>
+          <div class="field"><label for="mc-mu">μ, retorno anual (%)</label><input id="mc-mu" type="number" step="any" value="8"></div>
+          <div class="field"><label for="mc-sigma">σ, volatilidad anual (%)</label><input id="mc-sigma" type="number" step="any" min="0" value="25"></div>
+          <div class="field"><label for="mc-days">Días de mercado</label><input id="mc-days" type="number" step="1" min="1" max="756" value="252"></div>
+          <div class="field"><label for="mc-paths">Simulaciones</label><input id="mc-paths" type="number" step="100" min="100" max="5000" value="2000"></div>
+          <div class="field"><label for="mc-capital">Capital simulado (US$)</label><input id="mc-capital" type="number" step="any" min="0" value="1000"></div>
+          <div class="field"><label for="mc-seed">Semilla (reproducible)</label><input id="mc-seed" type="number" step="1" value="42"></div>
+        </div>
       </div>
       <p id="mc-meta" class="mc-meta"></p>
       <p id="mc-error" class="mc-error" role="alert"></p>
@@ -1633,38 +1315,6 @@ def _mc_section() -> str:
           <li>No incluye comisiones, impuestos, dividendos ni noticias del reporte.</li>
           <li>Mismo conjunto de supuestos + misma semilla = mismo resultado; otra semilla cambia los números.</li>
         </ul>
-      </div>
-    </section>"""
-
-
-def _diary_section() -> str:
-    return """
-    <section class="layer" id="diario" aria-labelledby="diary-title">
-      <div class="diary">
-        <h2 id="diary-title">Diario de decisiones</h2>
-        <p class="section-intro">Anota qué hecho verificado y qué escenario simulado miraste, y por qué.
-        Quedan en campos separados. Esta página no guarda nada: copia el texto o descárgalo.</p>
-        <div class="grid2">
-          <div><label for="diary-fact">Hecho verificado (Capa A)</label>
-            <select id="diary-fact"><option value="">— ninguno —</option></select></div>
-          <div><label for="diary-scenario">Escenario simulado (Capa B)</label>
-            <select id="diary-scenario"><option value="">— ninguno (corre una simulación primero) —</option></select></div>
-        </div>
-        <fieldset>
-          <legend>Mi postura (tuya, no del sistema)</legend>
-          <label><input type="radio" name="diary-posture" value="Seguir investigando" checked> Seguir investigando</label>
-          <label><input type="radio" name="diary-posture" value="Esperar más información"> Esperar más información</label>
-          <label><input type="radio" name="diary-posture" value="Descartar por ahora"> Descartar por ahora</label>
-        </fieldset>
-        <label for="diary-note">Mi razonamiento (incluye qué argumento en contra consideraste)</label>
-        <textarea id="diary-note" maxlength="1000" placeholder="¿Qué me convenció? ¿Qué me haría cambiar de opinión?"></textarea>
-        <label for="diary-preview" style="display:block;margin-top:14px">Vista previa (Markdown)</label>
-        <textarea id="diary-preview" class="preview" readonly></textarea>
-        <div class="actions">
-          <button type="button" id="diary-copy" class="btn">Copiar</button>
-          <button type="button" id="diary-download" class="btn btn-ghost">Descargar .md</button>
-        </div>
-        <p id="diary-status" class="hint" role="status"></p>
       </div>
     </section>"""
 
@@ -1717,7 +1367,8 @@ def _risk_banner(verified: dict, fcf: FcfResult) -> str:
     </section>"""
 
 
-def _calc_cards(fcf: FcfResult, cagr: CagrResult) -> str:
+def _calc_cards(fcf: FcfResult, cagr: CagrResult, report_date: str | None = None) -> str:
+    origin = f"Fuente: 10-K SEC EDGAR · Fecha del reporte: {report_date or 'no verificado'}"
     cagr_text = f"{cagr.value:+.2%}" if cagr.value is not None else "no verificado"
     cagr_pct = cagr.value * 100 if cagr.value is not None else None
     return f"""
@@ -1726,11 +1377,13 @@ def _calc_cards(fcf: FcfResult, cagr: CagrResult) -> str:
         <header class="card-head"><span class="card-icon" aria-hidden="true">🧮</span><h3>FCF</h3></header>
         <p class="card-value"{_count_attr(fcf.value)}>{_esc(_fmt_money(fcf.value))}</p>
         <p class="card-note">{_esc(fcf.nota)}</p>
+        <p class="card-note">Fórmula: EBITDA − impuestos − CAPEX − ΔWK · {_esc(origin)}</p>
       </article>
       <article class="card reveal spot">
         <header class="card-head"><span class="card-icon" aria-hidden="true">📈</span><h3>CAGR de ingresos</h3></header>
         <p class="card-value"{_count_attr(cagr_pct, suffix="%")}>{_esc(cagr_text)}</p>
         <p class="card-note">{_esc(cagr.nota)}</p>
+        <p class="card-note">Fórmula: (final / inicial)^(1/años) − 1 · {_esc(origin)}</p>
       </article>
     </section>"""
 
@@ -1744,7 +1397,7 @@ def _calc_cards(fcf: FcfResult, cagr: CagrResult) -> str:
 _FLOW_STEPS = [
     ("Señal", "prueba"),
     ("Riesgo", "simulacion"),
-    ("Cartera", None),
+    ("Cartera", "cartera"),
     ("Ejecución", None),
     ("Journal", "diario"),
 ]
@@ -1773,59 +1426,37 @@ def _flow_stepper() -> str:
     return "".join(parts)
 
 
-def _try_it_section(companies: dict | None, evaluator_examples: dict | None = None) -> str:
-    evaluator_items = {
-        k: v for k, v in (evaluator_examples or {}).items() if not k.startswith("_")
-    }
-    if not companies and not evaluator_items:
-        return ""
-    companies_json = _json.dumps(companies or {}, ensure_ascii=False, separators=(",", ":"))
-    evaluator_json = _json.dumps(evaluator_items, ensure_ascii=False, separators=(",", ":"))
-    companies_div = (
-        f'<div id="companies-data" hidden data-json="{_esc(companies_json)}"></div>' if companies else ""
-    )
-    evaluator_div = (
-        f'<div id="evaluator-data" hidden data-json="{_esc(evaluator_json)}"></div>'
-        if evaluator_items
-        else ""
-    )
-    return f"""
-    <section class="try-it reveal" id="prueba" aria-labelledby="try-it-title">
-      {_flow_stepper()}
-      <p class="try-it-warning">
-        <strong>⚠️ EJEMPLO - NO VERIFICADO.</strong> Este evaluador corre con datos ilustrativos
-        guardados en la página, no con precios ni cifras en vivo. Sirve para probar la lógica y el
-        flujo antes de conectar una fuente real (SEC EDGAR, SEDAR+, FRED, etc.). Nunca es asesoría
-        financiera ni una señal de compra o venta.
-      </p>
-      <div class="try-it-head">
-        <span class="bot-avatar" aria-hidden="true">🤖</span>
-        <div>
-          <h2 id="try-it-title">Pruébalo con una empresa</h2>
-          <p class="section-intro">Escribe un ticker de ejemplo, tu precio y tu horizonte — el evaluador corre con datos de ejemplo guardados en la página, nunca con una llamada de red.</p>
-        </div>
-      </div>
-      <form id="evaluator-form" class="evaluator-form" novalidate>
-        <div class="evaluator-field">
-          <label class="try-it-label" for="evaluator-ticker">Empresa / ticker</label>
-          <input id="evaluator-ticker" class="try-it-input" type="text" autocomplete="off"
-                 maxlength="5" placeholder="Ej. AAPL" aria-describedby="evaluator-error">
-        </div>
-        <div class="evaluator-field">
-          <label class="try-it-label" for="evaluator-price">Precio que te parece justo (o precio actual)</label>
-          <input id="evaluator-price" class="try-it-input" type="number" step="0.01" min="0" placeholder="Ej. 180.00">
-        </div>
-        <div class="evaluator-field">
-          <label class="try-it-label" for="evaluator-horizon">Horizonte (años)</label>
-          <input id="evaluator-horizon" class="try-it-input" type="number" step="0.5" min="0" value="1">
-        </div>
-        <button type="submit" class="btn evaluator-submit">Evaluar</button>
-      </form>
-      <p id="evaluator-error" class="evaluator-error" role="alert" hidden></p>
-      <div id="evaluator-result" class="try-it-result" aria-live="polite"></div>
-    </section>
-    {companies_div}
-    {evaluator_div}"""
+def _cited_data(
+    empresa: str, filing_doc_id: str, report_date: str | None, verified: dict,
+    cagr: CagrResult, companies: dict | None,
+) -> dict:
+    """Cifras con cita para el navegador: las de este reporte y las de los
+    ejemplos precalculados por el pipeline. Sin cita no entra."""
+    out: dict = {}
+    for ticker, item in (companies or {}).items():
+        figures = {
+            k: {"value": f["value"], "citation": f["citation"]}
+            for k, f in item.get("figures", {}).items()
+            if f.get("citation") and not f.get("no_verificado")
+        }
+        if figures and item.get("report_date"):
+            out[ticker] = {"fuente": "10-K SEC EDGAR", "doc_id": item.get("filing_doc_id"),
+                           "fecha": item["report_date"], "figures": figures, "cagr": item.get("cagr")}
+    if report_date:
+        figures = {
+            k: {"value": cv.value, "citation": {"seccion": cv.citation.seccion, "frase_exacta": cv.citation.frase_exacta}}
+            for k, cv in verified.items()
+            if isinstance(cv, CitedValue) and cv.citation is not None and cv.value is not None
+        }
+        previous = out.get(empresa, {}).get("figures", {})
+        out[empresa] = {"fuente": "10-K SEC EDGAR", "doc_id": filing_doc_id, "fecha": report_date,
+                        "figures": {**previous, **figures}, "cagr": {"value": cagr.value}}
+    return out
+
+
+def _data_div(element_id: str, data: dict) -> str:
+    payload = _json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    return f'<div id="{element_id}" hidden data-json="{_esc(payload)}"></div>'
 
 
 def build_html_report(
@@ -1839,12 +1470,18 @@ def build_html_report(
     generated_at: datetime | None = None,
     companies: dict | None = None,
     evaluator_examples: dict | None = None,
+    report_date: str | None = None,
 ) -> str:
     generated_at = generated_at or datetime.now(timezone.utc)
     cards = "".join(
-        _figure_card(i, key, label, verified[key]) for i, (key, label) in enumerate(_DISPLAY_ORDER)
+        _figure_card(i, key, label, verified[key], report_date) for i, (key, label) in enumerate(_DISPLAY_ORDER)
     )
     stat_cards = _stat_cards(verified, fcf, cagr)
+    if stat_cards:
+        stat_cards = (
+            f'<p class="card-note">Resumen · Fuente: 10-K SEC EDGAR ({_esc(filing_doc_id)}) · Fecha del reporte: '
+            f'{_esc(report_date or "no verificado")} · la frase exacta de cada cifra está abajo.</p>{stat_cards}'
+        )
     bot_kb_json = _json.dumps(_bot_kb(empresa_ejemplo, filing_doc_id, verified, fcf, cagr), ensure_ascii=False, separators=(",", ":"))
     revenue_series_points = [
         {"period_end": cv.period_end, "value": cv.value}
@@ -1867,6 +1504,18 @@ def build_html_report(
         else ""
     )
 
+    items = {k: v for k, v in (evaluator_examples or {}).items() if not k.startswith("_")}
+    tools_top = tools_bottom = data_divs = ""
+    if items:
+        tools_top = sections.search_section() + sections.evaluator_section(_flow_stepper())
+        tools_bottom = sections.modules_section() + sections.portfolio_section()
+        data_divs = _data_div("evaluator-data", items) + _data_div(
+            "cited-data", _cited_data(empresa_ejemplo, filing_doc_id, report_date, verified, cagr, companies)
+        )
+        if companies:
+            data_divs += _data_div("companies-data", companies)
+    tools_bottom += sections.diary_section()
+
     return f"""<!doctype html>
 <html lang="es">
 <head>
@@ -1884,8 +1533,13 @@ def build_html_report(
   {_site_header()}
   {_hero(empresa_ejemplo, filing_doc_id, generated_at, verified)}
   <main class="wrap">
+    {tools_top}
     <section class="layer layer-a" id="reporte">
       <span class="layer-tag">CAPA A · HECHOS VERIFICADOS</span>
+      {sections.NV_BOX}
+      <div id="monitor-dyn"></div>
+      <div id="monitor-static" data-company="{_esc(empresa_ejemplo)}">
+      <p class="card-note">{_esc(empresa_ejemplo)} · Fuente: 10-K SEC EDGAR · Fecha del reporte: {_esc(report_date or "no verificado")}</p>
       {_risk_banner(verified, fcf)}
       <h2>📊 Cifras con fuente</h2>
       <p class="section-intro">Cada tarjeta dice si la cifra está citada, es derivada de otras, o no se pudo verificar.</p>
@@ -1894,13 +1548,13 @@ def build_html_report(
       <div class="grid">{cards}
       </div>
       <h2>🧮 Cálculos</h2>
-      {_calc_cards(fcf, cagr)}
+      {_calc_cards(fcf, cagr, report_date)}
       {cambios_section}
-      {_try_it_section(companies, evaluator_examples)}
+      </div>
     </section>
     {_frontier()}
     {_mc_section()}
-    {_diary_section()}
+    {tools_bottom}
     <section class="layer" aria-label="Cómo se verifica">
       {_pipeline_section()}
     </section>
@@ -1915,6 +1569,8 @@ def build_html_report(
     </div>
   </footer>
   {_bot_markup()}
+  {data_divs}
+  {sections.fixed_bars()}
   <div id="bot-data" hidden data-kb="{_esc(bot_kb_json)}"></div>
   <script>{_SCRIPT}</script>
 </body>
