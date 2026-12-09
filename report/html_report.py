@@ -1,6 +1,7 @@
 """Página web del reporte (adicional, fuera del alcance original del MVP,
 ver SPEC.md sección 3). Es un único archivo HTML autocontenido y estático:
-no hay backend, no hay formularios, no se guarda nada en el navegador.
+no hay backend ni formularios. Solo la cartera de ejemplo y la nota de contexto se guardan en el
+navegador (localStorage), cuando la persona lo pide, y se pueden borrar.
 Diseño v4 (Capa A hechos verificados · Capa B simulación · Diario), claro y limpio (blanco y
 azul muy claro, acento único azul, sin brillos ni degradados neón — ver report/assets/style.css),
 con tipografías embebidas (Inter, IBM Plex Mono), widgets de TradingView en iframes
@@ -1409,12 +1410,8 @@ def _calc_cards(fcf: FcfResult, cagr: CagrResult, report_date: str | None = None
     </section>"""
 
 
-# Flujo del Evaluador, inspirado en la arquitectura de referencia de Microsoft
-# Qlib (Señal → Riesgo → Cartera → Ejecución → Journal). Ninguna librería se
-# instala; es solo la forma de mostrar los pasos conectados. "Cartera" y
-# "Ejecución" todavía no existen en esta página (quedan para un cambio
-# siguiente), así que se muestran como "próximamente", nunca como un enlace
-# a algo que no funciona.
+# "Ejecución" no tiene sección a la que ir (la página no conecta con ningún broker): va sin
+# enlace para no prometer algo que no funciona.
 _FLOW_STEPS = [
     ("Señal", "prueba"),
     ("Riesgo", "simulacion"),

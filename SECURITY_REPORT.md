@@ -134,3 +134,23 @@ Veredicto: 🟡 aprobado con riesgos (ninguno nuevo; quedan los ya documentados)
 | Diff | Sin `innerHTML`, `eval`, red, URLs ni almacenamiento nuevos; sin dependencias |
 | Chromium 1280 y 375 px | SPGI, AAPL, BTC, ticker desconocido y teclado, sin errores |
 | No verificado | Celular físico, lector de pantalla, Safari, DAST |
+
+## 2026-12-08 (noche) · Revisión de la página: PR #10 y copia en vivo (`gh-pages` 84d7031)
+
+Veredicto: 🟡 aprobado con riesgos. Sin hallazgos altos.
+
+| Verificación | Resultado |
+| --- | --- |
+| Inyección en 27 campos y datos guardados alterados (ambas versiones) | Nada se ejecutó |
+| CSP | Bloquea scripts añadidos, `fetch` e imágenes externas |
+| Tráfico | Solo dominios de TradingView; sin envíos con cuerpo ni cookies propias en la prueba |
+| `gitleaks` (44 commits), `semgrep`, `bandit`, `pip-audit` de producción | Sin hallazgos |
+| `pip-audit` de desarrollo | Avisos en `mcp` y `wcmatch` (herramientas de escaneo, no van en la página) |
+
+| ID | Severidad | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| QL-P1 | Baja | La página se puede enmarcar (GitHub Pages no envía `frame-ancestors`) | Abierto |
+| QL-P2 | Baja (privacidad) | Sin política de privacidad; TradingView recibe la visita | Abierto |
+| QL-P3 | Baja (privacidad) | Commits antiguos con un correo que no es `noreply` | Abierto |
+
+No verificado: cabeceras y TLS del sitio publicado, DAST (OWASP ZAP), alertas de GitHub, celular físico.
