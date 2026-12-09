@@ -154,3 +154,17 @@ Veredicto: 🟡 aprobado con riesgos. Sin hallazgos altos.
 | QL-P3 | Baja (privacidad) | Commits antiguos con un correo que no es `noreply` | Abierto |
 
 No verificado: cabeceras y TLS del sitio publicado, DAST (OWASP ZAP), alertas de GitHub, celular físico.
+
+## 2026-12-08 · Refuerzo y publicación en `gh-pages` (pedido de la dueña)
+
+Veredicto: 🟡 aprobado con riesgos. Versión anterior publicada: `84d7031`.
+
+| Cambio | Resultado |
+| --- | --- |
+| QL-P1 marcos | Corregido con script: dentro de otra página no se muestra la app |
+| QL-P2 privacidad | Aviso (borrador) y TradingView solo con clic: 0 peticiones externas al entrar |
+| CSP | Sin `'self'`, `img-src 'none'`, `require-trusted-types-for 'script'` |
+| Pruebas | 121 pasan, 1 omitida; Chromium 1280 y 375 px; inyección sin ejecución |
+| Escáneres | `pip-audit`, `bandit`, `semgrep`, `gitleaks` sin hallazgos |
+
+Abierto: QL-P3 (correo en commits antiguos). No verificado: OWASP ZAP, cabeceras y TLS, celular físico, Safari.

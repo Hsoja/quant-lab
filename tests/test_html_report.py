@@ -572,7 +572,7 @@ def test_csp_frame_src_only_allows_the_tradingview_widget_host():
     csp = re.search(r'Content-Security-Policy" content="([^"]+)"', html).group(1)
     assert "frame-src https://www.tradingview-widget.com;" in csp
     assert "s.tradingview.com" not in html
-    assert "script-src 'self' 'sha256-" in csp
+    assert "script-src 'sha256-" in csp
 
 
 def test_tradingview_widgets_pass_their_config_in_the_url_hash_never_a_script():
@@ -641,3 +641,12 @@ def test_hero_title_animates_by_letter_and_stays_readable():
 def test_search_has_accessible_suggestion_list():
     html = _full_html()
     assert 'role="combobox"' in html and 'id="search-suggest" role="listbox"' in html
+
+
+def test_page_blocks_framing_and_loads_no_third_party_until_asked():
+    from report.html_report import _SCRIPT
+
+    html = _full_html()
+    assert _SCRIPT.startswith("if (window.top !== window.self)")
+    assert "<iframe" not in html and 'id="ticker-load"' in html and 'id="privacidad"' in html
+    assert "require-trusted-types-for 'script'" in html and "'self'" not in html.split("Content-Security-Policy")[1].split('">')[0]

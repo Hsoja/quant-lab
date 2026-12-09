@@ -140,3 +140,6 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
   .hero-title .ltr, .hero-card, #search-suggest, .rise { animation: none; }
   .hero .btn-evaluar:hover { transform: none; }
 }
+
+.ticker-load { display: block; height: 100%; margin: 0 auto; border: 0; background: none; color: var(--accent-strong); font-size: .82rem; font-weight: 700; cursor: pointer; }
+#privacidad summary { cursor: pointer; font-weight: 700; }

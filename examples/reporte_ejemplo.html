@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-9wc6OXBECC5qU3Z5Ias0twONQ2t3xmP9ZlemEb8S6JU='; img-src 'self'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-JVNu5NvHghrLXckVsmwQv5c1VDXnPbigkhnv7zri5NU='; img-src 'none'; require-trusted-types-for 'script'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0B1A33">
 <title>SPGI — Reporte Quant Lab</title>
@@ -595,6 +595,9 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
   .hero-title .ltr, .hero-card, #search-suggest, .rise { animation: none; }
   .hero .btn-evaluar:hover { transform: none; }
 }
+
+.ticker-load { display: block; height: 100%; margin: 0 auto; border: 0; background: none; color: var(--accent-strong); font-size: .82rem; font-weight: 700; cursor: pointer; }
+#privacidad summary { cursor: pointer; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -625,7 +628,9 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
       <span class="pill">Solo investigación</span>
     </div>
   </header>
-  <div class="ticker" id="ticker" aria-label="Cinta de precios (TradingView, externa y sin verificar)"></div>
+  <div class="ticker" id="ticker" aria-label="Cinta de precios (TradingView, externa y sin verificar)">
+    <button type="button" class="ticker-load" id="ticker-load">Ver precios de TradingView (sitio externo, sin verificar)</button>
+  </div>
   <div class="strip"><div class="wrap">Análisis informativo, no es asesoría financiera. Nunca dice "compra" ni "vende": la decisión es tuya.</div></div>
   
   <section class="hero">
@@ -664,7 +669,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
         <li><span class="ico ico-info">ƒ</span><span>1 derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
         <li><span class="ico ico-warn">!</span><span>1 sin verificar: quedan fuera de todo cálculo.</span></li>
       </ul>
-      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-09 01:37 UTC</p>
+      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-09 01:58 UTC</p>
     </aside>
   </section>
   <main class="wrap">
@@ -1060,6 +1065,14 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
     <div class="wrap">
       <p><strong>Análisis informativo, no asesoría financiera.</strong></p>
       <p>Herramienta de investigación, no es asesoría financiera. No sugiere comprar ni vender.</p>
+      <details id="privacidad">
+        <summary>Privacidad y condiciones (borrador, sin revisión legal)</summary>
+        <p>Quant Lab no tiene cuentas ni servidor propio y no pide datos personales. La cartera de ejemplo y tu nota
+        se guardan solo en este navegador cuando tú lo pides; los botones "Borrar" las eliminan.</p>
+        <p>La página está alojada en GitHub Pages, y GitHub registra datos técnicos de las visitas, como la IP.
+        La cinta de precios de TradingView se carga solo si la pides; desde ese momento TradingView recibe tu visita.</p>
+        <p>Es una herramienta educativa con datos de ejemplo, sin garantías. No es asesoría financiera.</p>
+      </details>
       <p class="footer-link">
         <a href="https://github.com/Hsoja/quant-lab" target="_blank" rel="noopener noreferrer">Código fuente ↗</a>
       </p>
@@ -1099,7 +1112,11 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
   </nav>
   <div class="legal-bar" role="note">No es asesoría financiera. Herramienta para investigar y justificar. La decisión es tuya.</div>
   <div id="bot-data" hidden data-kb="[{&quot;pregunta&quot;:&quot;¿Cuánto fueron los ingresos?&quot;,&quot;respuesta&quot;:&quot;En el reporte de ejemplo (SPGI, CIK0000064040-0000064040-26-000013) los ingresos son US$ 15,336,000,000. Está citado en «Estado de resultados» (CIK0000064040-0000064040-26-000013); abre «Ver fuente» en la tarjeta de Ingresos.&quot;,&quot;keywords&quot;:[&quot;ingresos&quot;,&quot;ventas&quot;,&quot;revenue&quot;,&quot;facturacion&quot;,&quot;cuanto&quot;]},{&quot;pregunta&quot;:&quot;¿Qué cifras no se pudieron verificar?&quot;,&quot;respuesta&quot;:&quot;En este reporte quedaron sin verificar: Variación de capital de trabajo. No se usaron en ningún cálculo.&quot;,&quot;keywords&quot;:[&quot;verificar&quot;,&quot;verificado&quot;,&quot;verificadas&quot;,&quot;faltan&quot;,&quot;falta&quot;,&quot;cifras&quot;,&quot;sin&quot;]},{&quot;pregunta&quot;:&quot;¿Cuál es el CAGR de ingresos?&quot;,&quot;respuesta&quot;:&quot;El CAGR de ingresos de este reporte es +10.77%. CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años). Lo calcula el código con cifras ya citadas, no la IA.&quot;,&quot;keywords&quot;:[&quot;cagr&quot;,&quot;crecimiento&quot;,&quot;crecio&quot;,&quot;tasa&quot;,&quot;anual&quot;]},{&quot;pregunta&quot;:&quot;¿Por qué no hay flujo de caja libre (FCF)?&quot;,&quot;respuesta&quot;:&quot;El FCF no se pudo calcular: FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto. Es una limitación de los datos disponibles, no un juicio sobre la empresa.&quot;,&quot;keywords&quot;:[&quot;fcf&quot;,&quot;flujo&quot;,&quot;caja&quot;,&quot;libre&quot;,&quot;free&quot;,&quot;cash&quot;]},{&quot;pregunta&quot;:&quot;¿Cómo se verifica cada cifra?&quot;,&quot;respuesta&quot;:&quot;El código extrae la cifra de los datos estructurados del documento oficial y guarda la frase exacta. Un verificador vuelve a abrir el documento descargado (con su huella hash) y comprueba que la frase exista literal. Si no existe, la cifra se descarta y se marca «no verificado». La IA nunca ve el documento crudo.&quot;,&quot;keywords&quot;:[&quot;verifica&quot;,&quot;verificar&quot;,&quot;verificacion&quot;,&quot;cita&quot;,&quot;citas&quot;,&quot;hash&quot;,&quot;huella&quot;,&quot;fuente&quot;,&quot;como&quot;,&quot;funciona&quot;,&quot;pipeline&quot;]},{&quot;pregunta&quot;:&quot;¿Qué significa «no verificado»?&quot;,&quot;respuesta&quot;:&quot;Que no se encontró una fuente que respalde la cifra. En ese caso el sistema lo dice en lugar de inventar, y esa cifra no entra en ningún cálculo.&quot;,&quot;keywords&quot;:[&quot;verificado&quot;,&quot;significa&quot;,&quot;inventar&quot;,&quot;fuente&quot;,&quot;falta&quot;]},{&quot;pregunta&quot;:&quot;¿Qué diferencia hay entre Capa A y Capa B?&quot;,&quot;respuesta&quot;:&quot;La Capa A son hechos con cita exacta del documento oficial. La Capa B son escenarios simulados con supuestos que tú ves y cambias: muestran probabilidades, no predicciones. Nunca se mezclan: nada simulado cruza hacia los hechos, y una cita nunca justifica un precio simulado.&quot;,&quot;keywords&quot;:[&quot;capa&quot;,&quot;diferencia&quot;,&quot;hechos&quot;,&quot;simulado&quot;,&quot;simulacion&quot;,&quot;escenarios&quot;,&quot;separadas&quot;,&quot;mezclan&quot;]},{&quot;pregunta&quot;:&quot;¿Qué es el Monte Carlo y qué no es?&quot;,&quot;respuesta&quot;:&quot;Simula miles de caminos posibles del precio con un modelo (movimiento browniano geométrico) usando μ y σ. Estima probabilidades y riesgo; no predice el futuro, supone que el pasado reciente se parece al futuro y subestima caídas extremas. Sus probabilidades no están validadas con un backtest.&quot;,&quot;keywords&quot;:[&quot;monte&quot;,&quot;carlo&quot;,&quot;simulacion&quot;,&quot;simular&quot;,&quot;probabilidad&quot;,&quot;probabilidades&quot;,&quot;var&quot;,&quot;percentil&quot;,&quot;gbm&quot;,&quot;riesgo&quot;,&quot;prediccion&quot;]},{&quot;pregunta&quot;:&quot;¿De dónde salen los gráficos en vivo?&quot;,&quot;respuesta&quot;:&quot;De widgets externos de TradingView, cargados en un marco aislado (sandbox). Este proyecto no los verifica: sirven solo como referencia visual y sus datos pueden ir con retraso.&quot;,&quot;keywords&quot;:[&quot;tradingview&quot;,&quot;grafico&quot;,&quot;graficos&quot;,&quot;grafica&quot;,&quot;vivo&quot;,&quot;noticias&quot;,&quot;widget&quot;,&quot;precio&quot;,&quot;precios&quot;]},{&quot;pregunta&quot;:&quot;¿Esto es asesoría financiera?&quot;,&quot;respuesta&quot;:&quot;No. Es una herramienta para investigar y justificar. Nunca dice «compra» ni «vende»: la decisión y el riesgo que aceptas son tuyos.&quot;,&quot;keywords&quot;:[&quot;asesoria&quot;,&quot;financiera&quot;,&quot;consejo&quot;,&quot;recomendacion&quot;,&quot;recomiendas&quot;,&quot;invertir&quot;,&quot;comprar&quot;,&quot;vender&quot;,&quot;debo&quot;]},{&quot;pregunta&quot;:&quot;¿Qué es el Diario de decisiones?&quot;,&quot;respuesta&quot;:&quot;Un formulario para anotar qué hecho verificado y qué escenario simulado miraste, tu postura y tu razonamiento, en campos separados. El Diario no se envía a ningún lado: copias el texto o descargas un .md.&quot;,&quot;keywords&quot;:[&quot;diario&quot;,&quot;decisiones&quot;,&quot;decision&quot;,&quot;notion&quot;,&quot;guardar&quot;,&quot;anotar&quot;]}]"></div>
-  <script>(function () {
+  <script>if (window.top !== window.self) {
+  document.documentElement.textContent = "Por seguridad, abre Quant Lab directamente, no dentro de otra página.";
+  throw new Error("framed");
+}
+(function () {
   "use strict";
   // Primera línea a propósito: recién ahora es seguro "pre-esconder" el
   // contenido para animarlo. Si el script nunca llega a correr (CSP, un
@@ -1530,10 +1547,15 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
         ["NYSE:SPGI", "SPGI"], ["NASDAQ:COST", "COST"], ["NASDAQ:AAPL", "AAPL"], ["NYSE:UBER", "UBER"],
         ["BITSTAMP:BTCUSD", "Bitcoin"], ["OANDA:XAUUSD", "Oro"], ["FX:USDCAD", "USD/CAD"]
       ].map(function (p) { return { proName: p[0], title: p[1] }; });
-      tape.appendChild(tvFrame("ticker-tape", {
-        width: "100%", height: "100%", colorTheme: "light", isTransparent: true,
-        symbols: symbols, showSymbolLogo: true, displayMode: "adaptive"
-      }, "Cinta de precios de TradingView", ""));
+      // Solo con un clic: al cargar el marco, TradingView ya ve la visita (IP y navegador).
+      var load = document.getElementById("ticker-load");
+      load.addEventListener("click", function () {
+        tape.removeChild(load);
+        tape.appendChild(tvFrame("ticker-tape", {
+          width: "100%", height: "100%", colorTheme: "light", isTransparent: true,
+          symbols: symbols, showSymbolLogo: true, displayMode: "adaptive"
+        }, "Cinta de precios de TradingView", ""));
+      });
     }
   })();
 

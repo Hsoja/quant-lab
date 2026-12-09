@@ -18,10 +18,8 @@ Reglas de seguridad (skill frontend-seguro) aplicadas:
   `textContent`/`addEventListener`, nunca HTML armado a mano, y su
   `script-src` se permite por **hash SHA-256 del contenido exacto**
   (`'sha256-...'`), no por `'unsafe-inline'`: solo ese script, byte a byte,
-  puede ejecutarse. El único enlace a `https://` que existe en la página es,
-  a propósito, al propio código fuente en GitHub (navegación que decide la
-  persona, no una carga automática de un recurso de terceros) y lleva
-  `rel="noopener noreferrer"`.
+  puede ejecutarse. Los únicos enlaces externos (el código en GitHub y Microsoft Qlib) los abre la
+  persona, no cargan nada solos y llevan `rel="noopener noreferrer"`.
 - Nunca sugiere comprar ni vender; mismo pie de no asesoría que el Markdown
   de `report/report.py`, cuyo catálogo de conceptos reutiliza (una sola
   fuente de verdad sobre qué cifras existen y en qué orden).
@@ -491,10 +489,15 @@ _SCRIPT = """(function () {
         ["NYSE:SPGI", "SPGI"], ["NASDAQ:COST", "COST"], ["NASDAQ:AAPL", "AAPL"], ["NYSE:UBER", "UBER"],
         ["BITSTAMP:BTCUSD", "Bitcoin"], ["OANDA:XAUUSD", "Oro"], ["FX:USDCAD", "USD/CAD"]
       ].map(function (p) { return { proName: p[0], title: p[1] }; });
-      tape.appendChild(tvFrame("ticker-tape", {
-        width: "100%", height: "100%", colorTheme: "light", isTransparent: true,
-        symbols: symbols, showSymbolLogo: true, displayMode: "adaptive"
-      }, "Cinta de precios de TradingView", ""));
+      // Solo con un clic: al cargar el marco, TradingView ya ve la visita (IP y navegador).
+      var load = document.getElementById("ticker-load");
+      load.addEventListener("click", function () {
+        tape.removeChild(load);
+        tape.appendChild(tvFrame("ticker-tape", {
+          width: "100%", height: "100%", colorTheme: "light", isTransparent: true,
+          symbols: symbols, showSymbolLogo: true, displayMode: "adaptive"
+        }, "Cinta de precios de TradingView", ""));
+      });
     }
   })();
 
@@ -769,8 +772,15 @@ _SCRIPT = """(function () {
 
 
 _WEB = Path(__file__).resolve().parent / "web"
+# GitHub Pages no envía la cabecera frame-ancestors (y en <meta> se ignora): sin esto otro sitio
+# podría mostrar la página dentro de la suya. El throw detiene todo lo que sigue.
+_FRAME_GUARD = """if (window.top !== window.self) {
+  document.documentElement.textContent = "Por seguridad, abre Quant Lab directamente, no dentro de otra página.";
+  throw new Error("framed");
+}"""
+
 _SCRIPT = "\n".join(
-    [_SCRIPT, (_WEB / "logic.js").read_text(encoding="utf-8"), (_WEB / "app.js").read_text(encoding="utf-8")]
+    [_FRAME_GUARD, _SCRIPT, (_WEB / "logic.js").read_text(encoding="utf-8"), (_WEB / "app.js").read_text(encoding="utf-8")]
 )
 
 _SCRIPT_HASH = page_kit.sha256_b64(_SCRIPT)
@@ -779,9 +789,11 @@ _TRADINGVIEW_ORIGIN = "https://www.tradingview-widget.com"
 
 _CSP = (
     "default-src 'none'; "
-    "style-src 'self' 'unsafe-inline'; "
-    f"script-src 'self' 'sha256-{_SCRIPT_HASH}'; "
-    "img-src 'self'; "
+    "style-src 'unsafe-inline'; "
+    # Sin 'self': todas las páginas de hsoja.github.io comparten origen y aquí no se carga ningún archivo.
+    f"script-src 'sha256-{_SCRIPT_HASH}'; "
+    "img-src 'none'; "
+    "require-trusted-types-for 'script'; "
     "font-src data:; "
     f"frame-src {_TRADINGVIEW_ORIGIN}; "
     "base-uri 'none'; "
@@ -1042,7 +1054,9 @@ def _site_header() -> str:
       <span class="pill">Solo investigación</span>
     </div>
   </header>
-  <div class="ticker" id="ticker" aria-label="Cinta de precios (TradingView, externa y sin verificar)"></div>
+  <div class="ticker" id="ticker" aria-label="Cinta de precios (TradingView, externa y sin verificar)">
+    <button type="button" class="ticker-load" id="ticker-load">Ver precios de TradingView (sitio externo, sin verificar)</button>
+  </div>
   <div class="strip"><div class="wrap">Análisis informativo, no es asesoría financiera. Nunca dice "compra" ni "vende": la decisión es tuya.</div></div>"""
 
 
@@ -1581,6 +1595,14 @@ def build_html_report(
     <div class="wrap">
       <p><strong>{_esc(DISCLAIMER.replace('**', ''))}</strong></p>
       <p>Herramienta de investigación, no es asesoría financiera. No sugiere comprar ni vender.</p>
+      <details id="privacidad">
+        <summary>Privacidad y condiciones (borrador, sin revisión legal)</summary>
+        <p>Quant Lab no tiene cuentas ni servidor propio y no pide datos personales. La cartera de ejemplo y tu nota
+        se guardan solo en este navegador cuando tú lo pides; los botones "Borrar" las eliminan.</p>
+        <p>La página está alojada en GitHub Pages, y GitHub registra datos técnicos de las visitas, como la IP.
+        La cinta de precios de TradingView se carga solo si la pides; desde ese momento TradingView recibe tu visita.</p>
+        <p>Es una herramienta educativa con datos de ejemplo, sin garantías. No es asesoría financiera.</p>
+      </details>
       <p class="footer-link">
         <a href="{_REPO_URL}" target="_blank" rel="noopener noreferrer">Código fuente ↗</a>
       </p>
