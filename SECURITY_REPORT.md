@@ -120,3 +120,17 @@ Riesgos residuales: `localStorage` compartido por todo el origen `hsoja.github.i
 validados al leer); banderas rojas inventadas junto a nombres de empresas reales (mitigado con etiquetas);
 cifras citadas de SPGI y AAPL reutilizadas de ejecuciones anteriores del pipeline, no re-verificadas contra EDGAR hoy;
 TradingView y Pages sin `frame-ancestors` (ya aceptados antes). Celular físico y DAST: no verificados.
+
+## 2026-12-08 · Hero animado, buscador con sugerencias y contadores
+
+Veredicto: 🟡 aprobado con riesgos (ninguno nuevo; quedan los ya documentados).
+
+| Verificación | Resultado |
+| --- | --- |
+| `pytest` | 120 pasan, 1 omitida (red real) |
+| `pip-audit`, `bandit` (medio o más) | Sin hallazgos |
+| `semgrep` (`p/python`, `p/javascript`) | 0 hallazgos |
+| `gitleaks` (directorio e historial descargado) | Sin secretos |
+| Diff | Sin `innerHTML`, `eval`, red, URLs ni almacenamiento nuevos; sin dependencias |
+| Chromium 1280 y 375 px | SPGI, AAPL, BTC, ticker desconocido y teclado, sin errores |
+| No verificado | Celular físico, lector de pantalla, Safari, DAST |

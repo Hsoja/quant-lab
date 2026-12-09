@@ -630,3 +630,14 @@ def test_hero_counts_match_the_verified_figures():
     assert re.search(r"<small>Citadas</small><b>6</b>", html)
     assert re.search(r"<small>Derivadas</small><b>1</b>", html)
     assert re.search(r"<small>Sin verificar</small><b>1</b>", html)
+
+
+def test_hero_title_animates_by_letter_and_stays_readable():
+    html = _full_html()
+    assert 'aria-label="Decide con datos, no con corazonadas."' in html
+    assert html.count('class="ltr"') == len("Decidecondatos,noconcorazonadas.")
+
+
+def test_search_has_accessible_suggestion_list():
+    html = _full_html()
+    assert 'role="combobox"' in html and 'id="search-suggest" role="listbox"' in html

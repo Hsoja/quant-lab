@@ -1209,6 +1209,27 @@ def _hero_chart() -> str:
     )
 
 
+def _typed_letters(text: str, start: int) -> tuple[str, int]:
+    words, i = [], start
+    for word in text.split():
+        letters = ""
+        for char in word:
+            letters += f'<span class="ltr" style="--i:{i}">{_esc(char)}</span>'
+            i += 1
+        words.append(f'<span class="word">{letters}</span>')
+    return " ".join(words), i
+
+
+def _hero_title(plain: str, accent: str) -> str:
+    first, n = _typed_letters(plain, 0)
+    second, _ = _typed_letters(accent, n)
+    # Los lectores de pantalla leerían letra por letra: reciben la frase entera.
+    return (
+        f'<h1 class="hero-title" aria-label="{_esc(plain)} {_esc(accent)}">'
+        f'<span aria-hidden="true">{first} <em class="accent-text">{second}</em></span></h1>'
+    )
+
+
 def _hero(empresa_ejemplo: str, filing_doc_id: str, generated_at: datetime, verified: dict | None = None) -> str:
     cited = derived = missing = 0
     for key, _label in _DISPLAY_ORDER:
@@ -1232,10 +1253,10 @@ def _hero(empresa_ejemplo: str, filing_doc_id: str, generated_at: datetime, veri
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <span class="eyebrow">Datos <span aria-hidden="true">→</span> Decisión</span>
-        <h1>Decide con datos, <em class="accent-text">no con corazonadas.</em></h1>
+        {_hero_title("Decide con datos,", "no con corazonadas.")}
         <p class="lead">Lo verificado lleva cita. Lo simulado lleva etiqueta. Nunca se mezclan.</p>
         <div class="hero-cta">
-          <a class="btn" href="#prueba">Probar el Evaluador</a>
+          <a class="btn btn-evaluar" href="#prueba">Evaluar</a>
           <a class="btn btn-ghost" href="#como-funciona">Cómo se verifica</a>
           <button type="button" class="btn btn-ghost" data-open-bot>Preguntarle a Quant</button>
         </div>

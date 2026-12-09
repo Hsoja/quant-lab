@@ -82,3 +82,19 @@ def test_portfolio_summary_and_diary_fields():
     for label in ("Empresa", "Ticker", "Fecha", "Tesis en 3 frases", "Argumento en contra", "Precio",
                   "Qué haría si cae 10%", "Capa A", "Capa B", "Veredicto"):
         assert label in md
+
+
+def test_suggestions_by_ticker_prefix():
+    assert _run("QL.suggest('aa',ex)") == ["AAPL"]
+    assert _run("QL.suggest('S',ex)") == ["SPGI", "SPY"]
+    assert _run("['','ZZ','<b>','_m'].map(t=>QL.suggest(t,ex))") == [[], [], [], []]
+
+
+def test_counter_metrics_never_fill_missing_with_zero():
+    aapl = _run("QL.evaluate({ticker:'AAPL',price:'190',horizon:'1'},ex,cited)")
+    pe, growth, _margin = aapl["metrics"]
+    assert round(pe["value"], 1) == 39.3 and pe["layer"] == "ejemplo"
+    assert growth["value"] == pytest.approx(10.0) and growth["layer"] == "A"
+    btc = _run("QL.evaluate({ticker:'BTC',price:'45000',horizon:'1'},ex,cited)")
+    assert all(m["value"] is None and m["layer"] == "sin-fuente" for m in btc["metrics"])
+    assert (btc["passed"], btc["missing"], len(btc["filters"])) == (2, 2, 5)

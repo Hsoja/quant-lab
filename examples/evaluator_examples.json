@@ -13,6 +13,7 @@
     "horizonte_minimo_anios": 1,
     "fuente": "EJEMPLO - NO VERIFICADO",
     "precio_ejemplo": 190,
+    "eps_ejemplo": 4.835,
     "mu_ejemplo": 0.1,
     "sigma_ejemplo": 0.28,
     "banderas": {
@@ -33,6 +34,7 @@
     "horizonte_minimo_anios": 1,
     "fuente": "EJEMPLO - NO VERIFICADO",
     "precio_ejemplo": 350,
+    "eps_ejemplo": 11.0,
     "mu_ejemplo": 0.11,
     "sigma_ejemplo": 0.26,
     "banderas": {
@@ -53,6 +55,7 @@
     "horizonte_minimo_anios": 1,
     "fuente": "EJEMPLO - NO VERIFICADO",
     "precio_ejemplo": 95,
+    "eps_ejemplo": 2.2,
     "mu_ejemplo": 0.18,
     "sigma_ejemplo": 0.5,
     "banderas": {
@@ -101,6 +104,7 @@
     "horizonte_minimo_anios": 1,
     "fuente": "EJEMPLO - NO VERIFICADO",
     "precio_ejemplo": 500,
+    "eps_ejemplo": 15.0,
     "mu_ejemplo": 0.09,
     "sigma_ejemplo": 0.22,
     "banderas": {

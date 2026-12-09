@@ -102,13 +102,113 @@
     }
     err.hidden = true;
     $("search-input").value = t;
+    closeSuggest();
     select(t, true);
+    document.title = t + " (ejemplo) — Quant Lab";
+    animate(document.querySelector("#simulacion .mc-controls"));
+    animate($("modulos"));
+  }
+  var options = [], active = 0;
+  function closeSuggest() {
+    options = [];
+    $("search-suggest").hidden = true;
+    $("search-input").setAttribute("aria-expanded", "false");
+    $("search-input").removeAttribute("aria-activedescendant");
+  }
+  function highlight(i) {
+    active = (i + options.length) % options.length;
+    Array.prototype.forEach.call($("search-suggest").children, function (li, n) { li.setAttribute("aria-selected", n === active ? "true" : "false"); });
+    $("search-input").setAttribute("aria-activedescendant", "suggest-" + options[active]);
+  }
+  function showSuggest() {
+    var list = $("search-suggest"), raw = $("search-input").value.trim(), err = $("search-error");
+    clear(list);
+    var found = QL.suggest(raw, examples);
+    // Con una sola letra todavía no se puede decir que "no está".
+    err.hidden = !(raw.length >= 2 && !found.length);
+    if (!err.hidden) err.textContent = QL.NOT_FOUND;
+    if (!found.length) { closeSuggest(); return; }
+    options = found;
+    found.forEach(function (t, i) {
+      var li = add(el("li"), el("strong", "", t), el("span", "", examples[t].nombre), el("small", "", "EJEMPLO"));
+      li.id = "suggest-" + t;
+      li.setAttribute("role", "option");
+      // pointerdown + preventDefault: si no, el blur cierra la lista antes del clic.
+      li.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+      li.addEventListener("click", function () { search(t); });
+      li.addEventListener("pointermove", function () { highlight(i); });
+      list.appendChild(li);
+    });
+    list.hidden = false;
+    $("search-input").setAttribute("aria-expanded", "true");
+    highlight(0);
   }
   $("search-btn").addEventListener("click", function () { search($("search-input").value); });
-  $("search-input").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); search(e.target.value); } });
+  $("search-input").addEventListener("input", showSuggest);
+  $("search-input").addEventListener("blur", closeSuggest);
+  $("search-input").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); search(options.length ? options[active] : e.target.value); }
+    else if (e.key === "Escape") closeSuggest();
+    else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && options.length) { e.preventDefault(); highlight(active + (e.key === "ArrowDown" ? 1 : -1)); }
+  });
   document.querySelectorAll("[data-ticker]").forEach(function (b) { b.addEventListener("click", function () { search(b.getAttribute("data-ticker")); }); });
 
   // ---------- evaluador ----------
+  var countWatcher = null;
+  function formatMetric(m, v) { return (m.signed && v > 0 ? "+" : "") + v.toFixed(1) + m.suffix; }
+  function countUp(node, m) {
+    var start = null;
+    function step(ts) {
+      if (start === null) start = ts;
+      var k = Math.min((ts - start) / 1100, 1);
+      node.textContent = formatMetric(m, m.value * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) window.requestAnimationFrame(step);
+    }
+    window.requestAnimationFrame(step);
+  }
+  function scoreboard(res) {
+    var wrap = el("div", "marcadores"), grid = el("div", "marcador-grid"), counters = [];
+    res.metrics.forEach(function (m) {
+      var card = el("div", "marcador marcador-" + m.layer);
+      add(card, el("span", "marcador-label", m.label));
+      if (m.value === null) {
+        add(card, el("strong", "marcador-nv", "NO VERIFICADO"), el("small", "", "Sin fuente: no se rellena con 0."));
+      } else {
+        var num = el("strong", "marcador-num", formatMetric(m, m.value));
+        num.setAttribute("aria-hidden", "true");
+        counters.push([num, m]);
+        add(card, num, el("span", "sr-only", formatMetric(m, m.value)),
+          el("span", "origen origen-" + m.layer, m.layer === "A" ? "CAPA A - VERIFICADO" : QL.EJ), el("small", "", m.note));
+      }
+      grid.appendChild(card);
+    });
+    var total = res.filters.length;
+    var bar = el("div", "ql-progress");
+    add(bar, el("strong", "", res.passed + " de " + total + " pasaron"),
+      res.missing ? el("span", "nv", " · " + res.missing + " sin verificar") : null);
+    var track = el("div", "ql-track"), fill = el("i");
+    track.setAttribute("role", "progressbar");
+    track.setAttribute("aria-label", "Filtros que pasaron");
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", String(total));
+    track.setAttribute("aria-valuenow", String(res.passed));
+    fill.style.width = (res.passed / total * 100) + "%";
+    add(bar, add(track, fill), el("small", "", "Incluye filtros con datos de ejemplo: no es una calificación de la empresa."));
+    add(wrap, grid, bar);
+
+    if (countWatcher) countWatcher.disconnect();
+    if (!reduced && "IntersectionObserver" in window) {
+      // Se cuenta al verse en pantalla; si no, la animación corre donde nadie la mira.
+      countWatcher = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        countWatcher.disconnect();
+        wrap.classList.add("contando");
+        counters.forEach(function (c) { countUp(c[0], c[1]); });
+      }, { threshold: 0.4 });
+      countWatcher.observe(wrap);
+    }
+    return wrap;
+  }
   function runEvaluator() {
     var res = QL.evaluate({ ticker: $("evaluator-ticker").value, price: $("evaluator-price").value, horizon: $("evaluator-horizon").value }, examples, cited);
     var out = $("evaluator-result"), err = $("evaluator-error");
@@ -148,7 +248,7 @@
     var you = el("p", "tu-decides", "Tú decides.");
     var toDiary = el("a", "btn btn-ghost", "Llevar al Diario ↓");
     toDiary.href = "#diario";
-    add(out, verdict, table, fix, thesis, against, you, toDiary);
+    add(out, verdict, scoreboard(res), table, fix, thesis, against, you, toDiary);
     animate(out);
     syncDiary();
   }

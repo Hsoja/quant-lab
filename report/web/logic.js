@@ -29,6 +29,13 @@ var QL = (function () {
     return f && typeof f.value === "number" && f.citation ? f : null;
   }
 
+  function suggest(raw, examples) {
+    var typed = parseTicker(raw);
+    if (!typed) return [];
+    var rest = Object.keys(examples || {}).filter(function (t) { return CHIPS.indexOf(t) === -1; });
+    return CHIPS.concat(rest).filter(function (t) { return own(examples, t) && t.indexOf(typed) === 0; });
+  }
+
   function evaluate(input, examples, citedAll) {
     var ticker = parseTicker(input.ticker);
     var price = parseNumber(input.price);
@@ -83,7 +90,18 @@ var QL = (function () {
     ];
     var against = (missing ? "Faltan " + missing + " dato(s) con fuente: el resultado puede cambiar al conseguirlos. " : "Un buen pasado no garantiza el futuro. ") +
       "La banda de precio y la volatilidad son inventadas para probar el flujo.";
-    return { ok: true, ticker: ticker, name: c.nombre, price: price, horizon: horizon, horizonLabel: HORIZONS[horizon],
+    var pe = c.eps_ejemplo > 0 ? price / c.eps_ejemplo : null;
+    function metric(label, value, signed, suffix, layer, note) {
+      return { label: label, value: value, signed: signed, suffix: suffix, layer: value === null ? "sin-fuente" : layer, note: value === null ? NV : note };
+    }
+    var citedNote = cited ? "Fuente: " + cited.fuente + " · Fecha del reporte: " + cited.fecha : NV;
+    var metrics = [
+      metric("P/E", pe, false, "", "ejemplo", "tu precio ÷ ganancia por acción inventada"),
+      metric("Crecimiento", cagr === null ? null : cagr * 100, true, "%", "A", citedNote),
+      metric("Margen neto", margin, false, "%", "A", citedNote)
+    ];
+
+    return { ok: true, metrics: metrics, passed: passed, missing: missing, ticker: ticker, name: c.nombre, price: price, horizon: horizon, horizonLabel: HORIZONS[horizon],
       filters: filters, verdict: verdict, detail: detail, fixes: failed.map(function (f) { return f.fix; }), thesis: thesis, against: against };
   }
 
@@ -180,7 +198,7 @@ var QL = (function () {
   }
 
   return { NV: NV, EJ: EJ, CHIPS: CHIPS, NOT_FOUND: NOT_FOUND, HORIZONS: HORIZONS, parseTicker: parseTicker, parseNumber: parseNumber,
-    cleanText: cleanText, own: own, money: money, pct: pct, figure: figure, evaluate: evaluate, redFlags: redFlags,
+    cleanText: cleanText, suggest: suggest, own: own, money: money, pct: pct, figure: figure, evaluate: evaluate, redFlags: redFlags,
     checkRows: checkRows, parseAllocation: parseAllocation, rebalance: rebalance, portfolio: portfolio, diaryMarkdown: diaryMarkdown };
 })();
 if (typeof module !== "undefined") module.exports = QL;

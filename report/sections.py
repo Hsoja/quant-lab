@@ -14,10 +14,14 @@ def search_section() -> str:
     return f"""
     <section class="panel" id="buscar" aria-labelledby="search-title">
       {NV_BOX}
-      <h2 id="search-title"><label for="search-input">Escribe una empresa: SPGI, AAPL, MSFT, NVDA...</label></h2>
+      <h2 id="search-title"><label for="search-input">Escribe una empresa: SPGI, AAPL...</label></h2>
       <div class="search-row">
-        <input id="search-input" type="text" maxlength="5" autocomplete="off" autocapitalize="characters"
-               placeholder="Escribe una empresa: SPGI, AAPL, MSFT, NVDA...">
+        <div class="combo">
+          <input id="search-input" type="text" maxlength="5" autocomplete="off" autocapitalize="characters"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggest"
+                 placeholder="Escribe una empresa: SPGI, AAPL...">
+          <ul id="search-suggest" role="listbox" aria-label="Sugerencias de ejemplo" hidden></ul>
+        </div>
         <button type="button" class="btn" id="search-btn">Buscar</button>
       </div>
       <div class="chips-row">{chips}</div>
