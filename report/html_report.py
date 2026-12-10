@@ -1,6 +1,7 @@
 """Página web del reporte (adicional, fuera del alcance original del MVP,
 ver SPEC.md sección 3). Es un único archivo HTML autocontenido y estático:
-no hay backend, no hay formularios, no se guarda nada en el navegador.
+no hay backend ni formularios. Solo la cartera de ejemplo y la nota de contexto se guardan en el
+navegador (localStorage), cuando la persona lo pide, y se pueden borrar.
 Diseño v4 (Capa A hechos verificados · Capa B simulación · Diario), claro y limpio (blanco y
 azul muy claro, acento único azul, sin brillos ni degradados neón — ver report/assets/style.css),
 con tipografías embebidas (Inter, IBM Plex Mono), widgets de TradingView en iframes
@@ -17,10 +18,8 @@ Reglas de seguridad (skill frontend-seguro) aplicadas:
   `textContent`/`addEventListener`, nunca HTML armado a mano, y su
   `script-src` se permite por **hash SHA-256 del contenido exacto**
   (`'sha256-...'`), no por `'unsafe-inline'`: solo ese script, byte a byte,
-  puede ejecutarse. El único enlace a `https://` que existe en la página es,
-  a propósito, al propio código fuente en GitHub (navegación que decide la
-  persona, no una carga automática de un recurso de terceros) y lleva
-  `rel="noopener noreferrer"`.
+  puede ejecutarse. Los únicos enlaces externos (el código en GitHub y Microsoft Qlib) los abre la
+  persona, no cargan nada solos y llevan `rel="noopener noreferrer"`.
 - Nunca sugiere comprar ni vender; mismo pie de no asesoría que el Markdown
   de `report/report.py`, cuyo catálogo de conceptos reutiliza (una sola
   fuente de verdad sobre qué cifras existen y en qué orden).
@@ -32,12 +31,17 @@ from __future__ import annotations
 
 import html as _html
 import json as _json
+import random
 from datetime import datetime, timezone
 from pathlib import Path
 
 from calc.fcf import CagrResult, FcfResult
 from extract.facts import CitedValue
-from report import page_kit
+from report import page_kit, sections
+from verify.verifier import (
+    CALCULADO, NO_VERIFICADO, VERIFICADO, check_stored, gate_cagr, gate_fcf, official_url,
+    sanitize_company, seal,
+)
 from report.report import DISCLAIMER, _DISPLAY_ORDER
 
 _REPO_URL = "https://github.com/Hsoja/quant-lab"
@@ -120,282 +124,6 @@ _SCRIPT = """(function () {
     }
     window.requestAnimationFrame(step);
   }
-
-  // --- "Pruébalo con una acción" (experimental): todo con datos ya
-  // embebidos en la página (data-json), nunca una llamada de red desde el
-  // navegador. Construido solo con createElement y textContent.
-  (function () {
-    var dataEl = document.getElementById("companies-data");
-    var select = document.getElementById("company-select");
-    var resultEl = document.getElementById("try-it-result");
-    if (!dataEl || !select || !resultEl) return;
-
-    var companies = {};
-    try {
-      companies = JSON.parse(dataEl.getAttribute("data-json") || "{}");
-    } catch (e) {
-      companies = {};
-    }
-
-    Object.keys(companies).sort().forEach(function (ticker) {
-      var opt = document.createElement("option");
-      opt.value = ticker;
-      opt.textContent = ticker;
-      select.appendChild(opt);
-    });
-
-    function clear(el) {
-      while (el.firstChild) el.removeChild(el.firstChild);
-    }
-
-    function money(value) {
-      if (value === null || value === undefined) return "no verificado";
-      return "US$ " + Math.round(value).toLocaleString("en-US");
-    }
-
-    function pct(value) {
-      if (value === null || value === undefined) return "no verificado";
-      return (value * 100).toFixed(2) + "%";
-    }
-
-    function badge(text, kind) {
-      var span = document.createElement("span");
-      span.className = "badge badge-" + kind;
-      span.textContent = text;
-      return span;
-    }
-
-    function figureRow(figure) {
-      var row = document.createElement("div");
-      row.className = "try-it-figure";
-      var label = document.createElement("span");
-      label.className = "try-it-figure-label";
-      label.textContent = figure.label;
-      var value = document.createElement("span");
-      value.className = "try-it-figure-value";
-      value.textContent = money(figure.value);
-      row.appendChild(label);
-      row.appendChild(value);
-      if (figure.no_verificado) row.appendChild(badge("no verificado", "warn"));
-      else if (figure.derivado) row.appendChild(badge("derivado", "info"));
-      else row.appendChild(badge("citado", "ok"));
-      return row;
-    }
-
-    function badgeKindForVerdict(verdict) {
-      if (verdict === "barata") return "ok";
-      if (verdict === "cara") return "warn";
-      if (verdict === "neutral") return "info";
-      return "warn"; // "no verificado"
-    }
-
-    // Gráfica y noticias en vivo: iframes aislados de TradingView (ver tvFrame).
-    // El símbolo se valida antes de armar la configuración, aunque hoy
-    // siempre venga de nuestros propios datos.
-    var SYMBOL_PATTERN = /^[A-Z]+:[A-Z.]{1,10}$/;
-
-    function liveCard(titleText, frame, extraClass) {
-      var card = document.createElement("div");
-      card.className = "card live-card" + (extraClass ? " " + extraClass : "");
-      var h = document.createElement("h4");
-      h.textContent = titleText;
-      card.appendChild(h);
-      card.appendChild(frame);
-      return card;
-    }
-
-    function liveSection(ticker, symbol) {
-      var block = document.createElement("div");
-      block.className = "live-block";
-
-      var head = document.createElement("div");
-      head.className = "live-block-head";
-      var title = document.createElement("h3");
-      title.textContent = "Mercado en vivo · " + symbol;
-      head.appendChild(title);
-      var ext = document.createElement("span");
-      ext.className = "live-ext";
-      ext.textContent = "externo · no verificado";
-      head.appendChild(ext);
-      block.appendChild(head);
-
-      var wrap = document.createElement("div");
-      wrap.className = "try-it-live";
-
-      wrap.appendChild(liveCard(
-        "Gráfica interactiva",
-        tvFrame("advanced-chart", {
-          autosize: true, symbol: symbol, interval: "D", timezone: "America/Toronto",
-          theme: "light", style: "1", locale: "es", allow_symbol_change: false,
-          hide_side_toolbar: true, withdateranges: true, save_image: false,
-          backgroundColor: "rgba(255, 255, 255, 0)", gridColor: "rgba(15, 23, 42, 0.06)",
-          support_host: "https://www.tradingview-widget.com"
-        }, "Gráfica interactiva de " + ticker, "live-frame-main"),
-        "live-wide"
-      ));
-      wrap.appendChild(liveCard(
-        "Rangos de precio",
-        tvFrame("symbol-overview", {
-          symbols: [[ticker, symbol + "|1D"]], chartOnly: false, width: "100%", height: "100%",
-          locale: "es", colorTheme: "light", autosize: true, showVolume: false, showMA: false,
-          hideDateRanges: false, hideMarketStatus: false, hideSymbolLogo: false,
-          scalePosition: "right", scaleMode: "Normal", fontSize: "10", noTimeScale: false,
-          valuesTracking: "1", changeMode: "price-and-percent", chartType: "area",
-          lineWidth: 2, lineType: 0, isTransparent: true,
-          backgroundColor: "rgba(255, 255, 255, 0)",
-          topColor: "rgba(37, 99, 235, 0.25)", bottomColor: "rgba(37, 99, 235, 0)", lineColor: "#2563EB"
-        }, "Rangos de precio de " + ticker, "live-frame-chart")
-      ));
-      wrap.appendChild(liveCard(
-        "Noticias de mercado (en inglés)",
-        // El feed de noticias de TradingView solo responde con locale=en (con es muestra un error).
-        tvFrame("timeline", {
-          width: "100%", height: "100%", colorTheme: "light", isTransparent: true,
-          feedMode: "symbol", symbol: symbol, displayMode: "regular"
-        }, "Noticias en vivo de " + ticker, "live-frame-news", "en")
-      ));
-
-      var note = document.createElement("p");
-      note.className = "live-note";
-      note.textContent = "Widgets externos de TradingView, no verificados por este proyecto — úsalos solo como referencia visual; los precios pueden ir con retraso.";
-      wrap.appendChild(note);
-      block.appendChild(wrap);
-      return block;
-    }
-
-    // Chat de preguntas ya preparadas (nunca un chat en vivo: SPEC.md 9.6).
-    function askQuestion(chatLog, qa) {
-      var userBubble = document.createElement("div");
-      userBubble.className = "chat-bubble chat-bubble-user";
-      userBubble.textContent = qa.pregunta;
-      chatLog.appendChild(userBubble);
-
-      var botBubble = document.createElement("div");
-      botBubble.className = "chat-bubble chat-bubble-bot thinking";
-      botBubble.textContent = "🤖 Pensando…";
-      chatLog.appendChild(botBubble);
-      if (botBubble.scrollIntoView) {
-        botBubble.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth", block: "nearest" });
-      }
-
-      window.setTimeout(
-        function () {
-          botBubble.classList.remove("thinking");
-          botBubble.textContent = qa.respuesta;
-        },
-        prefersReduced ? 0 : 750
-      );
-    }
-
-    function chatSection(ticker, qaList) {
-      var card = document.createElement("div");
-      card.className = "chat-card";
-
-      var head = document.createElement("div");
-      head.className = "chat-head";
-      var avatar = document.createElement("span");
-      avatar.className = "bot-avatar bot-avatar-sm";
-      avatar.setAttribute("aria-hidden", "true");
-      avatar.textContent = "🤖";
-      head.appendChild(avatar);
-      var headTitle = document.createElement("strong");
-      headTitle.textContent = "Pregúntale al pipeline sobre " + ticker;
-      head.appendChild(headTitle);
-      card.appendChild(head);
-
-      var warn = document.createElement("p");
-      warn.className = "chat-warn";
-      warn.textContent =
-        "Respuestas ya preparadas con las cifras de arriba — no es un chat en vivo, nunca dice " +
-        '"compra" ni "vende".';
-      card.appendChild(warn);
-
-      var log = document.createElement("div");
-      log.className = "chat-log";
-      card.appendChild(log);
-
-      var buttons = document.createElement("div");
-      buttons.className = "chat-buttons";
-      qaList.forEach(function (qa) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "chat-question-btn";
-        btn.textContent = qa.pregunta;
-        btn.addEventListener("click", function () {
-          askQuestion(log, qa);
-          btn.disabled = true;
-        });
-        buttons.appendChild(btn);
-      });
-      card.appendChild(buttons);
-
-      return card;
-    }
-
-    function renderResult(ticker) {
-      var company = companies[ticker];
-      clear(resultEl);
-      if (!company) return;
-
-      var thinking = document.createElement("p");
-      thinking.className = "thinking";
-      thinking.textContent = "🤖 Analizando " + ticker + "…";
-      resultEl.appendChild(thinking);
-
-      window.setTimeout(
-        function () {
-          clear(resultEl);
-          var valuation = company.valuation;
-
-          var head = document.createElement("div");
-          head.className = "try-it-result-head";
-          var title = document.createElement("h3");
-          title.textContent = ticker + " — " + company.filing_doc_id;
-          head.appendChild(title);
-          head.appendChild(badge(valuation.veredicto, badgeKindForVerdict(valuation.veredicto)));
-          resultEl.appendChild(head);
-
-          var priceP = document.createElement("p");
-          priceP.className = "try-it-price";
-          if (valuation.price !== null) {
-            priceP.textContent =
-              "Precio (" + valuation.price_as_of + "): US$ " + valuation.price.toFixed(2) +
-              " · P/E: " + (valuation.pe !== null ? valuation.pe.toFixed(1) : "no verificado") +
-              " · FCF yield: " + pct(valuation.fcf_yield);
-          } else {
-            priceP.textContent = "Precio no disponible (no verificado).";
-          }
-          resultEl.appendChild(priceP);
-
-          var notaP = document.createElement("p");
-          notaP.className = "card-note";
-          notaP.textContent = valuation.nota;
-          resultEl.appendChild(notaP);
-
-          var figuresWrap = document.createElement("div");
-          figuresWrap.className = "try-it-figures";
-          Object.keys(company.figures).forEach(function (key) {
-            figuresWrap.appendChild(figureRow(company.figures[key]));
-          });
-          resultEl.appendChild(figuresWrap);
-
-          if (company.tradingview_symbol && SYMBOL_PATTERN.test(company.tradingview_symbol)) {
-            resultEl.appendChild(liveSection(ticker, company.tradingview_symbol));
-          }
-          if (company.qa && company.qa.length) {
-            resultEl.appendChild(chatSection(ticker, company.qa));
-          }
-          document.dispatchEvent(new CustomEvent("company-chosen", { detail: { ticker: ticker, qa: company.qa || [] } }));
-        },
-        prefersReduced ? 0 : 650
-      );
-    }
-
-    select.addEventListener("change", function () {
-      if (select.value) renderResult(select.value);
-      else clear(resultEl);
-    });
-  })();
 
   // --- Motor Monte Carlo (GBM) — Capa B, SIMULADO -------------------------
   // S[t+1] = S[t] * exp((mu - sigma^2/2) dt + sigma sqrt(dt) Z), dt = 1/252.
@@ -524,17 +252,29 @@ _SCRIPT = """(function () {
     var resultsEl = document.getElementById("mc-results");
     var lastSummary = null;
 
-    var dataEl = document.getElementById("companies-data");
-    var companies = {};
-    try { companies = JSON.parse((dataEl && dataEl.getAttribute("data-json")) || "{}"); } catch (e) { companies = {}; }
-    Object.keys(companies).sort().forEach(function (ticker) {
-      var mc = companies[ticker].monte_carlo;
-      if (!mc) return;
+    var dataEl = document.getElementById("evaluator-data");
+    var examples = {};
+    try { examples = JSON.parse((dataEl && dataEl.getAttribute("data-json")) || "{}"); } catch (e) { examples = {}; }
+    Object.keys(examples).sort().forEach(function (ticker) {
       var opt = document.createElement("option");
       opt.value = ticker;
-      opt.textContent = ticker + " — μ y σ históricos";
+      opt.textContent = ticker + " — μ y σ de EJEMPLO";
       sourceSel.appendChild(opt);
     });
+    var horizonSel = document.getElementById("mc-horizon");
+    var advBtn = document.getElementById("mc-advanced-btn");
+    var advanced = document.getElementById("mc-advanced");
+    horizonSel.addEventListener("change", function () { fields.days.value = horizonSel.value; });
+    advBtn.addEventListener("click", function () {
+      advanced.hidden = !advanced.hidden;
+      advBtn.setAttribute("aria-expanded", advanced.hidden ? "false" : "true");
+      advBtn.textContent = advanced.hidden ? "Ver avanzado" : "Ocultar avanzado";
+    });
+    function showAssumptions() {
+      metaEl.textContent = "Usando μ de ejemplo: " + fields.mu.value + "%, σ de ejemplo: " + fields.sigma.value + "% - EJEMPLO - NO VERIFICADO";
+    }
+    fields.mu.addEventListener("input", showAssumptions);
+    fields.sigma.addEventListener("input", showAssumptions);
 
     function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
     function el(tag, cls, text) {
@@ -553,23 +293,15 @@ _SCRIPT = """(function () {
     function pctText(v) { return (v * 100).toFixed(0) + "%"; }
 
     function applySource() {
-      var t = sourceSel.value;
-      metaEl.textContent = "";
-      if (t && companies[t] && companies[t].monte_carlo) {
-        var mc = companies[t].monte_carlo;
-        fields.s0.value = mc.s0.toFixed(2);
-        fields.mu.value = (mc.mu * 100).toFixed(1);
-        fields.sigma.value = (mc.sigma * 100).toFixed(1);
-        metaEl.textContent =
-          "μ y σ calculados de " + mc.n_obs + " retornos diarios hasta " + mc.as_of + " — " + mc.source +
-          ". Huella de la respuesta: " + String(mc.source_hash).slice(0, 12) + "… (histórico: no garantiza nada hacia adelante).";
-      } else {
-        fields.s0.value = "100";
-        fields.mu.value = "8";
-        fields.sigma.value = "25";
-        metaEl.textContent =
-          "Supuestos manuales de ejemplo: NO verificados y NO son de ninguna empresa. Cámbialos por los tuyos.";
-      }
+      var ex = examples[sourceSel.value];
+      fields.s0.value = ex ? String(ex.precio_ejemplo) : "100";
+      fields.mu.value = ex ? (ex.mu_ejemplo * 100).toFixed(1) : "8";
+      fields.sigma.value = ex ? (ex.sigma_ejemplo * 100).toFixed(1) : "25";
+      showAssumptions();
+      // resultados de otra empresa no deben quedar en pantalla
+      clear(resultsEl);
+      lastSummary = null;
+      document.dispatchEvent(new CustomEvent("mc-updated"));
     }
     sourceSel.addEventListener("change", applySource);
     applySource();
@@ -719,100 +451,6 @@ _SCRIPT = """(function () {
     window.__qlLastSim = function () { return lastSummary; };
   })();
 
-  (function () {
-    var factSel = document.getElementById("diary-fact");
-    var scenSel = document.getElementById("diary-scenario");
-    var noteEl = document.getElementById("diary-note");
-    var previewEl = document.getElementById("diary-preview");
-    var copyBtn = document.getElementById("diary-copy");
-    var dlBtn = document.getElementById("diary-download");
-    var statusEl = document.getElementById("diary-status");
-    if (!factSel || !scenSel || !noteEl || !previewEl) return;
-
-    function usd(v) { return "US$ " + Math.round(v).toLocaleString("en-US"); }
-
-    document.querySelectorAll("[data-figure-label]").forEach(function (card) {
-      var opt = document.createElement("option");
-      opt.value = card.getAttribute("data-figure-label");
-      opt.textContent = card.getAttribute("data-figure-label");
-      factSel.appendChild(opt);
-    });
-
-    function refreshScenarios() {
-      var keep = scenSel.value;
-      while (scenSel.options.length > 1) scenSel.remove(1);
-      var last = window.__qlLastSim && window.__qlLastSim();
-      if (last) {
-        [["P5 (escenario malo)", last.s.p5], ["P50 (mediana)", last.s.p50], ["P95 (escenario bueno)", last.s.p95]].forEach(function (pair) {
-          var opt = document.createElement("option");
-          opt.value = pair[0] + " = " + usd(pair[1]) + " en " + last.p.days + " días (SIMULADO)";
-          opt.textContent = pair[0] + " — " + usd(pair[1]);
-          scenSel.appendChild(opt);
-        });
-      }
-      scenSel.value = keep && Array.prototype.some.call(scenSel.options, function (o) { return o.value === keep; }) ? keep : "";
-    }
-    document.addEventListener("mc-updated", function () { refreshScenarios(); build(); });
-
-    function posture() {
-      var r = document.querySelector('input[name="diary-posture"]:checked');
-      return r ? r.value : "Sin definir";
-    }
-
-    function build() {
-      var today = new Date().toISOString().slice(0, 10);
-      var last = window.__qlLastSim && window.__qlLastSim();
-      var lines = [
-        "# Diario de decisiones — " + today,
-        "",
-        "## Hecho verificado (Capa A)",
-        factSel.value || "(ninguno elegido)",
-        "",
-        "## Escenario simulado (Capa B)",
-        scenSel.value || "(ninguno elegido)"
-      ];
-      if (last) {
-        lines.push("Supuestos: precio inicial " + last.p.s0 + ", μ " + (last.p.mu * 100).toFixed(1) + "%, σ " +
-          (last.p.sigma * 100).toFixed(1) + "%, " + last.p.days + " días, " + last.p.paths + " simulaciones, semilla " + last.p.seed + ".");
-      }
-      lines.push("", "## Mi postura", posture(), "", "## Mi razonamiento", noteEl.value || "(vacío)", "",
-        "---", "Análisis informativo, no asesoría financiera. La decisión es tuya.", "");
-      previewEl.value = lines.join("\\n");
-    }
-    [factSel, scenSel, noteEl].forEach(function (n) { n.addEventListener("input", build); n.addEventListener("change", build); });
-    document.querySelectorAll('input[name="diary-posture"]').forEach(function (r) { r.addEventListener("change", build); });
-    build();
-
-    function say(msg) { statusEl.textContent = msg; }
-
-    copyBtn.addEventListener("click", function () {
-      build();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(previewEl.value).then(
-          function () { say("Copiado. Pégalo donde guardes tu diario (por ejemplo, Notion)."); },
-          function () { previewEl.select(); say("No se pudo copiar solo: el texto quedó seleccionado, copia con Ctrl/Cmd+C."); }
-        );
-      } else {
-        previewEl.select();
-        say("Este navegador no permite copiar solo: copia el texto seleccionado con Ctrl/Cmd+C.");
-      }
-    });
-
-    dlBtn.addEventListener("click", function () {
-      build();
-      var blob = new Blob([previewEl.value], { type: "text/markdown;charset=utf-8" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = "diario-" + new Date().toISOString().slice(0, 10) + ".md";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      say("Descargado. Esta página no guarda nada: tu texto solo vive en el archivo que descargas.");
-    });
-  })();
-
   // --- Reloj UTC, spotlight, navegación activa y cinta de TradingView --------
   (function () {
     var clockEl = document.getElementById("clock");
@@ -828,15 +466,18 @@ _SCRIPT = """(function () {
         node.style.setProperty("--my", (ev.clientY - r.top) + "px");
       });
     });
-    var links = document.querySelectorAll('.nav a[href^="#"]');
+    var links = document.querySelectorAll('.nav a[href^="#"], .flow-stepper a[href^="#"]');
     if ("IntersectionObserver" in window && links.length) {
       var byId = {};
-      links.forEach(function (a) { byId[a.getAttribute("href").slice(1)] = a; });
+      links.forEach(function (a) {
+        var id = a.getAttribute("href").slice(1);
+        (byId[id] = byId[id] || []).push(a);
+      });
       var spy = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           if (en.isIntersecting && byId[en.target.id]) {
             links.forEach(function (a) { a.classList.remove("is-active"); });
-            byId[en.target.id].classList.add("is-active");
+            byId[en.target.id].forEach(function (a) { a.classList.add("is-active"); });
           }
         });
       }, { rootMargin: "-35% 0px -55% 0px" });
@@ -852,10 +493,15 @@ _SCRIPT = """(function () {
         ["NYSE:SPGI", "SPGI"], ["NASDAQ:COST", "COST"], ["NASDAQ:AAPL", "AAPL"], ["NYSE:UBER", "UBER"],
         ["BITSTAMP:BTCUSD", "Bitcoin"], ["OANDA:XAUUSD", "Oro"], ["FX:USDCAD", "USD/CAD"]
       ].map(function (p) { return { proName: p[0], title: p[1] }; });
-      tape.appendChild(tvFrame("ticker-tape", {
-        width: "100%", height: "100%", colorTheme: "light", isTransparent: true,
-        symbols: symbols, showSymbolLogo: true, displayMode: "adaptive"
-      }, "Cinta de precios de TradingView", ""));
+      // Solo con un clic: al cargar el marco, TradingView ya ve la visita (IP y navegador).
+      var load = document.getElementById("ticker-load");
+      load.addEventListener("click", function () {
+        tape.removeChild(load);
+        tape.appendChild(tvFrame("ticker-tape", {
+          width: "100%", height: "100%", colorTheme: "light", isTransparent: true,
+          symbols: symbols, showSymbolLogo: true, displayMode: "adaptive"
+        }, "Cinta de precios de TradingView", ""));
+      });
     }
   })();
 
@@ -1129,22 +775,38 @@ _SCRIPT = """(function () {
 
 
 
+_WEB = Path(__file__).resolve().parent / "web"
+# GitHub Pages no envía la cabecera frame-ancestors (y en <meta> se ignora): sin esto otro sitio
+# podría mostrar la página dentro de la suya. El throw detiene todo lo que sigue.
+_FRAME_GUARD = """if (window.top !== window.self) {
+  document.documentElement.textContent = "Por seguridad, abre Quant Lab directamente, no dentro de otra página.";
+  throw new Error("framed");
+}"""
+
+_SCRIPT = "\n".join(
+    [_FRAME_GUARD, _SCRIPT, (_WEB / "logic.js").read_text(encoding="utf-8"), (_WEB / "app.js").read_text(encoding="utf-8")]
+)
+
 _SCRIPT_HASH = page_kit.sha256_b64(_SCRIPT)
 
 _TRADINGVIEW_ORIGIN = "https://www.tradingview-widget.com"
 
 _CSP = (
     "default-src 'none'; "
-    "style-src 'self' 'unsafe-inline'; "
-    f"script-src 'self' 'sha256-{_SCRIPT_HASH}'; "
-    "img-src 'self'; "
+    "style-src 'unsafe-inline'; "
+    # Sin 'self': todas las páginas de hsoja.github.io comparten origen y aquí no se carga ningún archivo.
+    f"script-src 'sha256-{_SCRIPT_HASH}'; "
+    "img-src 'none'; "
+    "require-trusted-types-for 'script'; "
     "font-src data:; "
     f"frame-src {_TRADINGVIEW_ORIGIN}; "
     "base-uri 'none'; "
     "form-action 'none'"
 )
 
-_STYLE = (_ASSETS / "style.css").read_text(encoding="utf-8").replace(
+_STYLE = (
+    (_ASSETS / "style.css").read_text(encoding="utf-8") + (_WEB / "app.css").read_text(encoding="utf-8")
+).replace(
     "/*FONTS*/", page_kit.font_css(_ASSETS / "fonts", _FONT_FACES)
 )
 
@@ -1278,12 +940,42 @@ def _revenue_line_chart_svg(
       </svg>"""
 
 
-def _kpi(icon: str, label: str, value_text: str, count_attr: str, tint: str, tag_kind: str, tag_text: str, foot: str) -> str:
+def _quote_li(name: str, cv: CitedValue, url: str) -> str:
+    frase = " ".join(cv.citation.frase_exacta.split())
+    return (
+        f'<li>{_esc(name)}: [<a href="{_esc(url)}" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR '
+        f'{_esc(cv.citation.doc_id)}</a> | {_esc(cv.citation.seccion)} | <q>{_esc(frase)}</q>]</li>'
+    )
+
+
+def _seal_box(state: str, parts: list) -> str:
+    """[Fuente | Sección | Frase exacta] junto al número; lo no verificado, en rojo."""
+    lista = "<ul>" + "".join(_quote_li(name, cv, url) for name, cv, url in parts) + "</ul>" if parts else ""
+    if state == NO_VERIFICADO:
+        nota = "<small>Hay cita guardada, pero falta confirmar la sección en el documento.</small>" if parts else ""
+        return f'<div class="sello sello-no"><b>NO VERIFICADO</b>{lista}{nota}</div>'
+    return f'<div class="sello sello-si"><b>{_esc(state)}</b>{lista}</div>'
+
+
+def _series_state(parts: list, ok: str) -> str:
+    return ok if parts and all(cv.citation.seccion_confirmada for _n, cv, _u in parts) else NO_VERIFICADO
+
+
+def _series_parts(series: list) -> list:
+    return [
+        (cv.label, cv, official_url(cv.citation.doc_id))
+        for cv in sorted(series or [], key=lambda c: c.period_end or "")
+        if cv.value is not None and cv.citation is not None
+    ]
+
+
+def _kpi(icon: str, label: str, value_text: str, count_attr: str, tint: str, tag_kind: str, tag_text: str, foot: str, sello: str) -> str:
     return f"""
       <article class="kpi {tint} reveal spot">
         <div class="kpi-body">
           <p class="kpi-label"><span aria-hidden="true">{icon}</span>{_esc(label)}</p>
           <p class="kpi-value"{count_attr}>{_esc(value_text)}</p>
+          {sello}
         </div>
         <div class="kpi-foot"><span>{_esc(foot)}</span><span class="tag tag-{tag_kind}">{_esc(tag_text)}</span></div>
       </article>"""
@@ -1293,17 +985,14 @@ def _kpi_for(verified: dict, key: str, label: str, tint: str) -> str:
     cv = verified.get(key)
     if cv is None:
         return ""
-    if cv.no_verificado:
-        kind, tag = "warn", "no verificado"
-    elif cv.derivado:
-        kind, tag = "info", "derivado"
-    else:
-        kind, tag = "ok", "citado"
+    state = seal(key, verified)[0]
+    kind, tag = {VERIFICADO: ("ok", "citado"), CALCULADO: ("info", "derivado")}.get(state, ("warn", "no verificado"))
     foot = cv.citation.seccion if (cv.citation is not None and not cv.derivado) else "del mismo reporte"
-    return _kpi(_CONCEPT_ICONS.get(key, "🔎"), label, _fmt_money(cv.value), _count_attr(cv.value), tint, kind, tag, foot)
+    return _kpi(_CONCEPT_ICONS.get(key, "🔎"), label, _fmt_money(cv.value), _count_attr(cv.value), tint, kind, tag, foot,
+                _seal_box(*seal(key, verified)))
 
 
-def _stat_cards(verified: dict, fcf: FcfResult | None = None, cagr: CagrResult | None = None) -> str:
+def _stat_cards(verified: dict, fcf: FcfResult | None = None, cagr: CagrResult | None = None,) -> str:
     """Tablero de tarjetas grandes (estilo dashboard) con los números que más
     importan de un vistazo: los mismos que ya están citados en el grid de
     abajo, solo con más jerarquía visual. Nada nuevo se calcula aquí."""
@@ -1315,21 +1004,20 @@ def _stat_cards(verified: dict, fcf: FcfResult | None = None, cagr: CagrResult |
     if cagr is not None:
         if cagr.value is not None:
             cards.append(_kpi("📈", "CAGR de ingresos", f"{cagr.value:+.2%}", _count_attr(cagr.value * 100, suffix="%"),
-                              "t-cor", "info", "calculado", "en código, no por IA"))
+                              "t-cor", "info", "calculado", "en código, no por IA",
+                              _seal_box(_series_state(_series_parts(verified.get("revenue_series")), CALCULADO), _series_parts(verified.get("revenue_series")))))
         else:
-            cards.append(_kpi("📈", "CAGR de ingresos", "no verificado", "", "t-cor", "warn", "no verificado", "faltan años citados"))
+            cards.append(_kpi("📈", "CAGR de ingresos", "no verificado", "", "t-cor", "warn", "no verificado", "faltan años citados",
+                              _seal_box(NO_VERIFICADO, [])))
     cards = [c for c in cards if c]
     if not cards:
         return ""
     return f'<div class="kpi-row">{"".join(cards)}</div>'
 
 
-def _badge(cv: CitedValue) -> str:
-    if cv.no_verificado:
-        return '<span class="badge badge-warn">no verificado</span>'
-    if cv.derivado:
-        return '<span class="badge badge-info">derivado</span>'
-    return '<span class="badge badge-ok">citado</span>'
+def _badge(state: str) -> str:
+    kind, tag = {VERIFICADO: ("ok", "citado"), CALCULADO: ("info", "derivado")}.get(state, ("warn", "no verificado"))
+    return f'<span class="badge badge-{kind}">{tag}</span>'
 
 
 def _count_attr(value: float | None, suffix: str = "") -> str:
@@ -1340,30 +1028,31 @@ def _count_attr(value: float | None, suffix: str = "") -> str:
     return f' data-count="{value!r}"{suffix_attr}'
 
 
-def _figure_card(index: int, key: str, label: str, cv: CitedValue) -> str:
+def _figure_card(index: int, key: str, label: str, cv: CitedValue, report_date: str | None = None,
+                 sello: str = "", state: str = NO_VERIFICADO) -> str:
     icon = _CONCEPT_ICONS.get(key, "🔎")
-    if cv.no_verificado:
-        detail = _esc(cv.nota) or "Sin fuente suficiente; no se usó en ningún cálculo."
-    elif cv.derivado:
-        detail = _esc(cv.nota) or "Calculado a partir de otras cifras de esta misma tabla."
-    else:
-        detail = (
-            f"{_esc(cv.citation.doc_id)} · {_esc(cv.citation.seccion)}"
-            f"<blockquote>{_esc(cv.citation.frase_exacta)}</blockquote>"
-        )
+    detail = ""
+    if cv.no_verificado or cv.derivado:
+        detail = f'<p class="card-note">{_esc(cv.nota)}</p>'
     delay = min(index, 6) * 60
+    fecha = report_date or "no verificado"
+    if cv.no_verificado:
+        origin = "Fuente: no verificado · Fecha del reporte: no verificado"
+    elif cv.derivado:
+        origin = f"Fuente: derivado del 10-K SEC EDGAR · Fecha del reporte: {fecha}"
+    else:
+        origin = f"Fuente: 10-K SEC EDGAR · Fecha del reporte: {fecha}"
     return f"""
       <article class="card reveal spot" style="transition-delay:{delay}ms" data-key="{_esc(key)}" data-figure-label="{_esc(label)}">
         <header class="card-head">
           <span class="card-icon" aria-hidden="true">{icon}</span>
           <h3>{_esc(label)}</h3>
-          {_badge(cv)}
+          {_badge(state)}
         </header>
         <p class="card-value"{_count_attr(cv.value)}>{_esc(_fmt_money(cv.value))}</p>
-        <details class="card-detail">
-          <summary>Ver fuente</summary>
-          <div>{detail}</div>
-        </details>
+        <p class="card-note">{_esc(origin)}</p>
+        {sello}
+        {detail}
       </article>"""
 
 
@@ -1376,17 +1065,21 @@ def _site_header() -> str:
         Quant <span class="lab">Lab</span>
       </span>
       <nav class="nav" aria-label="Secciones">
-        <a href="#reporte">1 · Reporte</a>
-        <a href="#prueba">Pruébalo</a>
-        <a href="#simulacion">2 · Simulación</a>
-        <a href="#diario">3 · Diario</a>
-        <a href="#como-funciona">Cómo se verifica</a>
+        <a href="#prueba">Evaluar</a>
+        <a href="#reporte">Monitor</a>
+        <a href="#simulacion">Monte Carlo</a>
+        <a href="#modulos">Herramientas</a>
+        <a href="#cartera">Cartera</a>
+        <a href="#diario">Diario</a>
+        <a href="#como-funciona">Aprender</a>
       </nav>
       <span class="clock"><span class="dot-live" aria-hidden="true"></span><span id="clock">--:--:-- UTC</span></span>
       <span class="pill">Solo investigación</span>
     </div>
   </header>
-  <div class="ticker" id="ticker" aria-label="Cinta de precios (TradingView, externa y sin verificar)"></div>
+  <div class="ticker" id="ticker" aria-label="Cinta de precios (TradingView, externa y sin verificar)">
+    <button type="button" class="ticker-load" id="ticker-load">Ver precios de TradingView (sitio externo, sin verificar)</button>
+  </div>
   <div class="strip"><div class="wrap">Análisis informativo, no es asesoría financiera. Nunca dice "compra" ni "vende": la decisión es tuya.</div></div>"""
 
 
@@ -1446,23 +1139,24 @@ def _bot_kb(empresa: str, filing_doc_id: str, verified: dict, fcf: FcfResult, ca
     kb = []
     rev = verified.get("revenue")
     if rev is not None and rev.value is not None:
-        cita = f" Está citado en «{rev.citation.seccion}» ({rev.citation.doc_id}); abre «Ver fuente» en la tarjeta de Ingresos." if rev.citation else ""
+        cita = f" Está citado en «{rev.citation.seccion}» ({rev.citation.doc_id}); Frase exacta: «{' '.join(rev.citation.frase_exacta.split())}»." if rev.citation else ""
         kb.append(_kb_item(
             "¿Cuánto fueron los ingresos?",
-            f"En el reporte de ejemplo ({empresa}, {filing_doc_id}) los ingresos son {_fmt_money(rev.value)}.{cita}",
+            f"En el reporte de ejemplo ({empresa}, {filing_doc_id}) los ingresos son {_fmt_money(rev.value)} "
+            f"({seal('revenue', verified)[0]}).{cita}",
             ["ingresos", "ventas", "revenue", "facturacion", "cuanto"],
         ))
-    faltan = [label for key, label in _DISPLAY_ORDER if verified[key].no_verificado]
+    faltan = [label for key, label in _DISPLAY_ORDER if seal(key, verified)[0] == NO_VERIFICADO]
     if faltan:
         kb.append(_kb_item(
             "¿Qué cifras no se pudieron verificar?",
-            "En este reporte quedaron sin verificar: " + ", ".join(faltan) + ". No se usaron en ningún cálculo.",
+            "En este reporte quedaron sin verificar: " + ", ".join(faltan) + ".",
             ["verificar", "verificado", "verificadas", "faltan", "falta", "cifras", "sin"],
         ))
     else:
         kb.append(_kb_item(
             "¿Qué cifras no se pudieron verificar?",
-            "En este reporte todas las cifras de la tabla tienen una cita comprobada contra el documento original.",
+            "En este reporte todas las cifras de la tabla están verificadas contra el documento original.",
             ["verificar", "verificado", "verificadas", "faltan", "falta", "cifras", "sin"],
         ))
     if cagr.value is not None:
@@ -1520,60 +1214,117 @@ def _bot_kb(empresa: str, filing_doc_id: str, verified: dict, fcf: FcfResult, ca
         _kb_item(
             "¿Qué es el Diario de decisiones?",
             "Un formulario para anotar qué hecho verificado y qué escenario simulado miraste, tu postura y tu "
-            "razonamiento, en campos separados. No guarda nada: copias el texto o descargas un .md.",
+            "razonamiento, en campos separados. El Diario no se envía a ningún lado: copias el texto o descargas un .md.",
             ["diario", "decisiones", "decision", "notion", "guardar", "anotar"],
         ),
     ]
     return kb
 
 
+def _hero_chart() -> str:
+    """Ilustración decorativa (trayectorias aleatorias con semilla fija). No son
+    datos de ninguna empresa y se etiqueta como SIMULADO."""
+    rng = random.Random(7)  # nosec B311 - dibujo decorativo, no criptografía
+    paths, total = [], [0.0] * 31
+    for _ in range(14):
+        y, ys = 0.0, [0.0]
+        for _step in range(30):
+            y += rng.gauss(0.8, 5.0)
+            ys.append(y)
+        total = [a + b / 14 for a, b in zip(total, ys)]
+        paths.append(ys)
+
+    def d(ys: list[float]) -> str:
+        return " ".join(f"{'L' if i else 'M'}{i * 11},{max(4, min(176, 110 - v * 1.6)):.1f}" for i, v in enumerate(ys))
+
+    thin = "".join(
+        f'<path class="hc-path" pathLength="1" style="animation-delay:{i * 70}ms" d="{d(ys)}"/>'
+        for i, ys in enumerate(paths)
+    )
+    return (
+        '<svg class="hero-chart" viewBox="0 0 330 180" role="img" '
+        'aria-label="Ilustración de una simulación Monte Carlo: muchas trayectorias y su promedio">'
+        f'{thin}<path class="hc-mean" pathLength="1" d="{d(total)}"/></svg>'
+    )
+
+
+def _typed_letters(text: str, start: int) -> tuple[str, int]:
+    words, i = [], start
+    for word in text.split():
+        letters = ""
+        for char in word:
+            letters += f'<span class="ltr" style="--i:{i}">{_esc(char)}</span>'
+            i += 1
+        words.append(f'<span class="word">{letters}</span>')
+    return " ".join(words), i
+
+
+def _hero_title(plain: str, accent: str) -> str:
+    first, n = _typed_letters(plain, 0)
+    second, _ = _typed_letters(accent, n)
+    # Los lectores de pantalla leerían letra por letra: reciben la frase entera.
+    return (
+        f'<h1 class="hero-title" aria-label="{_esc(plain)} {_esc(accent)}">'
+        f'<span aria-hidden="true">{first} <em class="accent-text">{second}</em></span></h1>'
+    )
+
+
 def _hero(empresa_ejemplo: str, filing_doc_id: str, generated_at: datetime, verified: dict | None = None) -> str:
     cited = derived = missing = 0
     for key, _label in _DISPLAY_ORDER:
-        cv = (verified or {}).get(key)
-        if cv is None:
+        if (verified or {}).get(key) is None:
             continue
-        if cv.no_verificado:
-            missing += 1
-        elif cv.derivado:
+        state = seal(key, verified)[0]
+        if state == VERIFICADO:
+            cited += 1
+        elif state == CALCULADO:
             derived += 1
         else:
-            cited += 1
+            missing += 1
     if missing:
-        warn_line = f"{missing} sin verificar: quedan fuera de todo cálculo."
+        warn_line = f"{missing} sin verificar: falta la cita o confirmar la sección."
         warn_ico = '<span class="ico ico-warn">!</span>'
     else:
         warn_line = "Ninguna cifra quedó sin verificar."
         warn_ico = '<span class="ico ico-ok">✓</span>'
     return f"""
-  <section class="hero wrap">
-    <div>
-      <span class="eyebrow"><span class="dot-live" aria-hidden="true"></span>Monitor de reportes con citas verificables</span>
-      <h1>Qué dice el reporte, <em class="accent-text">y qué podría pasar.</em></h1>
-      <p class="lead">Dos capas separadas a propósito: arriba, hechos con cita del documento oficial; abajo,
-      escenarios simulados que no son predicciones. Nunca se mezclan.</p>
-      <div class="chips">
-        <span class="pill">{_esc(empresa_ejemplo)}</span>
-        <span class="pill">{_esc(filing_doc_id)}</span>
-        <span class="pill">generado {_esc(generated_at.strftime('%Y-%m-%d %H:%M UTC'))}</span>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="eyebrow">Datos <span aria-hidden="true">→</span> Decisión</span>
+        {_hero_title("Decide con datos,", "no con corazonadas.")}
+        <p class="lead">Lo verificado lleva cita. Lo simulado lleva etiqueta. Nunca se mezclan.</p>
+        <div class="hero-cta">
+          <a class="btn btn-evaluar" href="#prueba">Evaluar</a>
+          <a class="btn btn-ghost" href="#como-funciona">Cómo se verifica</a>
+          <button type="button" class="btn btn-ghost" data-open-bot>Preguntarle a Quant</button>
+        </div>
       </div>
-      <div class="hero-cta">
-        <a class="btn" href="#reporte">Ver el reporte ↓</a>
-        <button type="button" class="btn btn-ghost" data-open-bot>🤖 Preguntarle a Quant</button>
-      </div>
+      <figure class="hero-card">
+        <figcaption><strong>Monte Carlo</strong><span class="hero-tag">SIMULADO · ILUSTRACIÓN</span></figcaption>
+        {_hero_chart()}
+        <p>Muchos futuros posibles y su promedio. No es una predicción.</p>
+      </figure>
     </div>
-    <aside class="agent-card reveal" aria-label="Estado de la verificación">
-      <div class="agent-top"><span class="dot-live" aria-hidden="true"></span>VERIFICACIÓN COMPLETADA</div>
+    <nav class="wrap hero-tabs" aria-label="Accesos rápidos">
+      <a href="#prueba">Evaluar</a>
+      <a href="#como-funciona">Aprender</a>
+      <a href="#cartera">Cartera</a>
+      <a href="#diario">Diario</a>
+    </nav>
+    <aside class="wrap agent-card reveal" aria-label="Estado de la verificación">
+      <div class="agent-top"><span class="dot-live" aria-hidden="true"></span>EJEMPLO {_esc(empresa_ejemplo)} · VERIFICACIÓN COMPLETADA</div>
       <div class="agent-metrics">
         <div class="agent-metric"><small>Citadas</small><b>{cited}</b></div>
         <div class="agent-metric"><small>Derivadas</small><b>{derived}</b></div>
         <div class="agent-metric"><small>Sin verificar</small><b>{missing}</b></div>
       </div>
       <ul class="agent-feed">
-        <li><span class="ico ico-ok">✓</span><span>{cited} cifras con su frase exacta comprobada en el documento original.</span></li>
+        <li><span class="ico ico-ok">✓</span><span>{cited} cifras con sección y frase confirmadas en el documento original.</span></li>
         <li><span class="ico ico-info">ƒ</span><span>{derived} derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
         <li>{warn_ico}<span>{_esc(warn_line)}</span></li>
       </ul>
+      <p class="hero-doc">{_esc(filing_doc_id)} · generado {_esc(generated_at.strftime('%Y-%m-%d %H:%M UTC'))}</p>
     </aside>
   </section>"""
 
@@ -1586,8 +1337,10 @@ def _frontier() -> str:
 
 
 def _mc_section() -> str:
-    return """
+    return f"""
     <section class="layer layer-b" id="simulacion" aria-labelledby="mc-title">
+      {sections.NV_BOX}
+      <p class="capa-b-tag">SIMULADO - NO ES UN DATO REAL</p>
       <span class="layer-tag">CAPA B · SIMULADO · SIN VALIDAR</span>
       <h2 id="mc-title">Simulación Monte Carlo</h2>
       <div class="notice-b">
@@ -1596,19 +1349,20 @@ def _mc_section() -> str:
         backtest, así que no las uses para decidir por sí solas.</p>
       </div>
       <div class="mc-controls">
-        <p class="mc-controls-title field wide">⚙️ Ajusta los supuestos y corre la simulación</p>
-        <div class="field wide">
-          <label for="mc-source">Origen de μ y σ</label>
-          <select id="mc-source"><option value="">Supuestos manuales (no verificados)</option></select>
-        </div>
-        <div class="field"><label for="mc-s0">Precio inicial (US$)</label><input id="mc-s0" type="number" step="any" min="0" value="100"></div>
-        <div class="field"><label for="mc-mu">μ, retorno anual (%)</label><input id="mc-mu" type="number" step="any" value="8"></div>
-        <div class="field"><label for="mc-sigma">σ, volatilidad anual (%)</label><input id="mc-sigma" type="number" step="any" min="0" value="25"></div>
-        <div class="field"><label for="mc-days">Días de mercado</label><input id="mc-days" type="number" step="1" min="1" max="756" value="90"></div>
-        <div class="field"><label for="mc-paths">Simulaciones</label><input id="mc-paths" type="number" step="100" min="100" max="5000" value="2000"></div>
-        <div class="field"><label for="mc-capital">Capital simulado (US$)</label><input id="mc-capital" type="number" step="any" min="0" value="1000"></div>
-        <div class="field"><label for="mc-seed">Semilla (reproducible)</label><input id="mc-seed" type="number" step="1" value="42"></div>
+        <div class="field"><label for="mc-s0">Precio (US$)</label><input id="mc-s0" type="number" step="any" min="0" value="100"></div>
+        <div class="field"><label for="mc-horizon">Horizonte</label><select id="mc-horizon"><option value="63">3 meses</option><option value="126">6 meses</option><option value="252" selected>1 año</option><option value="756">3 años</option></select></div>
         <div class="field"><label>&nbsp;</label><button type="button" id="mc-run" class="btn">Simular</button></div>
+        <div class="field"><label>&nbsp;</label><button type="button" id="mc-advanced-btn" class="btn btn-ghost" aria-expanded="false" aria-controls="mc-advanced">Ver avanzado</button></div>
+        <div id="mc-advanced" class="mc-adv" hidden>
+          <div class="field wide"><label for="mc-source">Origen de μ y σ</label>
+            <select id="mc-source"><option value="">Supuestos manuales (no verificados)</option></select></div>
+          <div class="field"><label for="mc-mu">μ, retorno anual (%)</label><input id="mc-mu" type="number" step="any" value="8"></div>
+          <div class="field"><label for="mc-sigma">σ, volatilidad anual (%)</label><input id="mc-sigma" type="number" step="any" min="0" value="25"></div>
+          <div class="field"><label for="mc-days">Días de mercado</label><input id="mc-days" type="number" step="1" min="1" max="756" value="252"></div>
+          <div class="field"><label for="mc-paths">Simulaciones</label><input id="mc-paths" type="number" step="100" min="100" max="5000" value="2000"></div>
+          <div class="field"><label for="mc-capital">Capital simulado (US$)</label><input id="mc-capital" type="number" step="any" min="0" value="1000"></div>
+          <div class="field"><label for="mc-seed">Semilla (reproducible)</label><input id="mc-seed" type="number" step="1" value="42"></div>
+        </div>
       </div>
       <p id="mc-meta" class="mc-meta"></p>
       <p id="mc-error" class="mc-error" role="alert"></p>
@@ -1621,38 +1375,6 @@ def _mc_section() -> str:
           <li>No incluye comisiones, impuestos, dividendos ni noticias del reporte.</li>
           <li>Mismo conjunto de supuestos + misma semilla = mismo resultado; otra semilla cambia los números.</li>
         </ul>
-      </div>
-    </section>"""
-
-
-def _diary_section() -> str:
-    return """
-    <section class="layer" id="diario" aria-labelledby="diary-title">
-      <div class="diary">
-        <h2 id="diary-title">Diario de decisiones</h2>
-        <p class="section-intro">Anota qué hecho verificado y qué escenario simulado miraste, y por qué.
-        Quedan en campos separados. Esta página no guarda nada: copia el texto o descárgalo.</p>
-        <div class="grid2">
-          <div><label for="diary-fact">Hecho verificado (Capa A)</label>
-            <select id="diary-fact"><option value="">— ninguno —</option></select></div>
-          <div><label for="diary-scenario">Escenario simulado (Capa B)</label>
-            <select id="diary-scenario"><option value="">— ninguno (corre una simulación primero) —</option></select></div>
-        </div>
-        <fieldset>
-          <legend>Mi postura (tuya, no del sistema)</legend>
-          <label><input type="radio" name="diary-posture" value="Seguir investigando" checked> Seguir investigando</label>
-          <label><input type="radio" name="diary-posture" value="Esperar más información"> Esperar más información</label>
-          <label><input type="radio" name="diary-posture" value="Descartar por ahora"> Descartar por ahora</label>
-        </fieldset>
-        <label for="diary-note">Mi razonamiento (incluye qué argumento en contra consideraste)</label>
-        <textarea id="diary-note" maxlength="1000" placeholder="¿Qué me convenció? ¿Qué me haría cambiar de opinión?"></textarea>
-        <label for="diary-preview" style="display:block;margin-top:14px">Vista previa (Markdown)</label>
-        <textarea id="diary-preview" class="preview" readonly></textarea>
-        <div class="actions">
-          <button type="button" id="diary-copy" class="btn">Copiar</button>
-          <button type="button" id="diary-download" class="btn btn-ghost">Descargar .md</button>
-        </div>
-        <p id="diary-status" class="hint" role="status"></p>
       </div>
     </section>"""
 
@@ -1682,7 +1404,7 @@ def _pipeline_section() -> str:
 
 
 def _risk_banner(verified: dict, fcf: FcfResult) -> str:
-    sin_cita = [label for key, label in _DISPLAY_ORDER if verified[key].no_verificado]
+    sin_cita = [label for key, label in _DISPLAY_ORDER if seal(key, verified)[0] == NO_VERIFICADO]
     items = "".join(f"<li>{_esc(label)}</li>" for label in sin_cita)
     fcf_line = (
         f'<p class="risk-fcf"><strong>El FCF no se pudo calcular:</strong> {_esc(fcf.nota)}</p>'
@@ -1690,8 +1412,8 @@ def _risk_banner(verified: dict, fcf: FcfResult) -> str:
         else ""
     )
     cuerpo = (
-        f"<p>Estas cifras <strong>no se pudieron verificar</strong> con una cita en el documento "
-        f"y no se usaron en ningún cálculo:</p><ul>{items}</ul>"
+        f"<p>Estas cifras <strong>no se pudieron verificar</strong> "
+        f"(falta la cita o confirmar su sección en el documento):</p><ul>{items}</ul>"
         if sin_cita
         else "<p>Todas las cifras de este reporte tienen una cita verificada contra el documento original.</p>"
     )
@@ -1705,51 +1427,108 @@ def _risk_banner(verified: dict, fcf: FcfResult) -> str:
     </section>"""
 
 
-def _calc_cards(fcf: FcfResult, cagr: CagrResult) -> str:
+def _calc_cards(fcf: FcfResult, cagr: CagrResult, report_date: str | None = None,
+                verified: dict | None = None) -> str:
+    origin = f"Fuente: 10-K SEC EDGAR · Fecha del reporte: {report_date or 'no verificado'}"
     cagr_text = f"{cagr.value:+.2%}" if cagr.value is not None else "no verificado"
     cagr_pct = cagr.value * 100 if cagr.value is not None else None
+    verified = verified or {}
+    cagr_seal = _seal_box(CALCULADO if cagr.value is not None else NO_VERIFICADO,
+                          _series_parts(verified.get("revenue_series")))
+    fcf_parts = []
+    for key in ("ebitda", "income_tax_expense", "capex", "working_capital_change"):
+        fcf_parts += seal(key, verified)[1]
+    fcf_seal = _seal_box(CALCULADO if fcf.value is not None else NO_VERIFICADO, fcf_parts)
     return f"""
     <section class="calc-grid" aria-label="Cálculos">
       <article class="card reveal spot">
         <header class="card-head"><span class="card-icon" aria-hidden="true">🧮</span><h3>FCF</h3></header>
         <p class="card-value"{_count_attr(fcf.value)}>{_esc(_fmt_money(fcf.value))}</p>
+        {fcf_seal}
         <p class="card-note">{_esc(fcf.nota)}</p>
+        <p class="card-note">Fórmula: EBITDA − impuestos − CAPEX − ΔWK · {_esc(origin)}</p>
       </article>
       <article class="card reveal spot">
         <header class="card-head"><span class="card-icon" aria-hidden="true">📈</span><h3>CAGR de ingresos</h3></header>
         <p class="card-value"{_count_attr(cagr_pct, suffix="%")}>{_esc(cagr_text)}</p>
+        {cagr_seal}
         <p class="card-note">{_esc(cagr.nota)}</p>
+        <p class="card-note">Fórmula: (final / inicial)^(1/años) − 1 · {_esc(origin)}</p>
       </article>
     </section>"""
 
 
-def _try_it_section(companies: dict | None) -> str:
-    if not companies:
-        return ""
-    companies_json = _json.dumps(companies, ensure_ascii=False, separators=(",", ":"))
-    return f"""
-    <section class="try-it reveal" id="prueba" aria-labelledby="try-it-title">
-      <p class="try-it-warning">
-        <strong>⚠️ Esto es una prueba (experimental).</strong> La lectura de "barata" o "cara" es
-        automática y simple (P/E y FCF yield con dos umbrales fijos) — no es la metodología
-        completa de un manual de inversión, no compara contra el sector ni revisa señales de
-        alerta, y de ninguna manera es asesoría financiera. No tomes ninguna decisión basada en
-        esto.
-      </p>
-      <div class="try-it-head">
-        <span class="bot-avatar" aria-hidden="true">🤖</span>
-        <div>
-          <h2 id="try-it-title">Pruébalo con una acción</h2>
-          <p class="section-intro">Elige una empresa ya verificada y mira el mismo pipeline correr sobre sus cifras.</p>
-        </div>
-      </div>
-      <label class="try-it-label" for="company-select">Empresa</label>
-      <select id="company-select" class="try-it-select">
-        <option value="">— elige una empresa —</option>
-      </select>
-      <div id="try-it-result" class="try-it-result" aria-live="polite"></div>
-    </section>
-    <div id="companies-data" hidden data-json="{_esc(companies_json)}"></div>"""
+# "Ejecución" no tiene sección a la que ir (la página no conecta con ningún broker): va sin
+# enlace para no prometer algo que no funciona.
+_FLOW_STEPS = [
+    ("Señal", "prueba"),
+    ("Riesgo", "simulacion"),
+    ("Cartera", "cartera"),
+    ("Ejecución", None),
+    ("Journal", "diario"),
+]
+
+
+def _flow_stepper() -> str:
+    parts = ['<nav class="flow-stepper" aria-label="Flujo del Evaluador (estilo Qlib)">']
+    total = len(_FLOW_STEPS)
+    for i, (label, anchor) in enumerate(_FLOW_STEPS, start=1):
+        num = f'<span class="flow-step-num">{i}</span>'
+        if anchor:
+            parts.append(f'<a class="flow-step" href="#{anchor}">{num} {_esc(label)}</a>')
+        else:
+            parts.append(
+                f'<span class="flow-step is-disabled">{num} {_esc(label)} <em>(próximamente)</em></span>'
+            )
+        if i < total:
+            parts.append('<span class="flow-arrow" aria-hidden="true">→</span>')
+    parts.append("</nav>")
+    parts.append(
+        '<p class="flow-stepper-caption">Flujo de referencia tipo '
+        '<a href="https://github.com/microsoft/qlib" target="_blank" rel="noopener noreferrer">Microsoft Qlib</a> '
+        "(Research, 2020, MIT) — ninguna librería se instala aquí, solo se muestran los pasos "
+        "conectados en vez de sueltos.</p>"
+    )
+    return "".join(parts)
+
+
+def _cited_data(
+    empresa: str, filing_doc_id: str, report_date: str | None, verified: dict,
+    cagr: CagrResult, companies: dict | None,
+) -> dict:
+    """Cifras con cita para el navegador: las de este reporte y las de los
+    ejemplos precalculados por el pipeline. Sin cita no entra."""
+    out: dict = {}
+    for ticker, item in (companies or {}).items():
+        figures = {
+            k: {"value": f["value"], "citation": f["citation"]}
+            for k, f in item.get("figures", {}).items()
+            if f.get("citation") and not f.get("no_verificado")
+        }
+        if figures and item.get("report_date"):
+            out[ticker] = {"fuente": "10-K SEC EDGAR", "doc_id": item.get("filing_doc_id"),
+                           "url": official_url(item.get("filing_doc_id")),
+                           "fecha": item["report_date"], "figures": figures, "cagr": item.get("cagr")}
+    if report_date:
+        figures = {
+            k: {"value": cv.value, "citation": {"seccion": cv.citation.seccion, "frase_exacta": cv.citation.frase_exacta}}
+            for k, cv in verified.items()
+            if isinstance(cv, CitedValue) and cv.value is not None
+            and cv.citation is not None and cv.citation.seccion_confirmada
+        }
+        previous = out.get(empresa, {}).get("figures", {})
+        quotes = [{"seccion": cv.citation.seccion, "frase_exacta": cv.citation.frase_exacta}
+                  for _name, cv, _url in _series_parts(verified.get("revenue_series"))
+                  if cv.citation.seccion_confirmada]
+        out[empresa] = {"fuente": "10-K SEC EDGAR", "doc_id": filing_doc_id, "fecha": report_date,
+                        "url": official_url(filing_doc_id), "figures": {**previous, **figures},
+                        "cagr": {"value": cagr.value, "quotes": quotes}}
+    return out
+
+
+def _data_div(element_id: str, data: dict) -> str:
+    payload = _json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    return f'<div id="{element_id}" hidden data-json="{_esc(payload)}"></div>'
 
 
 def build_html_report(
@@ -1762,12 +1541,27 @@ def build_html_report(
     resumen_cambios: str | None = None,
     generated_at: datetime | None = None,
     companies: dict | None = None,
+    evaluator_examples: dict | None = None,
+    report_date: str | None = None,
 ) -> str:
     generated_at = generated_at or datetime.now(timezone.utc)
+    # Compuerta: nada se dibuja sin pasar por el verificador.
+    verified = check_stored(verified)
+    cagr = gate_cagr(cagr, verified.get("revenue_series"))
+    fcf = gate_fcf(fcf, verified)
+    if companies:
+        companies = {t: sanitize_company(c) for t, c in companies.items() if not t.startswith("_")}
     cards = "".join(
-        _figure_card(i, key, label, verified[key]) for i, (key, label) in enumerate(_DISPLAY_ORDER)
+        _figure_card(i, key, label, verified[key], report_date, _seal_box(*seal(key, verified)),
+                     seal(key, verified)[0])
+        for i, (key, label) in enumerate(_DISPLAY_ORDER)
     )
     stat_cards = _stat_cards(verified, fcf, cagr)
+    if stat_cards:
+        stat_cards = (
+            f'<p class="card-note">Resumen · Fuente: 10-K SEC EDGAR ({_esc(filing_doc_id)}) · Fecha del reporte: '
+            f'{_esc(report_date or "no verificado")} · la frase exacta de cada cifra está abajo.</p>{stat_cards}'
+        )
     bot_kb_json = _json.dumps(_bot_kb(empresa_ejemplo, filing_doc_id, verified, fcf, cagr), ensure_ascii=False, separators=(",", ":"))
     revenue_series_points = [
         {"period_end": cv.period_end, "value": cv.value}
@@ -1776,7 +1570,8 @@ def build_html_report(
     ]
     revenue_chart = _revenue_line_chart_svg(revenue_series_points)
     chart_card = (
-        f'<div class="card chart-card reveal spot"><h3>📈 Ingresos por año (mismo documento citado arriba)</h3>{revenue_chart}</div>'
+        f'<div class="card chart-card reveal spot"><h3>📈 Ingresos por año (mismo documento citado arriba)</h3>{revenue_chart}'
+        f'{_seal_box(_series_state(_series_parts(verified.get("revenue_series")), VERIFICADO), _series_parts(verified.get("revenue_series")))}</div>'
         if revenue_chart
         else ""
     )
@@ -1790,6 +1585,18 @@ def build_html_report(
         else ""
     )
 
+    items = {k: v for k, v in (evaluator_examples or {}).items() if not k.startswith("_")}
+    tools_top = tools_bottom = data_divs = ""
+    if items:
+        tools_top = sections.search_section() + sections.evaluator_section(_flow_stepper())
+        tools_bottom = sections.modules_section() + sections.portfolio_section()
+        data_divs = _data_div("evaluator-data", items) + _data_div(
+            "cited-data", _cited_data(empresa_ejemplo, filing_doc_id, report_date, verified, cagr, companies)
+        )
+        if companies:
+            data_divs += _data_div("companies-data", companies)
+    tools_bottom += sections.diary_section()
+
     return f"""<!doctype html>
 <html lang="es">
 <head>
@@ -1797,7 +1604,7 @@ def build_html_report(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="{_CSP}">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0B1A33">
 <title>{_esc(empresa_ejemplo)} — Reporte Quant Lab</title>
 <style>{_STYLE}</style>
 </head>
@@ -1807,8 +1614,13 @@ def build_html_report(
   {_site_header()}
   {_hero(empresa_ejemplo, filing_doc_id, generated_at, verified)}
   <main class="wrap">
+    {tools_top}
     <section class="layer layer-a" id="reporte">
       <span class="layer-tag">CAPA A · HECHOS VERIFICADOS</span>
+      {sections.NV_BOX}
+      <div id="monitor-dyn"></div>
+      <div id="monitor-static" data-company="{_esc(empresa_ejemplo)}">
+      <p class="card-note">{_esc(empresa_ejemplo)} · Fuente: 10-K SEC EDGAR · Fecha del reporte: {_esc(report_date or "no verificado")}</p>
       {_risk_banner(verified, fcf)}
       <h2>📊 Cifras con fuente</h2>
       <p class="section-intro">Cada tarjeta dice si la cifra está citada, es derivada de otras, o no se pudo verificar.</p>
@@ -1817,13 +1629,13 @@ def build_html_report(
       <div class="grid">{cards}
       </div>
       <h2>🧮 Cálculos</h2>
-      {_calc_cards(fcf, cagr)}
+      {_calc_cards(fcf, cagr, report_date, verified)}
       {cambios_section}
-      {_try_it_section(companies)}
+      </div>
     </section>
     {_frontier()}
     {_mc_section()}
-    {_diary_section()}
+    {tools_bottom}
     <section class="layer" aria-label="Cómo se verifica">
       {_pipeline_section()}
     </section>
@@ -1832,12 +1644,22 @@ def build_html_report(
     <div class="wrap">
       <p><strong>{_esc(DISCLAIMER.replace('**', ''))}</strong></p>
       <p>Herramienta de investigación, no es asesoría financiera. No sugiere comprar ni vender.</p>
+      <details id="privacidad">
+        <summary>Privacidad y condiciones (borrador, sin revisión legal)</summary>
+        <p>Quant Lab no tiene cuentas ni servidor propio y no pide datos personales. La cartera de ejemplo y tu nota
+        se guardan solo en este navegador cuando tú lo pides; los botones "Borrar" las eliminan.</p>
+        <p>La página está alojada en GitHub Pages, y GitHub registra datos técnicos de las visitas, como la IP.
+        La cinta de precios de TradingView se carga solo si la pides; desde ese momento TradingView recibe tu visita.</p>
+        <p>Es una herramienta educativa con datos de ejemplo, sin garantías. No es asesoría financiera.</p>
+      </details>
       <p class="footer-link">
         <a href="{_REPO_URL}" target="_blank" rel="noopener noreferrer">Código fuente ↗</a>
       </p>
     </div>
   </footer>
   {_bot_markup()}
+  {data_divs}
+  {sections.fixed_bars()}
   <div id="bot-data" hidden data-kb="{_esc(bot_kb_json)}"></div>
   <script>{_SCRIPT}</script>
 </body>

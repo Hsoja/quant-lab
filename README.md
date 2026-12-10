@@ -33,7 +33,7 @@ Requires **Python 3.9 or newer** (patched versions of some dependencies don't ex
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # set your own contact in EDGAR_CONTACT
+# .env is only needed if the program downloads from EDGAR itself (see --archivo below)
 ```
 
 To run the security scanners (bandit, pip-audit, semgrep): `pip install -r requirements-dev.txt`.
@@ -50,36 +50,39 @@ forms — see "The web page" below). `ANTHROPIC_API_KEY` in `.env` is optional; 
 the change summary in `llm/summarizer.py` (phase 5), which **never** receives the document's raw
 text, only the JSON of already-verified figures (see `docs/SECURITY.md`).
 
+A figure is shown as verified only when the quoted phrase, the number and the section heading are
+found in the original document. To refresh the example page with those checks (SPGI only):
+
+```bash
+python cli.py SPGI --archivo ~/Downloads/spgi-20251231.htm --update-example && python scripts/build_page.py
+```
+
+No API key, no email and no network: download that `.htm` with your browser first, from
+[the SEC filing](https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/spgi-20251231.htm)
+(save the original page, not the XBRL viewer). For another ticker, add `--url` with the document link.
+
 ## The web page
 
 `report/html_report.py` generates a single self-contained HTML file (light/clean design: white
 and light-blue surfaces, a single blue accent, Inter + IBM Plex Mono embedded as `data:` fonts —
 see `report/assets/`) from the same data as the Markdown report. It's static on purpose: no backend,
-no forms, no `localStorage`, no external scripts or font hosts. All dynamic text goes through `html.escape` before
+no `<form>`, no external scripts or font hosts. All dynamic text goes through `html.escape` before
 being inserted, and it ships a strict Content-Security-Policy (`default-src 'none'`; the inline
 `<script>` is allowed by a SHA-256 hash of its exact content, not `'unsafe-inline'`). Reveal
 content is visible by default and only pre-hides once the script confirms it started, so a future
 script failure for any reason can't blank the page again. Animations respect
 `prefers-reduced-motion`.
 
-### "Try it with a stock" (experimental)
+### Interactive tools (example data only)
 
-A small interactive section lets you pick among a handful of pre-computed example companies and
-see a simple, mechanical "cheap / expensive / neutral" read (P/E and FCF yield against two fixed
-thresholds) — clearly marked as a test, never investment advice. It stays static: no ticker is
-fetched live from the browser. `scripts/precompute_examples.py` runs the full pipeline plus a
-price lookup (`ingest/price.py`, an unofficial Yahoo Finance endpoint — SEC EDGAR has no market
-prices) for a short list of tickers and writes `examples/companies.json`, which the page embeds
-as a `data-json` HTML attribute (never inside a `<script>` tag) and reads client-side. See
-SPEC.md section 9 for the full decisions and limitations.
+Search, evaluator (PASA / NO PASA / INCOMPLETO: missing or example data never passes), portfolio rebalancer, red-flag review, human context, example
+portfolio and decision diary. Logic lives in `report/web/logic.js` (pure, tested with Node), UI in
+`report/web/app.js` / `app.css`, data in `examples/evaluator_examples.json`. Invented values are labelled
+`EJEMPLO - NO VERIFICADO`; only figures confirmed against the 10-K (quote and section) are shown as Layer A. The only browser
+storage is the example portfolio and the context note, saved on request and deletable.
+Rebuild the page offline with `python scripts/build_page.py`.
 
-The page also has a live TradingView price ticker, and for each example company an interactive
-chart, price ranges and a news feed (plain `<iframe sandbox>` to `tradingview-widget.com`, config
-passed in the URL hash, same pattern as the TradePro project — never TradingView's own script, so
-`script-src` stays untouched; only `frame-src` allows their domain) and a chat-style Q&A: 3
-questions per company with answers generated at build time from the same verified figures, never
-a live LLM call — no server holds an API key that a visitor could exhaust. Every answer follows
-the same rule as the rest of the project: thesis and risk, never "buy" or "sell".
+The page also has a live TradingView price ticker (third party, not verified).
 
 ### Floating assistant ("Quant")
 

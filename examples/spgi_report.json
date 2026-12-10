@@ -1,0 +1,166 @@
+{
+ "ticker": "SPGI",
+ "filing_doc_id": "CIK0000064040-0000064040-26-000013",
+ "report_date": "2025-12-31",
+ "figures": {
+  "revenue": {
+   "label": "Ingresos (2025-12-31)",
+   "value": 15336000000.0,
+   "derivado": false,
+   "citation": {
+    "doc_id": "CIK0000064040-0000064040-26-000013",
+    "seccion": "Consolidated Statements of Income",
+    "frase_exacta": "ts of Income                                            (in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336",
+    "hash": "0135a8dbd4b9fcc4577bfac89372d00ca18b461f0d3513032b7b2929a08c317d",
+    "seccion_confirmada": true
+   },
+   "nota": ""
+  },
+  "operating_income": {
+   "label": "Utilidad operativa",
+   "value": 6478000000.0,
+   "derivado": false,
+   "citation": {
+    "doc_id": "CIK0000064040-0000064040-26-000013",
+    "seccion": "Consolidated Statements of Income",
+    "frase_exacta": "n dispositions, net   ( 273 )      ( 59 )      70       Equity in income on unconsolidated subsidiaries   ( 28 )      ( 43 )      ( 36 )      Operating profit  6,478",
+    "hash": "0135a8dbd4b9fcc4577bfac89372d00ca18b461f0d3513032b7b2929a08c317d",
+    "seccion_confirmada": true
+   },
+   "nota": ""
+  },
+  "depreciation_amortization": {
+   "label": "Depreciación y amortización",
+   "value": 1179000000.0,
+   "derivado": false,
+   "citation": {
+    "doc_id": "CIK0000064040-0000064040-26-000013",
+    "seccion": "12. Segment and Geographic Information",
+    "frase_exacta": "reportable segments  1,164       1,160       1,129       185       118       139       Corporate  15       13       14       10       6       4       Total  $  1,179",
+    "hash": "0135a8dbd4b9fcc4577bfac89372d00ca18b461f0d3513032b7b2929a08c317d",
+    "seccion_confirmada": true
+   },
+   "nota": ""
+  },
+  "ebitda": {
+   "label": "EBITDA (derivado)",
+   "value": 7657000000.0,
+   "derivado": true,
+   "citation": null,
+   "nota": "EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1)."
+  },
+  "income_tax_expense": {
+   "label": "Gasto por impuestos (devengado)",
+   "value": 1407000000.0,
+   "derivado": false,
+   "citation": {
+    "doc_id": "CIK0000064040-0000064040-26-000013",
+    "seccion": "Consolidated Statements of Income",
+    "frase_exacta": "est expense, net  287       297       334                     Income before taxes on income  6,227       5,308       3,671       Provision for taxes on income  1,407",
+    "hash": "0135a8dbd4b9fcc4577bfac89372d00ca18b461f0d3513032b7b2929a08c317d",
+    "seccion_confirmada": true
+   },
+   "nota": ""
+  },
+  "income_tax_paid": {
+   "label": "Impuestos pagados en efectivo (solo referencia)",
+   "value": 1502000000.0,
+   "derivado": false,
+   "citation": {
+    "doc_id": "CIK0000064040-0000064040-26-000013",
+    "seccion": "Consolidated Statements of Cash Flows",
+    "frase_exacta": "ear  $  1,745       $  1,666       $  1,291       Cash paid during the year for:              Interest  $  390       $  391       $  369       Income taxes  $  1,502",
+    "hash": "0135a8dbd4b9fcc4577bfac89372d00ca18b461f0d3513032b7b2929a08c317d",
+    "seccion_confirmada": true
+   },
+   "nota": ""
+  },
+  "capex": {
+   "label": "CAPEX (compra de propiedad, planta y equipo)",
+   "value": 195000000.0,
+   "derivado": false,
+   "citation": {
+    "doc_id": "CIK0000064040-0000064040-26-000013",
+    "seccion": "12. Segment and Geographic Information",
+    "frase_exacta": "1,129       185       118       139       Corporate  15       13       14       10       6       4       Total  $  1,179       $  1,173       $  1,143       $  195",
+    "hash": "0135a8dbd4b9fcc4577bfac89372d00ca18b461f0d3513032b7b2929a08c317d",
+    "seccion_confirmada": true
+   },
+   "nota": ""
+  },
+  "working_capital_change": {
+   "label": "Variación de capital de trabajo",
+   "value": null,
+   "derivado": false,
+   "citation": null,
+   "nota": "Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado."
+  }
+ },
+ "net_income": {
+  "label": "Utilidad neta",
+  "value": 4471000000.0,
+  "derivado": false,
+  "citation": {
+   "doc_id": "CIK0000064040-0000064040-26-000013",
+   "seccion": "Consolidated Statements of Income",
+   "frase_exacta": "Less: net income attributable to noncontrolling interests   ( 349 )      ( 315 )      ( 267 )                    Net income attributable to S&P Global Inc.  $  4,471",
+   "hash": "0135a8dbd4b9fcc4577bfac89372d00ca18b461f0d3513032b7b2929a08c317d",
+   "seccion_confirmada": true
+  },
+  "nota": ""
+ },
+ "fcf_value": null,
+ "fcf_componentes_no_verificados": [
+  "Variación de capital de trabajo"
+ ],
+ "fcf_nota": "FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto.",
+ "cagr": {
+  "value": 0.10770153950216987,
+  "years": 2.001368925393566,
+  "nota": "CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años)."
+ },
+ "revenue_series": [
+  {
+   "period_end": "2023-12-31",
+   "label": "Ingresos (2023-12-31)",
+   "value": 12497000000.0,
+   "derivado": false,
+   "citation": {
+    "doc_id": "CIK0000064040-0000064040-26-000013",
+    "seccion": "Consolidated Statements of Income",
+    "frase_exacta": "(in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336       $  14,208       $  12,497",
+    "hash": "0135a8dbd4b9fcc4577bfac89372d00ca18b461f0d3513032b7b2929a08c317d",
+    "seccion_confirmada": true
+   },
+   "nota": ""
+  },
+  {
+   "period_end": "2024-12-31",
+   "label": "Ingresos (2024-12-31)",
+   "value": 14208000000.0,
+   "derivado": false,
+   "citation": {
+    "doc_id": "CIK0000064040-0000064040-26-000013",
+    "seccion": "Consolidated Statements of Income",
+    "frase_exacta": "(in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336       $  14,208",
+    "hash": "0135a8dbd4b9fcc4577bfac89372d00ca18b461f0d3513032b7b2929a08c317d",
+    "seccion_confirmada": true
+   },
+   "nota": ""
+  },
+  {
+   "period_end": "2025-12-31",
+   "label": "Ingresos (2025-12-31)",
+   "value": 15336000000.0,
+   "derivado": false,
+   "citation": {
+    "doc_id": "CIK0000064040-0000064040-26-000013",
+    "seccion": "Consolidated Statements of Income",
+    "frase_exacta": "ts of Income                                            (in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336",
+    "hash": "0135a8dbd4b9fcc4577bfac89372d00ca18b461f0d3513032b7b2929a08c317d",
+    "seccion_confirmada": true
+   },
+   "nota": ""
+  }
+ ]
+}

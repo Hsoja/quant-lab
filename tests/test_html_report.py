@@ -1,8 +1,10 @@
 import base64
 import hashlib
+import json
 import re
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -26,7 +28,8 @@ def _node_check(js: str, tmp_dir=None):
 
 def _cv(value, label, citation_text=None, derivado=False, nota=""):
     citation = (
-        Citation(doc_id="CIK0-0001", seccion="Estado de resultados", frase_exacta=citation_text, hash="h")
+        Citation(doc_id="CIK0000000001-0000000001-26-000001", seccion="Estado de resultados", frase_exacta=citation_text, hash="h",
+                 seccion_confirmada=True)
         if citation_text is not None
         else None
     )
@@ -58,10 +61,11 @@ def _fcf_cagr():
 
 def test_html_report_escapes_xss_payload_in_citation():
     payload = "<img src=x onerror=alert(1)>"
-    verified = _verified_fixture(xss_payload=payload)
+    # termina en el número para que el verificador la deje pasar y se pinte
+    verified = _verified_fixture(xss_payload=payload + " 1,100")
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert "<img src=x onerror=alert(1)>" not in html
@@ -72,7 +76,7 @@ def test_html_report_escapes_xss_in_change_summary():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
         resumen_cambios="<script>alert(1)</script>",
     )
@@ -95,7 +99,7 @@ def test_html_report_has_strict_csp_and_no_external_resources():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert "Content-Security-Policy" in html
@@ -114,6 +118,8 @@ def test_html_report_has_strict_csp_and_no_external_resources():
     assert all(
         "Content-Security-Policy" in line
         or "tradingview.com" in line
+        or 'href="https://www.sec.gov/Archives/edgar/data/' in line  # link oficial de la cita
+        or 'indexOf("https://www.sec.gov/") === 0' in line  # el navegador solo enlaza a la SEC
         or "tradingview-widget.com" in line
         or "www.w3.org/2000/svg" in line  # identificador de espacio de nombres SVG, no un recurso
         or ("github.com/Hsoja/quant-lab" in line and 'rel="noopener noreferrer"' in line)
@@ -125,7 +131,7 @@ def test_html_report_has_no_dangerous_js_patterns():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     for forbidden in ("innerHTML", "eval(", "new Function", "document.write", "onerror=", "onclick="):
@@ -136,7 +142,7 @@ def test_html_report_risk_section_appears_before_figures_and_never_recommends():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert html.index("Riesgo y limitaciones") < html.index("Cifras con fuente")
@@ -149,7 +155,7 @@ def test_html_report_respects_prefers_reduced_motion():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert "prefers-reduced-motion" in html
@@ -167,7 +173,7 @@ def test_inline_script_is_allowed_by_its_own_csp():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     script_match = re.search(r"<script>(.*?)</script>", html, re.DOTALL)
@@ -194,7 +200,7 @@ def test_inline_script_has_no_syntax_errors():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     script_match = re.search(r"<script>(.*?)</script>", html, re.DOTALL)
@@ -212,7 +218,7 @@ def test_reveal_content_is_visible_by_default_without_javascript():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     style_match = re.search(r"<style>(.*?)</style>", html, re.DOTALL)
@@ -233,12 +239,12 @@ def _sample_companies():
     return {
         "FAKE": {
             "ticker": "FAKE",
-            "filing_doc_id": "CIK0-0001",
+            "filing_doc_id": "CIK0000000001-0000000001-26-000001",
             "report_date": "2025-12-31",
             "figures": {
                 "revenue": {
                     "label": "Ingresos", "value": 1100.0, "derivado": False, "no_verificado": False,
-                    "nota": None, "citation": {"doc_id": "CIK0-0001", "seccion": "S", "frase_exacta": "Revenue $ 1,100"},
+                    "nota": None, "citation": {"doc_id": "CIK0000000001-0000000001-26-000001", "seccion": "S", "frase_exacta": "Revenue $ 1,100"},
                 },
             },
             "fcf": {"value": None, "nota": "falta ΔWK"},
@@ -257,13 +263,13 @@ def test_try_it_section_absent_without_companies_data():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=None,
     )
     # El script siempre menciona estos IDs (debe degradarse sin datos), pero
     # el HTML de la sección en sí solo existe si se le dieron empresas.
     assert 'data-json=' not in html
-    assert '<select id="company-select"' not in html
+    assert 'id="evaluator-form"' not in html
     assert '<h2 id="try-it-title">' not in html
 
 
@@ -271,14 +277,15 @@ def test_try_it_section_has_warning_and_bot_avatar():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies(),
+        evaluator_examples=_load_real_evaluator_examples(),
     )
-    assert "Esto es una prueba" in html
+    assert "EJEMPLO - NO VERIFICADO" in html
     assert "no es asesoría financiera" in html.lower() or "asesoría financiera" in html
     assert "bot-avatar" in html
-    assert 'id="company-select"' in html
-    assert 'id="try-it-result"' in html
+    assert 'id="evaluator-form"' in html
+    assert 'id="evaluator-result"' in html
 
 
 def test_try_it_section_escapes_embedded_company_data():
@@ -287,8 +294,9 @@ def test_try_it_section_escapes_embedded_company_data():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=companies,
+        evaluator_examples=_load_real_evaluator_examples(),
     )
     assert "<script>alert(1)</script>" not in html
     # El JSON va dentro de un atributo HTML (data-json), nunca en un <script> propio.
@@ -300,8 +308,97 @@ def test_try_it_section_js_has_no_syntax_errors():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies(),
+    )
+    script_match = re.search(r"<script>(.*?)</script>", html, re.DOTALL)
+    assert script_match
+    if shutil.which("node") is None:
+        pytest.skip("node no está disponible en este entorno")
+    result = _node_check(script_match.group(1))
+    assert result.returncode == 0, result.stderr
+
+
+# --- Evaluador por ticker ("Pruébalo con una empresa", EJEMPLO - NO VERIFICADO) ---
+
+_EVALUATOR_EXAMPLES_PATH = (
+    Path(__file__).resolve().parent.parent / "examples" / "evaluator_examples.json"
+)
+
+
+def _load_real_evaluator_examples():
+    return json.loads(_EVALUATOR_EXAMPLES_PATH.read_text(encoding="utf-8"))
+
+
+def test_evaluator_examples_file_covers_aapl_spy_btc_with_required_fields():
+    data = _load_real_evaluator_examples()
+    for ticker in ("SPGI", "AAPL", "MSFT", "NVDA", "SPY", "BTC"):
+        item = data[ticker]
+        assert item["ticker"] == ticker
+        assert item["nombre"]
+        assert item["sector"]
+        assert item["tipo_activo"]
+        assert item["banda_valor_justo_baja"] < item["banda_valor_justo_alta"]
+        assert item["horizonte_minimo_anios"] > 0
+        assert item["fuente"] == "EJEMPLO - NO VERIFICADO"
+
+
+def test_evaluator_section_renders_form_and_embeds_example_data():
+    verified = _verified_fixture()
+    fcf, cagr = _fcf_cagr()
+    html = build_html_report(
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
+        verified=verified, fcf=fcf, cagr=cagr, companies=None,
+        evaluator_examples=_load_real_evaluator_examples(),
+    )
+    for element_id in ("evaluator-form", "evaluator-ticker", "evaluator-price", "evaluator-horizon", "evaluator-error", "evaluator-result"):
+        assert f'id="{element_id}"' in html
+    assert 'id="evaluator-data"' in html
+    for ticker in ("AAPL", "MSFT", "NVDA", "SPY", "BTC"):
+        assert ticker in html  # el JSON va escapado dentro del atributo data-json
+    assert "EJEMPLO - NO VERIFICADO" in html
+    # El "_meta" del archivo de datos nunca debe llegar al navegador como ticker.
+    assert '"_meta"' not in html
+
+
+def test_evaluator_section_validation_and_not_found_messages_are_in_the_script():
+    from report.html_report import _SCRIPT
+
+    assert "Revisa el ticker / precio." in _SCRIPT
+    assert "Empresa de ejemplo no encontrada." in _SCRIPT
+    assert "/^[A-Z]{1,5}$/" in _SCRIPT
+    assert '"PASA"' in _SCRIPT and "NO PASA" in _SCRIPT
+    assert "Qué arreglar primero" in _SCRIPT
+
+
+def test_evaluator_has_qlib_style_flow_stepper():
+    verified = _verified_fixture()
+    fcf, cagr = _fcf_cagr()
+    html = build_html_report(
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
+        verified=verified, fcf=fcf, cagr=cagr, companies=None,
+        evaluator_examples=_load_real_evaluator_examples(),
+    )
+    assert 'class="flow-stepper"' in html
+    for label in ("Señal", "Riesgo", "Cartera", "Ejecución", "Journal"):
+        assert label in html
+    # Ejecución no existe como sección: nunca se enlaza. Cartera ya funciona.
+    assert html.count("(próximamente)") == 1
+    assert 'href="#cartera"' in html and 'id="cartera"' in html
+    assert 'href="#prueba"' in html
+    assert 'href="#simulacion"' in html
+    assert 'href="#diario"' in html
+    assert "github.com/microsoft/qlib" in html
+    assert "RD-Agent" not in html  # RD-Agent es otro repo: no se instala ni se menciona en la página
+
+
+def test_evaluator_js_has_no_syntax_errors():
+    verified = _verified_fixture()
+    fcf, cagr = _fcf_cagr()
+    html = build_html_report(
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
+        verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies(),
+        evaluator_examples=_load_real_evaluator_examples(),
     )
     script_match = re.search(r"<script>(.*?)</script>", html, re.DOTALL)
     assert script_match
@@ -322,26 +419,22 @@ def _sample_companies_with_qa():
 
 
 def test_live_widgets_use_sandboxed_iframe_with_no_dangerous_permissions():
-    verified = _verified_fixture()
-    fcf, cagr = _fcf_cagr()
-    html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
-        verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies_with_qa(),
-    )
+    # La cinta de precios (ticker-tape) es el único widget de TradingView que
+    # queda en la página desde que "Pruébalo con una empresa" pasó a correr
+    # con datos de ejemplo (ver _SCRIPT, función tvFrame): se prueba ahí.
+    html = _plain_html()
     assert "sandbox" in html
     for dangerous in ("allow-forms", "allow-top-navigation", "allow-modals", "allow-pointer-lock"):
         assert dangerous not in html
     assert "embed-widget/" in html
-    assert '"symbol-overview"' in html
-    assert '"timeline"' in html
-    assert "SYMBOL_PATTERN" in html  # el símbolo se valida antes de armar la URL
+    assert '"ticker-tape"' in html
 
 
 def test_chat_section_warns_it_is_not_a_live_chat_and_never_recommends():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies_with_qa(),
     )
     assert "no es un chat en vivo" in html
@@ -355,9 +448,35 @@ def _plain_html(companies=None):
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     return build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=companies,
     )
+
+
+def test_page_order_matches_the_brief():
+    html = _full_html()
+    ids = ["buscar", "prueba", "reporte", "simulacion", "modulos", "cartera", "diario", "como-funciona"]
+    positions = [html.index(f'<section class="{c}" id="{i}"') for c, i in (
+        ("panel", "buscar"), ("panel", "prueba"), ("layer layer-a", "reporte"), ("layer layer-b", "simulacion"),
+        ("panel", "modulos"), ("panel", "cartera"), ("layer", "diario"), ("pipeline", "como-funciona"))]
+    assert positions == sorted(positions), ids
+    assert "pronto" not in html.split('class="wrap hero-tabs"')[1].split("</nav>")[0]
+    assert "No es asesoría financiera. Herramienta para investigar y justificar. La decisión es tuya." in html
+
+
+def _full_html():
+    verified = _verified_fixture()
+    fcf, cagr = _fcf_cagr()
+    return build_html_report(
+        empresa_ejemplo="SPGI", filing_doc_id="CIK0000000001-0000000001-26-000001", verified=verified, fcf=fcf, cagr=cagr,
+        evaluator_examples=_load_real_evaluator_examples(), report_date="2025-12-31",
+    )
+
+
+def test_every_figure_card_shows_source_and_report_date():
+    html = _full_html()
+    assert "Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31" in html
+    assert "Fuente: no verificado · Fecha del reporte: no verificado" in html
 
 
 def test_layers_are_ordered_and_separated_by_a_frontier():
@@ -381,13 +500,15 @@ def test_layer_a_has_no_simulated_numbers():
         assert word not in layer_a
 
 
-def test_diary_keeps_fact_and_scenario_in_separate_fields_and_never_stores():
+def test_diary_keeps_facts_and_scenario_apart_and_nothing_leaves_the_browser():
     html = _plain_html()
-    assert 'id="diary-fact"' in html and 'id="diary-scenario"' in html
-    assert 'maxlength="1000"' in html
-    for forbidden in ("localStorage", "sessionStorage", "document.cookie", "XMLHttpRequest", "fetch("):
+    assert 'id="diary-capaA"' in html and 'id="diary-capaB"' in html and 'id="diary-caida"' in html
+    for forbidden in ("sessionStorage", "document.cookie", "XMLHttpRequest", "fetch(", "sendBeacon", "WebSocket"):
         assert forbidden not in html
     assert "<form" not in html.lower()
+    # localStorage: solo cartera y contexto de ejemplo, con dos llaves fijas y borrables.
+    assert "quantlab.cartera.v1" in html and "quantlab.contexto.v1" in html
+    assert 'id="ctx-clear"' not in html  # sin datos de ejemplo no hay módulos
 
 
 def test_figure_cards_expose_labels_for_the_diary():
@@ -455,7 +576,7 @@ def test_csp_frame_src_only_allows_the_tradingview_widget_host():
     csp = re.search(r'Content-Security-Policy" content="([^"]+)"', html).group(1)
     assert "frame-src https://www.tradingview-widget.com;" in csp
     assert "s.tradingview.com" not in html
-    assert "script-src 'self' 'sha256-" in csp
+    assert "script-src 'sha256-" in csp
 
 
 def test_tradingview_widgets_pass_their_config_in_the_url_hash_never_a_script():
@@ -463,7 +584,7 @@ def test_tradingview_widgets_pass_their_config_in_the_url_hash_never_a_script():
 
     assert 'TV_BASE = "https://www.tradingview-widget.com/embed-widget/"' in _SCRIPT
     assert 'encodeURIComponent(JSON.stringify(config))' in _SCRIPT
-    for widget in ("ticker-tape", "advanced-chart", "symbol-overview", "timeline"):
+    for widget in ("ticker-tape",):
         assert f'"{widget}"' in _SCRIPT
     assert "createElement(\"script\")" not in _SCRIPT and "createElement('script')" not in _SCRIPT
 
@@ -487,7 +608,7 @@ def test_bot_knowledge_base_uses_only_report_figures_and_never_recommends():
 
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
-    kb = _bot_kb("EJEMPLO", "CIK0-0001", verified, fcf, cagr)
+    kb = _bot_kb("EJEMPLO", "CIK0000000001-0000000001-26-000001", verified, fcf, cagr)
     texts = " ".join(item["respuesta"] for item in kb).lower()
     assert "us$ 1,100" in texts  # ingreso de la fixture, tomado de verified
     assert "falta Δwk".lower() in texts  # el motivo real del FCF faltante
@@ -501,7 +622,7 @@ def test_bot_data_is_escaped_inside_its_attribute():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo='"><script>alert(1)</script>', filing_doc_id="CIK0-0001",
+        empresa_ejemplo='"><script>alert(1)</script>', filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert "<script>alert(1)</script>" not in html
@@ -513,3 +634,42 @@ def test_hero_counts_match_the_verified_figures():
     assert re.search(r"<small>Citadas</small><b>6</b>", html)
     assert re.search(r"<small>Derivadas</small><b>1</b>", html)
     assert re.search(r"<small>Sin verificar</small><b>1</b>", html)
+
+
+def test_hero_title_animates_by_letter_and_stays_readable():
+    html = _full_html()
+    assert 'aria-label="Decide con datos, no con corazonadas."' in html
+    assert html.count('class="ltr"') == len("Decidecondatos,noconcorazonadas.")
+
+
+def test_search_has_accessible_suggestion_list():
+    html = _full_html()
+    assert 'role="combobox"' in html and 'id="search-suggest" role="listbox"' in html
+
+
+def test_page_blocks_framing_and_loads_no_third_party_until_asked():
+    from report.html_report import _SCRIPT
+
+    html = _full_html()
+    assert _SCRIPT.startswith("if (window.top !== window.self)")
+    assert "<iframe" not in html and 'id="ticker-load"' in html and 'id="privacidad"' in html
+    assert "require-trusted-types-for 'script'" in html and "'self'" not in html.split("Content-Security-Policy")[1].split('">')[0]
+
+
+def test_every_figure_card_shows_a_seal_next_to_the_number():
+    html = _plain_html()
+    cards = re.findall(r'<article class="card reveal spot"[^>]*data-key=.*?</article>', html, re.S)
+    assert len(cards) == 8
+    for card in cards:
+        assert "sello-no" in card or ("sello-si" in card and "<q>" in card and "Fuente" in card)
+
+
+def test_figure_with_altered_number_is_not_shown_as_verified():
+    verified = _verified_fixture()
+    verified["revenue"] = _cv(9999.0, "Ingresos", "Revenue $ 1,100")
+    fcf, cagr = _fcf_cagr()
+    html = build_html_report(
+        empresa_ejemplo="X", filing_doc_id="CIK0000000001-0000000001-26-000001",
+        verified=verified, fcf=fcf, cagr=cagr,
+    )
+    assert "9,999" not in html and "9999" not in html

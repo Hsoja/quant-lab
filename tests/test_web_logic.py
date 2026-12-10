@@ -1,0 +1,106 @@
+"""Lógica del navegador (report/web/logic.js), probada en Node con SPGI, AAPL y BTC."""
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node no está disponible")
+
+
+def _run(expression: str):
+    program = (
+        f"const QL=require({json.dumps(str(ROOT / 'report/web/logic.js'))});"
+        f"const ex=require({json.dumps(str(ROOT / 'examples/evaluator_examples.json'))});"
+        "const cited={AAPL:{fuente:'10-K SEC EDGAR',fecha:'2026-09-26',cagr:{value:0.1},figures:{"
+        "revenue:{value:100,citation:{frase_exacta:'R 100'}},net_income:{value:20,citation:{frase_exacta:'N 20'}}}}};"
+        f"console.log(JSON.stringify({expression}));"
+    )
+    out = subprocess.run(["node", "-e", program], capture_output=True, text=True, timeout=20)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+@pytest.mark.parametrize("ticker,price", [("SPGI", "500"), ("AAPL", "190"), ("BTC", "45000")])
+def test_evaluator_works_and_every_filter_is_complete(ticker, price):
+    r = _run(f"QL.evaluate({{ticker:'{ticker}',price:'{price}',horizon:'1'}},ex,cited)")
+    assert r["ok"] and r["verdict"] in ("INCOMPLETO", "NO PASA") and len(r["thesis"]) == 3
+    for f in r["filters"]:
+        assert all(f[k] for k in ("name", "formula", "value", "rule", "source", "date", "state"))
+    assert len(r["fixes"]) == sum(f["state"] == "NO PASA" for f in r["filters"])
+
+
+def test_missing_source_is_not_verified_and_never_zero():
+    r = _run("QL.evaluate({ticker:'btc',price:'45000',horizon:'1'},ex,cited)")
+    missing = [f for f in r["filters"] if f["layer"] == "sin-fuente"]
+    assert len(missing) == 2
+    assert all(f["value"] == f["source"] == f["date"] == "no verificado" and f["state"] == "NO VERIFICADO" for f in missing)
+
+
+@pytest.mark.parametrize("ticker,price,horizon", [
+    ("AAPL1", "10", "1"), ("TOOLONG", "10", "1"), ("", "10", "1"), ("<b>", "10", "1"),
+    ("AAPL", "0", "1"), ("AAPL", "-5", "1"), ("AAPL", "1e9", "1"), ("AAPL", "abc", "1"), ("AAPL", "10", "2"),
+])
+def test_invalid_input_is_not_calculated(ticker, price, horizon):
+    r = _run(f"QL.evaluate({{ticker:{json.dumps(ticker)},price:'{price}',horizon:'{horizon}'}},ex,cited)")
+    assert r == {"ok": False, "error": "Revisa el ticker / precio."}
+
+
+def test_unknown_ticker_and_prototype_names_are_not_invented():
+    for ticker in ("TSLA", "VALUE"):
+        r = _run(f"QL.evaluate({{ticker:'{ticker}',price:'10',horizon:'1'}},ex,cited)")
+        assert not r["ok"] and r["error"].startswith("Empresa de ejemplo no encontrada.")
+
+
+def test_rebalance_actions_and_amounts():
+    rows = _run("QL.rebalance(QL.parseAllocation('60% SPY, 30% AAPL, 10% BTC',ex).rows,"
+                "QL.parseAllocation('50% SPY, 30% AAPL, 20% BTC',ex).rows,10000)")
+    assert [(r["asset"], r["action"], round(r["amount"])) for r in rows] == [
+        ("SPY", "Vender", 1000), ("AAPL", "Mantener", 0), ("BTC", "Comprar", 1000)]
+
+
+def test_allocation_over_100_is_rejected():
+    r = _run("QL.parseAllocation('80% SPY, 30% AAPL',ex)")
+    assert r == {"ok": False, "error": "Te pasaste de 100%, ajusta los %"}
+
+
+def test_red_flags_levels_and_wording():
+    spgi = _run("QL.redFlags('SPGI',ex)")
+    assert spgi["flags"] == 2 and "2 banderas rojas, ojo" in spgi["title"] and "inventados" in spgi["title"]
+    btc = _run("QL.redFlags('BTC',ex)")
+    assert all(i["value"] == i["level"] == "no verificado" for i in btc["items"])
+    assert "fraude" not in json.dumps([spgi, btc]).lower()
+
+
+def test_portfolio_summary_and_diary_fields():
+    p = _run("QL.portfolio([{ticker:'SPY',pct:100}],ex,10000)")
+    assert p["ret"] == pytest.approx(0.08) and p["vol"] == pytest.approx(0.16) and p["sharpe"] == pytest.approx(0.3125)
+    md = _run("QL.diaryMarkdown({ticker:'AAPL'})")
+    for label in ("Empresa", "Ticker", "Fecha", "Tesis en 3 frases", "Argumento en contra", "Precio",
+                  "Qué haría si cae 10%", "Capa A", "Capa B", "Veredicto"):
+        assert label in md
+
+
+def test_suggestions_by_ticker_prefix():
+    assert _run("QL.suggest('aa',ex)") == ["AAPL"]
+    assert _run("QL.suggest('S',ex)") == ["SPGI", "SPY"]
+    assert _run("['','ZZ','<b>','_m'].map(t=>QL.suggest(t,ex))") == [[], [], [], []]
+
+
+def test_counter_metrics_never_fill_missing_with_zero():
+    aapl = _run("QL.evaluate({ticker:'AAPL',price:'190',horizon:'1'},ex,cited)")
+    pe, growth, _margin = aapl["metrics"]
+    assert round(pe["value"], 1) == 39.3 and pe["layer"] == "ejemplo"
+    assert growth["value"] == pytest.approx(10.0) and growth["layer"] == "A"
+    btc = _run("QL.evaluate({ticker:'BTC',price:'45000',horizon:'1'},ex,cited)")
+    assert all(m["value"] is None and m["layer"] == "sin-fuente" for m in btc["metrics"])
+    assert (btc["passed"], btc["missing"], len(btc["filters"])) == (2, 2, 5)
+
+
+def test_verdict_is_never_pasa_with_missing_or_example_data():
+    for ticker, price in (("SPGI", "500"), ("AAPL", "190"), ("BTC", "45000")):
+        r = _run(f"QL.evaluate({{ticker:'{ticker}',price:'{price}',horizon:'1'}},ex,cited)")
+        assert r["verdict"] != "PASA"

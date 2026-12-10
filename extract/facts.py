@@ -26,6 +26,7 @@ class Citation:
     seccion: str
     frase_exacta: str
     hash: str
+    seccion_confirmada: bool = False  # solo la pone en True verify/ con el documento abierto
 
 
 @dataclass(frozen=True)
@@ -123,6 +124,9 @@ def _build_citation(
 ) -> Citation:
     start = max(0, fact.text_start - CONTEXT_WINDOW_CHARS)
     frase = full_text[start : fact.text_end].strip()
+    # Título literal del documento; si no se encuentra, queda la etiqueta y
+    # verify/ la marcará como NO VERIFICADO.
+    seccion = ixbrl.find_section(full_text, fact.text_end) or seccion
     return Citation(doc_id=doc_id, seccion=seccion, frase_exacta=frase, hash=doc_hash)
 
 
@@ -148,7 +152,17 @@ def _cite_value(
             period_end=period_end,
             nota=f"us-gaap:{local_name} no está reportado para este periodo (no verificado).",
         )
-    fact = _find_fact_for_value(facts, local_name, target_value)
+    # Si la cifra aparece varias veces, se cita primero la del total
+    # consolidado, del periodo pedido y con título de sección reconocible.
+    ordered = sorted(
+        (f for f in facts if f.local_name == local_name),
+        key=lambda f: (
+            f.dimensional,
+            bool(period_end and f.period_end and f.period_end != period_end),
+            not ixbrl.find_section(full_text, f.text_end),
+        ),
+    )
+    fact = _find_fact_for_value(ordered, local_name, target_value)
     if fact is None:
         return CitedValue(
             concept=concept_key,
@@ -179,8 +193,9 @@ def _cite_current_year(
     full_text: str,
     facts: list[ixbrl.IxFact],
     doc_hash: str,
+    fy_value,
 ) -> CitedValue:
-    target_value = company_concept_fy_value(cik, local_name, filing)
+    target_value = fy_value(cik, local_name, filing)
     return _cite_value(
         concept_key=concept_key, local_name=local_name, label=label, seccion=seccion,
         filing=filing, full_text=full_text, facts=facts, doc_hash=doc_hash,
@@ -189,24 +204,27 @@ def _cite_current_year(
 
 
 def _find_first_available(
-    candidates: tuple[str, ...], cik: str, filing: FilingRef
+    candidates: tuple[str, ...], cik: str, filing: FilingRef, periods_for_filing
 ) -> tuple[str, list] | None:
     """Primer tag candidato que el filing reporte, con sus columnas de año."""
     for local_name in candidates:
-        periods = company_concept_periods_for_filing(cik, local_name, filing.accession_number)
+        periods = periods_for_filing(cik, local_name, filing.accession_number)
         if periods:
             return local_name, periods
     return None
 
 
 def extract_core_facts(
-    *, cik: str, filing: FilingRef, html_text: str, doc_hash: str
+    *, cik: str, filing: FilingRef, html_text: str, doc_hash: str,
+    fy_value=None, periods_for_filing=None,
 ) -> dict[str, object]:
     """Extrae los hechos citados del MVP a partir del documento ya descargado.
 
     `html_text` es el mismo documento cuyo hash es `doc_hash`; esta función
     nunca descarga nada, solo lo interpreta.
     """
+    fy_value = fy_value or company_concept_fy_value
+    periods_for_filing = periods_for_filing or company_concept_periods_for_filing
     full_text, facts = ixbrl.parse_ixbrl(html_text)
     results: dict[str, object] = {}
 
@@ -214,6 +232,7 @@ def extract_core_facts(
         results[concept_key] = _cite_current_year(
             concept_key=concept_key, local_name=local_name, label=label, seccion=seccion,
             cik=cik, filing=filing, full_text=full_text, facts=facts, doc_hash=doc_hash,
+            fy_value=fy_value,
         )
 
     # CAPEX: se prueban los candidatos en orden (SPEC.md 4.3); el primero
@@ -221,7 +240,7 @@ def extract_core_facts(
     capex_value = None
     capex_local_name = None
     for local_name in _CAPEX_CANDIDATES:
-        value = company_concept_fy_value(cik, local_name, filing)
+        value = fy_value(cik, local_name, filing)
         if value is not None:
             capex_value, capex_local_name = value, local_name
             break
@@ -242,7 +261,7 @@ def extract_core_facts(
 
     # Ingresos: se usa el primer tag candidato que el filing reporte, y se
     # cita CADA columna de año disponible (sirve para el CAGR en calc/).
-    revenue_match = _find_first_available(_REVENUE_CANDIDATES, cik, filing)
+    revenue_match = _find_first_available(_REVENUE_CANDIDATES, cik, filing, periods_for_filing)
     revenue_series: list[CitedValue] = []
     if revenue_match is not None:
         local_name, periods = revenue_match
@@ -268,7 +287,7 @@ def extract_core_facts(
     wk_value = None
     wk_local_name = None
     for local_name in _WORKING_CAPITAL_AGGREGATE_CANDIDATES:
-        value = company_concept_fy_value(cik, local_name, filing)
+        value = fy_value(cik, local_name, filing)
         if value is not None:
             wk_value, wk_local_name = value, local_name
             break
@@ -311,7 +330,7 @@ def extract_core_facts(
     shares_value = None
     shares_local_name = None
     for local_name in _SHARES_CANDIDATES:
-        value = company_concept_fy_value(cik, local_name, filing)
+        value = fy_value(cik, local_name, filing)
         if value is not None:
             shares_value, shares_local_name = value, local_name
             break

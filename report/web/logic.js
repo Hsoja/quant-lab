@@ -1,0 +1,207 @@
+// --- Lógica pura (QL): sin DOM, sin red, sin almacenamiento. Se prueba con Node.
+var QL = (function () {
+  "use strict";
+  var NV = "no verificado";
+  var EJ = "EJEMPLO - NO VERIFICADO";
+  var CHIPS = ["SPGI", "AAPL", "MSFT", "SPY", "BTC"];
+  var NOT_FOUND = "Empresa de ejemplo no encontrada. Prueba con SPGI, AAPL, MSFT, SPY, BTC. Cuando conectemos APIs, podrás buscar cualquier empresa.";
+  var HORIZONS = { "0.25": "3 meses", "0.5": "6 meses", "1": "1 año", "3": "3 años" };
+
+  function parseTicker(raw) {
+    var t = String(raw === undefined || raw === null ? "" : raw).trim().toUpperCase();
+    return /^[A-Z]{1,5}$/.test(t) ? t : null;
+  }
+  function parseNumber(raw, max) {
+    var s = String(raw === undefined || raw === null ? "" : raw).trim();
+    if (!/^\d{1,12}(\.\d{1,8})?$/.test(s)) return null;
+    var n = Number(s);
+    return n > 0 && n <= (max || 1e9) ? n : null;
+  }
+  function cleanText(raw, max) {
+    return String(raw || "").replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim().slice(0, max || 500);
+  }
+  function own(obj, key) { return !!obj && Object.prototype.hasOwnProperty.call(obj, key); }
+  function money(v) { return v === null || v === undefined ? NV : "US$ " + v.toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function pct(v, d) { return v === null || v === undefined ? NV : v.toFixed(d === undefined ? 1 : d) + "%"; }
+
+  function figure(cited, key) {
+    var f = cited && cited.figures && cited.figures[key];
+    return f && typeof f.value === "number" && f.citation ? f : null;
+  }
+
+  function suggest(raw, examples) {
+    var typed = parseTicker(raw);
+    if (!typed) return [];
+    var rest = Object.keys(examples || {}).filter(function (t) { return CHIPS.indexOf(t) === -1; });
+    return CHIPS.concat(rest).filter(function (t) { return own(examples, t) && t.indexOf(typed) === 0; });
+  }
+
+  function evaluate(input, examples, citedAll) {
+    var ticker = parseTicker(input.ticker);
+    var price = parseNumber(input.price);
+    var horizon = String(input.horizon);
+    if (!ticker || price === null || !own(HORIZONS, horizon)) return { ok: false, error: "Revisa el ticker / precio." };
+    if (!own(examples, ticker)) return { ok: false, error: NOT_FOUND };
+    var c = examples[ticker];
+    var cited = own(citedAll, ticker) ? citedAll[ticker] : null;
+    var years = Number(horizon);
+    var filters = [];
+    function demo(name, formula, value, rule, pass, fix) {
+      filters.push({ name: name, formula: formula, value: value, rule: rule, source: EJ, date: NV, state: pass ? "PASA" : "NO PASA", layer: "ejemplo", fix: fix });
+    }
+    function fact(name, formula, value, rule, pass, quote, fix) {
+      filters.push({
+        name: name, formula: formula, value: value, rule: rule,
+        source: pass === null ? NV : cited.fuente, date: pass === null ? NV : cited.fecha,
+        quote: pass === null ? null : quote,
+        state: pass === null ? "NO VERIFICADO" : pass ? "PASA" : "NO PASA",
+        layer: pass === null ? "sin-fuente" : "A", fix: fix
+      });
+    }
+    var lo = c.banda_valor_justo_baja, hi = c.banda_valor_justo_alta;
+    demo("Precio frente a la banda de ejemplo", "banda baja ≤ tu precio ≤ banda alta", money(price),
+      "PASA si está entre " + money(lo) + " y " + money(hi), price >= lo && price <= hi,
+      "Revisa tu precio: la banda de ejemplo es " + money(lo) + " a " + money(hi) + ".");
+    demo("Horizonte", "tu horizonte ≥ horizonte mínimo", HORIZONS[horizon],
+      "PASA si es de al menos " + c.horizonte_minimo_anios + " año(s)", years >= c.horizonte_minimo_anios,
+      "Amplía el horizonte a " + c.horizonte_minimo_anios + " año(s) o más.");
+    var swing = c.sigma_ejemplo * Math.sqrt(years) * 100;
+    demo("Vaivén esperado en tu horizonte", "σ anual × √años", pct(swing), "PASA si es ≤ 50%", swing <= 50,
+      "El vaivén es alto: acorta el horizonte o acepta un tamaño menor.");
+    var cagr = cited && cited.cagr && typeof cited.cagr.value === "number" && figure(cited, "revenue") ? cited.cagr.value : null;
+    fact("Crecimiento de ingresos (CAGR)", "(ingreso final / ingreso inicial)^(1/años) − 1",
+      cagr === null ? NV : pct(cagr * 100, 2), "PASA si es > 0%", cagr === null ? null : cagr > 0,
+      cagr === null ? null : (cited.cagr.quotes || [figure(cited, "revenue").citation]).map(cite).join(" "), "Los ingresos no crecen: busca la causa en el reporte.");
+    function cite(q) { return "[10-K SEC EDGAR | " + (q.seccion || "") + " | «" + q.frase_exacta.replace(/\s+/g, " ") + "»]"; }
+    var rev = figure(cited, "revenue"), ni = figure(cited, "net_income");
+    var margin = rev && ni && rev.value > 0 ? (ni.value / rev.value) * 100 : null;
+    fact("Margen neto", "utilidad neta / ingresos", margin === null ? NV : pct(margin), "PASA si es ≥ 10%",
+      margin === null ? null : margin >= 10, margin === null ? null : cite(ni.citation) + " " + cite(rev.citation),
+      "Margen bajo: revisa los costos en el estado de resultados.");
+
+    var failed = filters.filter(function (f) { return f.state === "NO PASA"; });
+    var passed = filters.filter(function (f) { return f.state === "PASA"; }).length;
+    var missing = filters.filter(function (f) { return f.state === "NO VERIFICADO"; }).length;
+    // Sin fuente en todos los filtros no hay PASA: los datos de ejemplo tampoco cuentan.
+    var invented = filters.filter(function (f) { return f.layer === "ejemplo"; }).length;
+    var verdict = failed.length ? "NO PASA" : missing || invented ? "INCOMPLETO" : "PASA";
+    var detail = passed + " pasan, " + failed.length + " no pasan, " + missing + " sin verificar, " + invented + " con datos de ejemplo";
+    var thesis = [
+      c.nombre + " cumple " + passed + " de " + (filters.length - missing) + " filtros que se pudieron evaluar a " + HORIZONS[horizon] + ".",
+      cagr === null ? "No hay fuente citada de sus ingresos, así que el crecimiento queda sin verificar." : "Sus ingresos citados crecieron " + pct(cagr * 100, 2) + " anual (10-K, " + cited.fecha + ").",
+      "El precio que escribiste (" + money(price) + ") " + (price >= lo && price <= hi ? "está dentro" : "está fuera") + " de una banda de EJEMPLO no verificada."
+    ];
+    var against = (missing ? "Faltan " + missing + " dato(s) con fuente: el resultado puede cambiar al conseguirlos. " : "Un buen pasado no garantiza el futuro. ") +
+      "La banda de precio y la volatilidad son inventadas para probar el flujo.";
+    var pe = c.eps_ejemplo > 0 ? price / c.eps_ejemplo : null;
+    function metric(label, value, signed, suffix, layer, note) {
+      return { label: label, value: value, signed: signed, suffix: suffix, layer: value === null ? "sin-fuente" : layer, note: value === null ? NV : note };
+    }
+    var metrics = [
+      metric("P/E", pe, false, "", "ejemplo", "tu precio ÷ ganancia por acción inventada"),
+      metric("Crecimiento", cagr === null ? null : cagr * 100, true, "%", "A",
+        cagr === null ? NV : "Calculado: " + (cited.cagr.quotes || [rev.citation]).map(cite).join(" ")),
+      metric("Margen neto", margin, false, "%", "A", margin === null ? NV : "Calculado: " + cite(ni.citation) + " ÷ " + cite(rev.citation))
+    ];
+
+    return { ok: true, metrics: metrics, passed: passed, missing: missing, ticker: ticker, name: c.nombre, price: price, horizon: horizon, horizonLabel: HORIZONS[horizon],
+      filters: filters, verdict: verdict, detail: detail, fixes: failed.map(function (f) { return f.fix; }), thesis: thesis, against: against };
+  }
+
+  function level(value, greenOk, amberOk) { return greenOk(value) ? "Verde" : amberOk(value) ? "Amarillo" : "Rojo"; }
+  function redFlags(ticker, examples) {
+    if (!own(examples, ticker)) return null;
+    var b = examples[ticker].banderas;
+    var defs = [
+      { name: "Cuentas por cobrar crecen más que los ingresos", formula: "crecimiento de cuentas por cobrar − crecimiento de ingresos", rule: "Verde ≤ 5 pts · Amarillo ≤ 15 pts · Rojo > 15 pts" },
+      { name: "Flujo de caja frente a utilidad neta", formula: "flujo de caja operativo / utilidad neta", rule: "Verde ≥ 1.0 · Amarillo ≥ 0.8 · Rojo < 0.8" },
+      { name: "Deuda sube mucho más rápido que ingresos", formula: "crecimiento de deuda − crecimiento de ingresos", rule: "Verde ≤ 5 pts · Amarillo ≤ 15 pts · Rojo > 15 pts" }
+    ];
+    var values = [null, null, null];
+    if (b) values = [b.crec_cxc - b.crec_ingresos, b.flujo_operativo / b.utilidad_neta, b.crec_deuda - b.crec_ingresos];
+    var items = defs.map(function (d, i) {
+      var v = values[i], lvl = NV;
+      if (v !== null) lvl = i === 1
+        ? level(v, function (x) { return x >= 1; }, function (x) { return x >= 0.8; })
+        : level(v, function (x) { return x <= 5; }, function (x) { return x <= 15; });
+      return { name: d.name, formula: d.formula, rule: d.rule, level: lvl,
+        value: v === null ? NV : i === 1 ? v.toFixed(2) : (v >= 0 ? "+" : "") + v.toFixed(0) + " pts",
+        source: v === null ? NV : EJ + " (cifras inventadas)", date: NV };
+    });
+    var flags = items.filter(function (i) { return i.level === "Rojo" || i.level === "Amarillo"; }).length;
+    var title = !b ? ticker + " - " + NV + ": no hay estados financieros de ejemplo, no se rellena con 0"
+      : ticker + " (datos inventados de ejemplo) - " + (flags ? flags + (flags === 1 ? " bandera roja" : " banderas rojas") + ", ojo: revisar" : "sin banderas en este ejemplo");
+    return { title: title, flags: flags, items: items };
+  }
+
+  // Filas [{ticker, pct}] -> valida; la suma nunca pasa de 100.
+  function checkRows(rows, examples) {
+    var seen = {}, total = 0, out = [];
+    for (var i = 0; i < rows.length; i++) {
+      var t = parseTicker(rows[i].ticker), p = parseNumber(rows[i].pct, 100);
+      if (!t || p === null) return { ok: false, error: "Revisa el ticker (1 a 5 letras) y el % (mayor que 0, hasta 100)." };
+      if (!own(examples, t)) return { ok: false, error: NOT_FOUND };
+      if (own(seen, t)) return { ok: false, error: t + " está repetido: quítalo y vuelve a añadirlo." };
+      seen[t] = true; total += p; out.push({ ticker: t, pct: p });
+    }
+    if (total > 100 + 1e-9) return { ok: false, error: "Te pasaste de 100%, ajusta los %" };
+    return { ok: true, rows: out, total: total };
+  }
+  function parseAllocation(text, examples) {
+    var parts = cleanText(text, 200).split(/[,;\n]+/).filter(function (s) { return s.trim(); });
+    var rows = [];
+    for (var i = 0; i < parts.length; i++) {
+      var a = parts[i].trim().match(/^(\d{1,3}(?:\.\d{1,2})?)\s*%?\s+([A-Za-z]{1,5})$/);
+      var b = parts[i].trim().match(/^([A-Za-z]{1,5})\s+(\d{1,3}(?:\.\d{1,2})?)\s*%?$/);
+      if (!a && !b) return { ok: false, error: "Escribe así: 60% SPY, 30% AAPL, 10% BTC" };
+      rows.push(a ? { pct: a[1], ticker: a[2] } : { ticker: b[1], pct: b[2] });
+    }
+    if (!rows.length) return { ok: false, error: "Escribe así: 60% SPY, 30% AAPL, 10% BTC" };
+    return checkRows(rows, examples);
+  }
+  function rebalance(have, want, total) {
+    var names = [];
+    var h = {}, w = {};
+    have.forEach(function (r) { h[r.ticker] = r.pct; names.push(r.ticker); });
+    want.forEach(function (r) { w[r.ticker] = r.pct; if (names.indexOf(r.ticker) === -1) names.push(r.ticker); });
+    function cash(m) { return 100 - Object.keys(m).reduce(function (s, k) { return s + m[k]; }, 0); }
+    var ch = cash(h), cw = cash(w);
+    if (ch > 0.005 || cw > 0.005) { names.push("Efectivo"); h.Efectivo = Math.max(ch, 0); w.Efectivo = Math.max(cw, 0); }
+    return names.map(function (n) {
+      var a = h[n] || 0, b = w[n] || 0, diff = b - a;
+      var action = Math.abs(diff) < 0.5 ? "Mantener" : diff > 0 ? "Comprar" : "Vender";
+      return { asset: n, have: a, want: b, diff: diff, action: action, amount: action === "Mantener" ? 0 : Math.abs(diff) / 100 * total };
+    });
+  }
+  // Supuestos de ejemplo: correlación 0.3 entre activos y tasa libre de riesgo 3%.
+  function portfolio(rows, examples, total) {
+    var ret = 0, variance = 0, rho = 0.3, rf = 0.03;
+    rows.forEach(function (r, i) {
+      var wi = r.pct / 100, a = examples[r.ticker];
+      ret += wi * a.mu_ejemplo;
+      rows.forEach(function (q, j) {
+        variance += wi * (q.pct / 100) * a.sigma_ejemplo * examples[q.ticker].sigma_ejemplo * (i === j ? 1 : rho);
+      });
+    });
+    var invested = rows.reduce(function (s, r) { return s + r.pct; }, 0);
+    ret += (1 - invested / 100) * rf;
+    var vol = Math.sqrt(variance);
+    return { ret: ret, vol: vol, sharpe: vol > 0 ? (ret - rf) / vol : null, rho: rho, rf: rf, invested: invested,
+      rows: rows.map(function (r) { return { ticker: r.ticker, pct: r.pct, price: examples[r.ticker].precio_ejemplo, value: r.pct / 100 * total }; }) };
+  }
+
+  function diaryMarkdown(d) {
+    function v(x) { return x ? x : "(vacío)"; }
+    return ["# Diario de decisiones", "",
+      "- Empresa: " + v(d.empresa), "- Ticker: " + v(d.ticker), "- Fecha: " + v(d.fecha), "- Precio: " + v(d.precio), "",
+      "## Tesis en 3 frases", v(d.tesis), "", "## Argumento en contra", v(d.contra), "", "## Qué haría si cae 10%", v(d.caida), "",
+      "## Capa A - VERIFICADO (o no verificado)", v(d.capaA), "", "## Capa B - SIMULADO (no es un dato real)", v(d.capaB), "",
+      "## Veredicto", v(d.veredicto), "", "## Mi contexto (lo que vi yo)", v(d.contexto), "", "## Mi postura", v(d.postura), "",
+      "---", "No es asesoría financiera. Herramienta para investigar y justificar. La decisión es tuya.", ""].join("\n");
+  }
+
+  return { NV: NV, EJ: EJ, CHIPS: CHIPS, NOT_FOUND: NOT_FOUND, HORIZONS: HORIZONS, parseTicker: parseTicker, parseNumber: parseNumber,
+    cleanText: cleanText, suggest: suggest, own: own, money: money, pct: pct, figure: figure, evaluate: evaluate, redFlags: redFlags,
+    checkRows: checkRows, parseAllocation: parseAllocation, rebalance: rebalance, portfolio: portfolio, diaryMarkdown: diaryMarkdown };
+})();
+if (typeof module !== "undefined") module.exports = QL;

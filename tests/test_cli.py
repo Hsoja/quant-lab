@@ -1,4 +1,9 @@
+import json
+
+import pytest
+
 import cli
+from scripts import build_page
 from ingest.edgar import ConceptPeriod, FilingRef
 
 FAKE_VALUES = {
@@ -13,7 +18,7 @@ FAKE_REVENUE_PERIODS = [
 ]
 
 HTML_DOC = """
-<html><body><table>
+<html><body><p>Consolidated Statements of Income (in millions) Year Ended December 31</p><table>
 <tr><td>Operating income</td><td>
 <ix:nonFraction name="us-gaap:OperatingIncomeLoss" contextRef="FY2025" unitRef="USD" scale="6" decimals="-6">1,000</ix:nonFraction>
 </td></tr>
@@ -43,7 +48,7 @@ def _fake_filing():
     )
 
 
-def test_run_writes_markdown_and_html_reports(tmp_path, monkeypatch):
+def _mock_network(monkeypatch):
     monkeypatch.setattr(cli, "get_cik", lambda ticker: "0000000001")
     monkeypatch.setattr(cli, "list_10k_filings", lambda cik, limit=1: [_fake_filing()])
     monkeypatch.setattr(cli, "download_filing", lambda filing: HTML_DOC)
@@ -57,6 +62,10 @@ def test_run_writes_markdown_and_html_reports(tmp_path, monkeypatch):
         ),
     )
 
+
+
+def test_run_writes_markdown_and_html_reports(tmp_path, monkeypatch):
+    _mock_network(monkeypatch)
     out_dir = str(tmp_path / "salida")
     cli.run("FAKE", out_dir)
 
@@ -67,3 +76,30 @@ def test_run_writes_markdown_and_html_reports(tmp_path, monkeypatch):
     assert "FAKE" in md and "FAKE" in html
     saved_doc = tmp_path / "salida" / "fake_000000000126000001.htm"
     assert saved_doc.exists()
+
+
+def test_update_example_recovers_cagr_and_page_shows_it_verified(tmp_path, monkeypatch):
+    _mock_network(monkeypatch)
+    target = tmp_path / "spgi_report.json"
+    monkeypatch.setattr(cli, "_EXAMPLE_REPORT_PATH", target)
+    cli.run("SPGI", str(tmp_path / "salida"), update_example=True)
+
+    data = json.loads(target.read_text(encoding="utf-8"))
+    quotes = [p["citation"] for p in data["revenue_series"]]
+    assert all(q["seccion_confirmada"] and q["hash"] for q in quotes)
+    assert data["cagr"]["value"] == pytest.approx(0.2224, abs=0.001)
+    page = build_page.build(data)
+    assert 'class="sello sello-si"' in page and "+22.24%" in page
+
+
+def test_example_without_hash_shows_no_cagr():
+    data = json.loads((build_page.ROOT / "examples" / "spgi_report.json").read_text(encoding="utf-8"))
+    for item in [*data["figures"].values(), data["net_income"], *data["revenue_series"]]:
+        if item.get("citation"):
+            item["citation"].pop("hash", None)
+    assert 'class="sello sello-si"' not in build_page.build(data)
+
+
+def test_update_example_rejects_other_tickers(tmp_path):
+    with pytest.raises(SystemExit):
+        cli.run("AAPL", str(tmp_path), update_example=True)

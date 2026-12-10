@@ -74,6 +74,205 @@ corrigió en la misma sesión (ver tabla).
     publicada (cada widget se abrió por separado en un navegador y cargó; la página completa se
     probó en Chrome sin acceso a TradingView).
 
+## 2026-12-02 · Rediseño híbrido (solo presentación)
+
+| Herramienta | Resultado |
+| --- | --- |
+| pytest | 96 pasan, 1 omitida (red) |
+| bandit (report/, severidad media o más) | sin hallazgos |
+| pip-audit (requirements.txt) | sin vulnerabilidades conocidas |
+| gitleaks (historial y árbol) | sin secretos |
+| semgrep p/python | no verificado (registro no accesible desde la sesión) |
+| Chromium 320/390/1280 px | sin desborde horizontal ni errores de consola; widgets de TradingView bloqueados en la prueba (no verificados) |
+
+La CSP mantiene la misma política; solo cambia el hash del script. Sin `innerHTML`, `eval` ni llamadas de red nuevas.
+Pendiente (privacidad): hay commits ya publicados con un correo personal como autor.
+
+## 2026-12-03 · Seguimiento: semgrep completo, B310 de `ingest/price.py` y correo de commits
+
+| Herramienta | Resultado |
+| --- | --- |
+| `pytest` | 96 pasan, 1 omitida (red) |
+| `bandit` (repo completo, sin excluir `ingest/`) | 0 hallazgos (antes: 1 medio pre-existente, `B310` en `ingest/price.py:71`, ver abajo) |
+| `pip-audit` (`requirements.txt`) | sin vulnerabilidades conocidas |
+| `semgrep` (`--config auto`, 307 reglas) | 0 hallazgos (sí se pudo ejecutar en esta sesión; antes de la corrección de abajo marcaba 2 hallazgos "blocking" en `ingest/edgar.py:103` e `ingest/price.py:71`, regla `python.lang.security.audit.dynamic-urllib-use-detected`) |
+| `gitleaks` | sin secretos |
+
+- **B310 de `ingest/price.py:71` resuelto:** ya tenía la validación `if not url.startswith("https://"): raise ...` (igual que `ingest/edgar.py`, QL-1), pero le faltaba el comentario `# nosec B310` que silencia a bandit. Se agregó ese comentario, igual que ya tenía `edgar.py`. Era un hallazgo real de bandit pero no una vulnerabilidad explotable: el esquema ya se valida en tiempo de ejecución antes de abrir la conexión.
+- **semgrep:** en la sesión del 2026-12-02 el registro de reglas no fue accesible (ver tabla de arriba, fila de esa fecha). En esta sesión sí se pudo descargar y correr (`--config auto`, 307 reglas sobre 64 archivos). Encontró 2 hallazgos "blocking" de la misma clase que B310 (uso de `urllib.request.urlopen` con una URL dinámica) en `ingest/edgar.py:103` e `ingest/price.py:71` — bandit no los repite porque su `# nosec` no es la misma sintaxis que semgrep. Ambas líneas ya validan el esquema `https://` antes de abrir la conexión, así que se agregó `# nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected` junto al `# nosec B310` existente, en vez de ignorar el hallazgo sin documentarlo.
+- **Correo personal en commits (privacidad):** no se reescribió el historial (los commits publicados con un correo personal como autor quedan igual; reescribir historia público-publicado requeriría forzar el push y romper cualquier clon o PR existente). Se corrigió hacia adelante: `git config --global user.email` y el `user.email` local del clon de trabajo quedaron en `168010747+Hsoja@users.noreply.github.com` (la misma dirección noreply que ya usan los commits recientes de `Hsoja`/`Katherine`), para que los próximos commits no vuelvan a exponer el correo personal.
+
+## Auditoría 2026-12-03 — herramientas interactivas (rama feat/capas-evaluador-modulos-cartera)
+
+Veredicto: 🟡 **Aprobado con riesgos** (pendientes de aceptación por la dueña).
+
+| Herramienta | Resultado |
+| --- | --- |
+| pytest | Correcto: 116 pasan, 1 omitida (red) |
+| bandit (medio o más, sin tests) | Correcto, sin hallazgos |
+| pip-audit (requirements.txt) | Correcto, sin vulnerabilidades conocidas |
+| gitleaks detect (historial disponible, clon superficial/ramas descargadas) | no leaks found |
+| semgrep | **No verificado**: el registro de reglas no es accesible desde esta sesión |
+| Navegador (Chromium 1280 px y 375 px) | Correcto: sin errores de consola, sin desbordes, cargas XSS se ven como texto |
+| Diff: red, dependencias, rutas, bypass | Sin llamadas de red nuevas, sin dependencias nuevas, sin `innerHTML`/`eval`/`fetch` |
+
+Riesgos residuales: `localStorage` compartido por todo el origen `hsoja.github.io` (solo datos de ejemplo y una nota,
+validados al leer); banderas rojas inventadas junto a nombres de empresas reales (mitigado con etiquetas);
+cifras citadas de SPGI y AAPL reutilizadas de ejecuciones anteriores del pipeline, no re-verificadas contra EDGAR hoy;
+TradingView y Pages sin `frame-ancestors` (ya aceptados antes). Celular físico y DAST: no verificados.
+
+## 2026-12-08 · Hero animado, buscador con sugerencias y contadores
+
+Veredicto: 🟡 aprobado con riesgos (ninguno nuevo; quedan los ya documentados).
+
+| Verificación | Resultado |
+| --- | --- |
+| `pytest` | 120 pasan, 1 omitida (red real) |
+| `pip-audit`, `bandit` (medio o más) | Sin hallazgos |
+| `semgrep` (`p/python`, `p/javascript`) | 0 hallazgos |
+| `gitleaks` (directorio e historial descargado) | Sin secretos |
+| Diff | Sin `innerHTML`, `eval`, red, URLs ni almacenamiento nuevos; sin dependencias |
+| Chromium 1280 y 375 px | SPGI, AAPL, BTC, ticker desconocido y teclado, sin errores |
+| No verificado | Celular físico, lector de pantalla, Safari, DAST |
+
+## 2026-12-08 (noche) · Revisión de la página: PR #10 y copia en vivo (`gh-pages` 84d7031)
+
+Veredicto: 🟡 aprobado con riesgos. Sin hallazgos altos.
+
+| Verificación | Resultado |
+| --- | --- |
+| Inyección en 27 campos y datos guardados alterados (ambas versiones) | Nada se ejecutó |
+| CSP | Bloquea scripts añadidos, `fetch` e imágenes externas |
+| Tráfico | Solo dominios de TradingView; sin envíos con cuerpo ni cookies propias en la prueba |
+| `gitleaks` (44 commits), `semgrep`, `bandit`, `pip-audit` de producción | Sin hallazgos |
+| `pip-audit` de desarrollo | Avisos en `mcp` y `wcmatch` (herramientas de escaneo, no van en la página) |
+
+| ID | Severidad | Hallazgo | Estado |
+| --- | --- | --- | --- |
+| QL-P1 | Baja | La página se puede enmarcar (GitHub Pages no envía `frame-ancestors`) | Abierto |
+| QL-P2 | Baja (privacidad) | Sin política de privacidad; TradingView recibe la visita | Abierto |
+| QL-P3 | Baja (privacidad) | Commits antiguos con un correo que no es `noreply` | Abierto |
+
+No verificado: cabeceras y TLS del sitio publicado, DAST (OWASP ZAP), alertas de GitHub, celular físico.
+
+## 2026-12-08 · Refuerzo y publicación en `gh-pages` (pedido de la dueña)
+
+Veredicto: 🟡 aprobado con riesgos. Versión anterior publicada: `84d7031`.
+
+| Cambio | Resultado |
+| --- | --- |
+| QL-P1 marcos | Corregido con script: dentro de otra página no se muestra la app |
+| QL-P2 privacidad | Aviso (borrador) y TradingView solo con clic: 0 peticiones externas al entrar |
+| CSP | Sin `'self'`, `img-src 'none'`, `require-trusted-types-for 'script'` |
+| Pruebas | 121 pasan, 1 omitida; Chromium 1280 y 375 px; inyección sin ejecución |
+| Escáneres | `pip-audit`, `bandit`, `semgrep`, `gitleaks` sin hallazgos |
+
+Abierto: QL-P3 (correo en commits antiguos). No verificado: OWASP ZAP, cabeceras y TLS, celular físico, Safari.
+
+## 2026-12-09 — Verificador V2 (rama feat/verificador-v2, primer paso)
+
+Cambio: compuerta en `verify/verifier.py` (fuente, sección, frase, link oficial y número) antes de dibujar cualquier cifra del reporte.
+
+| Herramienta | Resultado |
+| --- | --- |
+| pytest | 135 pasan, 1 omitida (red real) |
+| bandit (severidad media o más) | sin hallazgos |
+| semgrep (p/python, p/javascript) | 0 hallazgos |
+| pip-audit (requirements.txt) | sin vulnerabilidades conocidas |
+| gitleaks (historial y directorio) | sin secretos |
+| Chromium 375 px | sin desborde, sin errores, 0 peticiones al cargar |
+
+Revisión del diff: único enlace externo nuevo, `https://www.sec.gov/Archives/...` (armado con un id validado por regex). Sin dependencias nuevas, rutas, llamadas de red ni `innerHTML`/`eval`.
+
+Riesgos y no verificado: la sección es una etiqueta de `extract/` y no se comprueba contra el documento; la página de ejemplo no reabre el 10-K; celular físico, Safari, lector de pantalla y OWASP ZAP sin probar; lista de 27 puntos pendiente antes de publicar. Veredicto: 🟡.
+
+## 2026-12-09 — Evaluador, sección contra el documento y CAGR (MODO A)
+
+Cambios: el evaluador responde INCOMPLETO si falta un dato o es de ejemplo; una cifra solo sale
+VERIFICADO si el título de sección se encuentra en el documento original; `cli.py --update-example`
+recupera las citas por año y el CAGR. Veredicto: 🟡 aprobado con riesgos para PR en borrador.
+
+| Herramienta | Resultado |
+| --- | --- |
+| pytest | 144 pasan, 1 omitida (red real) |
+| bandit (severidad media o más) | sin hallazgos |
+| semgrep (p/python, p/javascript) | 0 hallazgos |
+| pip-audit (requirements.txt) | sin vulnerabilidades conocidas |
+| pip-audit (requirements-dev.txt) | 6 avisos en `mcp` 1.29.0 y `wcmatch` 8.5.2, fijados por `semgrep` 1.189.0 |
+| gitleaks (historial y directorio) | sin secretos |
+| Chromium 375 px | sin desborde, sin errores, 0 peticiones al cargar |
+
+Revisión del diff (hecha por quien escribió el código, no independiente): sin llamadas de red,
+rutas, dependencias ni `innerHTML`/`eval` nuevos.
+
+Abierto: avisos del escáner (QL-D1, solo desarrollo, sin versión corregida compatible); correo en
+commits antiguos (QL-P3). No verificado: la detección de secciones sobre un 10-K real (la SEC está
+bloqueada en este entorno); hasta correr `--update-example`, la página de ejemplo muestra todas las
+cifras como NO VERIFICADO. Tampoco OWASP ZAP, cabeceras en vivo, celular físico, Safari.
+
+Adenda (mismo día): `--archivo` lee un 10-K ya descargado, sin API, correo ni red. Entrada nueva
+validada: tamaño máximo, etiquetas iXBRL, empresa y tipo del documento, link solo de `www.sec.gov`
+(no se abre). 151 pruebas pasan, 1 omitida. El número de presentación del link no se puede comprobar
+dentro del archivo. Sin probar con un 10-K real.
+
+Adenda 2 (mismo día): probado con el 10-K real de SPGI (`--archivo`). 17 sellos VERIFICADO o
+CALCULADO y 2 NO VERIFICADO (variación de capital de trabajo y FCF, que el documento no permite
+calcular). Un archivo traducido por el navegador ahora se rechaza. Notas largas: la sección solo se
+acepta si la nota siguiente aparece después de la cifra. 155 pruebas pasan, 1 omitida. Esto cierra el
+pendiente "detección de secciones sin probar sobre un 10-K real" de arriba, para este documento.
+
+### Lista de 27 puntos
+
+[x] 01 - Autenticación → N/A (MODO A)
+[x] 02 - Llaves fuera del navegador → sin llaves en JS ni HTML | Probado: SÍ | Evidencia: gitleaks dir e historial
+[x] 03 - Control de dueño → N/A (MODO A)
+[x] 04 - HTTPS → nada sale por http:// | Probado: SÍ | Evidencia: grep y test_get_rejects_non_https_scheme
+[x] 05 - Contraseñas → N/A (MODO A)
+[x] 06 - Validación → entradas inválidas no se calculan | Probado: SÍ | Evidencia: test_invalid_input_is_not_calculated
+[x] 07 - XSS → se muestra como texto | Probado: SÍ | Evidencia: test_html_report_escapes_xss_*
+[x] 08 - Registro y alertas → N/A (MODO A)
+[x] 09 - Rutas de admin → N/A (MODO A)
+[x] 10 - Consultas parametrizadas → N/A (MODO A)
+[x] 11 - Variables de entorno → solo en .env ignorado por Git | Probado: SÍ | Evidencia: .gitignore, .env.example, gitleaks
+[x] 12 - Límite de peticiones → N/A (MODO A)
+[x] 13 - CORS → N/A (MODO A)
+[ ] 14 - Cabeceras → CSP por meta y guardia anti-marco | Probado: NO | Evidencia: GitHub Pages no permite X-Frame-Options; HSTS y nosniff en vivo no verificados (M)
+[x] 15 - Cookies → N/A (MODO A)
+[x] 16 - CSRF → N/A (MODO A)
+[x] 17 - Recuperación → N/A (MODO A)
+[x] 18 - Archivos subidos → N/A (MODO A)
+[x] 19 - Precios → N/A (MODO A)
+[x] 20 - Debug → N/A (MODO A)
+[ ] 21 - Dependencias → sin vulnerabilidades en las del proyecto | Probado: NO | Evidencia: avisos en dependencias de semgrep (M)
+[x] 22 - Paquetes sin uso → ninguno | Probado: SÍ | Evidencia: imports (anthropic solo en llm/summarizer.py)
+[x] 23 - Archivos expuestos → no se publican | Probado: SÍ | Evidencia: git ls-tree origin/gh-pages (.gitignore, README.md, index.html); 404 en vivo no sondeado
+[x] 24 - Historial de Git → sin secretos | Probado: SÍ | Evidencia: gitleaks git --log-opts=--all
+[x] 25 - Llave comprometida → N/A (no hay llaves en el proyecto ni hallazgos)
+[x] 26 - Revisión a fondo → áreas y diff revisados | Probado: SÍ | Evidencia: git diff
+[x] 27 - Pruebas e informe → este informe | Probado: SÍ | Evidencia: pytest
+
+Probado SÍ: 10 · NO: 2 · NO VERIFICADO: 0 · N/A: 15 (suma 27). Los dos NO son de severidad media.
+
+## 2026-12-09 — Auditoría previa a publicar `283bc62` · Veredicto 🟡 (publicación en espera)
+
+Sin hallazgos altos ni críticos: 155 pruebas pasan (1 omitida); bandit, semgrep, pip-audit del
+proyecto y gitleaks (historial) sin hallazgos; inyección en 28 campos sin ejecución a 375 y 1280 px;
+0 peticiones al cargar; guardia anti-marco funciona; sin correos, rutas ni llaves en la página; en
+vivo `/.env`, `/.git/config`, `.env.backup` y `db.sql` dan 404 y HSTS está presente.
+
+Pendiente de aceptación de la dueña (no se cumplen): `X-Frame-Options` y `nosniff` (GitHub Pages no
+permite cabeceras); avisos en `mcp`/`wcmatch` (solo desarrollo); OWASP ZAP, Safari y celular físico
+sin probar. Ya existente: 2 commits públicos antiguos con correo que no es noreply (QL-P3).
+
+## 2026-12-09 — Limpieza del historial y publicación (pedido de la dueña) · 🟡
+
+Se reescribió el historial de las 13 ramas para quitar un correo personal de 2 commits y de versiones
+antiguas de este informe. El contenido de cada rama es idéntico al anterior. Sin contraseñas ni
+llaves en el historial (solo un valor falso de prueba). Publicado en `gh-pages` (`30760ef`); la
+página en vivo coincide byte por byte y pasó la prueba de inyección. QL-P3 queda corregido en las
+ramas; **abierto**: GitHub conserva los commits viejos por SHA y en las referencias de PR #1–#3 y
+anteriores hasta que GitHub Support los purgue. La dueña aceptó publicar con los puntos pendientes.
+
 ## ML Lab (módulo)
 
 Auditoría del **2026-12-10** en la rama `feat/ml-lab-module`, al importar `Hsoja/ml-lab@5c509d7`.
@@ -81,14 +280,14 @@ Frontend estático y modelos NumPy locales; sin servidor. Solo usa números ilus
 
 | Herramienta | Resultado | Detalle |
 | --- | --- | --- |
-| `pytest tests` | ✅ Correcto | 91 pasan, 1 se salta (red real). Igual que la línea base en `main`. |
+| `pytest tests` | ✅ Correcto | 155 pasan, 1 se salta (red real). Medido tras fusionar con la cadena de herramientas; al importar el módulo eran 91, igual que `main` entonces. |
 | `pytest backend-python/tests` | ✅ Correcto | 88 pasan. |
 | Node (`neuron.test.js`, `formulas.test.js`) | ✅ Correcto | Ambos pasan. |
 | `bandit` (`backend-python`, sin pruebas) | ✅ Correcto | 143 líneas, 0 hallazgos. |
-| `bandit` (todo el repo, sin pruebas) | 🟡 1 medio | `B310` en `ingest/price.py:71`, anterior a este módulo y ya anotado como pendiente arriba. |
+| `bandit` (todo el repo, sin pruebas) | ✅ Correcto | 3864 líneas, 0 hallazgos tras fusionar con la cadena. `B310` quedó resuelto ahí con `# nosec B310` y su motivo (entrada del 2026-12-03); en total hay 4 avisos silenciados con `# nosec`. |
 | `pip-audit` (ambos `requirements.txt`) | ✅ Correcto | Sin vulnerabilidades conocidas. |
 | `gitleaks` (todo el historial, `--log-opts=--all`) | ✅ Correcto | Sin fugas. |
-| Datos personales y rutas locales | 🟡 Con una nota | Sin coincidencias en los archivos del módulo. Hay una anterior a este cambio, fuera del módulo, comunicada a quien mantiene el repo. |
+| Datos personales y rutas locales | 🟡 Con una nota | Sin coincidencias en los archivos del módulo. Tras fusionar con la cadena hay dos menciones anteriores al módulo, fuera de él, comunicadas a quien mantiene el repo. |
 | `semgrep` | ⚪ No verificado | No se instaló ni se corrió en este cambio. |
 
 **No verificado:** revisión en navegador y celular de las páginas desde su nueva ubicación,
