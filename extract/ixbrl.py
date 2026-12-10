@@ -169,6 +169,9 @@ _NOTE_RE = re.compile(r"(?<!\S)\d{1,2}\. [A-Z][A-Za-z,'&\- ]{2,80}?(?=\s{2,}|$)"
 
 # Un título muy lejano ya no se da por la sección de la cifra.
 MAX_SECTION_DISTANCE = 8000
+# Una nota puede ser larga; se acepta más lejos solo si la nota siguiente
+# aparece después de la cifra (prueba de que la cifra está dentro de esta).
+MAX_NOTE_DISTANCE = 40000
 
 
 @lru_cache(maxsize=2)  # un 10-K pesa varios MB: los títulos se buscan una vez
@@ -184,9 +187,17 @@ def find_section(text: str, end: int) -> str:
     """Título literal más cercano antes de `end`, o "" si no hay ninguno."""
     headings = _headings(text)
     index = bisect_left(headings, (end, "")) - 1
-    if index < 0 or end - headings[index][0] > MAX_SECTION_DISTANCE:
+    if index < 0:
         return ""
-    return headings[index][1]
+    start, title = headings[index]
+    if end - start <= MAX_SECTION_DISTANCE:
+        return title
+    number = title.split(".")[0]
+    if number.isdigit() and end - start <= MAX_NOTE_DISTANCE:
+        following = f"{int(number) + 1}. "
+        if any(t.startswith(following) for _start, t in headings[index + 1 :]):
+            return title
+    return ""
 
 
 def parse_ixbrl(html_text: str) -> tuple[str, list[IxFact]]:

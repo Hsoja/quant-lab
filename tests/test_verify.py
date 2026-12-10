@@ -202,3 +202,10 @@ def test_confirmation_without_document_hash_does_not_count():
     citation = Citation(GOOD_ID, "Consolidated Statements of Income", "Revenue 1,000", "", True)
     facts = {"revenue": CitedValue("revenue", "Ingresos", 1_000_000_000.0, citation)}
     assert seal("revenue", facts)[0] == NO_VERIFICADO
+
+
+def test_long_note_needs_the_next_note_to_prove_the_figure_is_inside():
+    note = "12. Segment Information  " + "x " * 6000 + "Total $ 7 "
+    assert find_section(note, len(note)) == ""
+    full = note + " 13. Commitments  more"
+    assert find_section(full, len(note)) == "12. Segment Information"

@@ -215,6 +215,12 @@ validada: tamaño máximo, etiquetas iXBRL, empresa y tipo del documento, link s
 (no se abre). 151 pruebas pasan, 1 omitida. El número de presentación del link no se puede comprobar
 dentro del archivo. Sin probar con un 10-K real.
 
+Adenda 2 (mismo día): probado con el 10-K real de SPGI (`--archivo`). 17 sellos VERIFICADO o
+CALCULADO y 2 NO VERIFICADO (variación de capital de trabajo y FCF, que el documento no permite
+calcular). Un archivo traducido por el navegador ahora se rechaza. Notas largas: la sección solo se
+acepta si la nota siguiente aparece después de la cifra. 155 pruebas pasan, 1 omitida. Esto cierra el
+pendiente "detección de secciones sin probar sobre un 10-K real" de arriba, para este documento.
+
 ### Lista de 27 puntos
 
 [x] 01 - Autenticación → N/A (MODO A)
