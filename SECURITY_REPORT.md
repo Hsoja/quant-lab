@@ -88,7 +88,7 @@ Frontend estático y modelos NumPy locales; sin servidor. Solo usa números ilus
 | `bandit` (todo el repo, sin pruebas) | 🟡 1 medio | `B310` en `ingest/price.py:71`, anterior a este módulo y ya anotado como pendiente arriba. |
 | `pip-audit` (ambos `requirements.txt`) | ✅ Correcto | Sin vulnerabilidades conocidas. |
 | `gitleaks` (todo el historial, `--log-opts=--all`) | ✅ Correcto | Sin fugas. |
-| Datos personales y rutas locales | 🟡 Con una nota | Sin coincidencias en los archivos del módulo. Hay una anterior a este cambio, fuera del módulo, comunicada a la dueña del repo. |
+| Datos personales y rutas locales | 🟡 Con una nota | Sin coincidencias en los archivos del módulo. Hay una anterior a este cambio, fuera del módulo, comunicada a quien mantiene el repo. |
 | `semgrep` | ⚪ No verificado | No se instaló ni se corrió en este cambio. |
 
 **No verificado:** revisión en navegador y celular de las páginas desde su nueva ubicación,
