@@ -128,3 +128,15 @@ Lee un CSV elegido por la persona. No hay servidor, red ni almacenamiento.
 | Denial of Service | Archivo enorme o muchas filas | Tamaño comprobado antes de leer (100 KB); 500 filas, 8 columnas, 100 árboles y 100 vueltas |
 | Information disclosure | Datos sensibles en el archivo | No salen de la pestaña ni se guardan; la página pide no cargarlos |
 | Spoofing / engaño | Tomar un grupo o una rareza como un hecho | Rótulos "ejemplo, no verificado" y "tus datos, sin verificar" |
+
+## ML Lab: riesgos aceptados y cabeceras (Fase 5)
+
+Cada página tiene la misma CSP en `<meta>` (una prueba compara el texto exacto) y no envía `referrer`.
+
+| Riesgo | Estado | Motivo |
+| --- | --- | --- |
+| Otra web puede incrustar las páginas en un `iframe` (`frame-ancestors` no funciona en `<meta>`) | **Aceptado** (2026-12-10) | No hay cuentas, datos guardados ni acciones que secuestrar; no se añade script anti-iframe |
+| Sin `Strict-Transport-Security` propio, `X-Content-Type-Options` ni `X-Frame-Options` | Aceptado en GitHub Pages | El alojamiento no deja configurar cabeceras; lo que envíe de verdad está **no verificado** |
+| `'self'` abarca todos los proyectos de Pages de la misma cuenta | Aceptado | Los scripts permitidos son una lista fija con prueba |
+
+Revisar el primer punto si alguna página llega a tener cuentas, guardado o acciones.
