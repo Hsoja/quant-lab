@@ -318,3 +318,27 @@ Firefox, Safari, GitHub Pages y cabeceras HTTP. La lista de 27 puntos no se repa
 
 **Riesgos residuales:** la página puede incrustarse en otro sitio si se publica; `'self'` permitiría
 otro script del mismo origen (mitigado con la lista fija de scripts).
+
+## ML Lab: Fase 4, Playground (2026-12-10)
+
+Rama `feat/ml-fase-4-playground`, MODO A. Sin API ni servicios externos en el módulo; sin cambios en `llm/`, `requirements` ni CI.
+
+| Herramienta | Resultado | Detalle |
+| --- | --- | --- |
+| `pytest tests` | ✅ Correcto | 155 pasan, 1 se salta (red real). |
+| `pytest backend-python/tests` | ✅ Correcto | 314 pasan: topes, paridad Python/JavaScript y documento contra código. |
+| Node (`neuron`, `formulas`, `trees`, `playground`) | ✅ Correcto | Los cuatro pasan. |
+| `bandit` | ✅ Correcto | 0 hallazgos medios o altos. |
+| `pip-audit` (ambos `requirements.txt`) | ✅ Correcto | Sin vulnerabilidades conocidas. |
+| `gitleaks` (todo el historial) | ✅ Correcto | Sin fugas. |
+| Chrome headless, apertura local | ✅ Correcto | Archivos válidos (también con BOM, CRLF y `__proto__`) y hostiles (script e `img` en celda o encabezado, `=` `+` `@`, binario, 8 MB, 501 filas): rechazados sin ejecutar nada; sin mensajes en consola ni peticiones fuera de `file://`; controles probados con teclado; 1100 px y 375 px sin desborde. |
+| Cifras alteradas a propósito | ✅ Correcto | Documento, datos, constantes y los 28 topes hacen fallar las pruebas. |
+| `semgrep`, OWASP ZAP | ⚪ No verificado | No instalados. |
+
+**Hallazgo corregido:** subir el tope de bytes en JavaScript no hacía fallar ninguna prueba; ahora los topes se prueban con números literales.
+
+**No verificado:** celular real, Firefox, Safari, GitHub Pages, cabeceras HTTP, lector de pantalla,
+selección manual de un archivo con el ratón y la lista de 27 puntos.
+
+**Riesgos residuales:** la página puede incrustarse en otro sitio si se publica; con pocas filas la puntuación
+de rareza es inestable; en un CSV de 2 columnas una coma decimal (`1,5`) no se puede distinguir de dos valores.

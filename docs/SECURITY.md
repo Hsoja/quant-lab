@@ -116,3 +116,15 @@ Esto sustituye a las notas anteriores que decían que la página no usa `localSt
 | Information disclosure | Datos personales o secretos | La página no recoge, envía ni guarda nada |
 
 Riesgo residual: sin cabeceras `frame-ancestors` no se evita que la página se incruste si se publica en GitHub Pages.
+
+## Módulo ML Lab: Playground (Fase 4)
+
+Lee un CSV elegido por la persona. No hay servidor, red ni almacenamiento.
+
+| STRIDE | Riesgo | Mitigación |
+| --- | --- | --- |
+| Tampering / XSS | CSV con script o HTML en celdas o encabezados | Números y nombres con lista blanca; archivo rechazado entero; todo con `textContent`; CSP `default-src 'none'` |
+| Tampering | Fórmulas (`=`, `+`, `@`) que se ejecutarían en una hoja de cálculo | No son números ni nombres válidos; no se exporta nada |
+| Denial of Service | Archivo enorme o muchas filas | Tamaño comprobado antes de leer (100 KB); 500 filas, 8 columnas, 100 árboles y 100 vueltas |
+| Information disclosure | Datos sensibles en el archivo | No salen de la pestaña ni se guardan; la página pide no cargarlos |
+| Spoofing / engaño | Tomar un grupo o una rareza como un hecho | Rótulos "ejemplo, no verificado" y "tus datos, sin verificar" |

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Módulo 3 · Playground · ML Lab</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="wrap">
+  <p><a href="index.html">← ML Lab</a></p>
+  <h1>Playground</h1>
+  <p class="lead">Sin respuestas correctas de por medio: ¿qué filas se parecen y cuál es la más rara?</p>
+  <p class="tag">🧪 Ejemplo, no verificado: los datos de ejemplo son inventados. Los grupos y las puntuaciones son resultados de un modelo, no hechos ni una recomendación.</p>
+
+  <section class="panel" aria-labelledby="h-data">
+    <h2 id="h-data">1. Elige los datos</h2>
+    <p><button type="button" class="play" id="use-sample">Usar el ejemplo (no verificado)</button></p>
+    <p><label for="file">O elige un CSV de tu equipo:</label> <input type="file" id="file" accept=".csv,text/csv"></p>
+    <p class="note">El archivo se lee en esta pestaña: no se envía ni se guarda. No cargues datos personales ni confidenciales.</p>
+    <p class="note">Reglas: encabezado, separador coma, punto decimal, sin comillas; de 3 a 500 filas, de 2 a 8 columnas numéricas, máximo 100 KB.</p>
+    <p class="error" id="error" role="alert"></p>
+    <p id="origin" aria-live="polite"></p>
+    <div class="scroll tall"><table class="data" id="data-table"></table></div>
+    <p class="note">Revisa que la tabla muestre lo que esperabas antes de leer los resultados.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-settings">
+    <h2 id="h-settings">2. Ajustes</h2>
+    <div class="row">
+      <label for="k">Grupos (K)</label>
+      <input type="range" id="k" min="2" max="5" step="1" value="2">
+      <output id="k-value" for="k">2</output>
+      <span class="weight">K se elige antes de agrupar</span>
+    </div>
+    <div class="row">
+      <label for="threshold">Umbral de rareza</label>
+      <input type="range" id="threshold" min="0.4" max="0.9" step="0.01" value="0.6">
+      <output id="threshold-value" for="threshold">0.60</output>
+      <span class="weight">Regla simple, sin fuente</span>
+    </div>
+    <p><label><input type="checkbox" id="scale" checked> Poner las columnas en la misma escala (z)</label></p>
+    <p class="note">Sin escalar, una columna con números grandes decide sola los grupos.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-results" id="results" hidden>
+    <h2 id="h-results">3. Resultados (modelos sobre los datos de arriba)</h2>
+    <p id="summary" aria-live="polite"></p>
+    <p class="note" id="small"></p>
+    <p><label for="axis-x">Eje horizontal</label> <select id="axis-x"></select>
+       <label for="axis-y">Eje vertical</label> <select id="axis-y"></select></p>
+    <svg id="chart" class="chart" viewBox="0 0 400 300" role="img" aria-label="Cada punto es una fila; el número es su grupo y el anillo marca las que superan el umbral"></svg>
+    <p class="note">El número de cada punto es su grupo. El anillo negro marca una puntuación igual o mayor que el umbral.</p>
+    <h2>Centros de cada grupo (en la escala usada)</h2>
+    <div class="scroll"><table class="data" id="centers-table"></table></div>
+    <h2>Cada fila</h2>
+    <div class="scroll tall"><table class="data" id="rows-table"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-learn">
+    <h2 id="h-learn">¿Qué aprendiste?</h2>
+    <p>K-Means pone cada fila en el centro más cercano y mueve los centros hasta que nadie cambia. Isolation Forest corta al azar: una fila rara queda sola con pocos cortes.</p>
+    <p class="formula">grupo = centro con menor Σ(x − c)²  ·  rareza = 2^(−E[h] / c(n))</p>
+    <p><strong>¿Cuándo usarlo?</strong> Para explorar datos sin etiquetas, antes de decidir qué investigar.</p>
+    <p class="note">100 árboles, semilla 42. Cambiar K, la escala o la semilla puede cambiar el resultado.</p>
+  </section>
+</main>
+<script src="js/playground.js"></script>
+</body>
+</html>

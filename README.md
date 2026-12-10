@@ -128,6 +128,7 @@ financial data.
   Available now: the neuron and the 9 formulas.
   Also available: trees (`trees.html`: one tree, a seeded forest and boosting), documented step by
   step in `docs/temario.md`.
+  Playground (`playground.html`): K-Means and Isolation Forest on a local CSV; nothing is uploaded.
 - `backend-python/`: NumPy models and their tests, with their own `requirements.txt`.
 - `notebooks/`: placeholders, still empty.
 - `docs/temario.md`, `docs/decisiones.md`, `docs/verificacion.md`: manual and decisions (Spanish).

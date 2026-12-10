@@ -57,3 +57,12 @@ svg { width:100%; height:auto; background:#fff; border-radius:12px; }
 .chart { max-width:560px; display:block; }
 .best td { font-weight:700; background:#BFD7FF; }
 .rules { list-style:none; padding-left:1rem; margin:.2rem 0; border-left:3px solid var(--blue); }
+
+/* Módulo 3: playground */
+.tall { max-height:320px; overflow:auto; }
+.g1 { fill:#fff; stroke:var(--blue); stroke-width:3; }
+.g2 { fill:#BFD7FF; stroke:#000; stroke-width:2; }
+.g3 { fill:#FDE68A; stroke:#000; stroke-width:2; }
+.g4 { fill:#BBF7D0; stroke:#000; stroke-width:2; }
+.g5 { fill:#FBCFE8; stroke:#000; stroke-width:2; }
+.ring { fill:none; stroke:#000; stroke-width:2; }

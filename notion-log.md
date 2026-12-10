@@ -67,3 +67,10 @@ https://app.notion.com/p/43148bc739968113a08aed644edb3df4
 - Decisión: las cifras de MSE del Manual quedan "no verificado"; en la demo de sobreajuste el bosque no mejora al árbol y así se muestra.
 - No verificado: celular real, Firefox, Safari, GitHub Pages, semgrep, uso manual de la página.
 - Pendiente: replicar el ejemplo desde un clon limpio, PR y merge (los hace quien mantiene el repo).
+
+## 2026-12-10 — ML Lab: Fase 4 (Playground), en revisión
+- Hecho: lector estricto de CSV, K-Means, Isolation Forest, página playground.html y ejemplo de 6 filas en docs/temario.md.
+- Verificado: pytest 155 (1 omitida) y 314, Node OK, bandit, pip-audit, gitleaks y Chrome headless con archivos hostiles.
+- Corregido: un tope de JavaScript sin prueba que lo vigilara.
+- No verificado: celular real, Firefox, Safari, GitHub Pages, semgrep.
+- Pendiente: replicar el ejemplo desde un clon limpio, PR y merge (los hace quien mantiene el repo).
