@@ -18,3 +18,4 @@
 | 2026-12-10 | Bosque con muestras de semilla fija (mulberry32, semilla 42), sin sorteo de variables | Python y JavaScript dan lo mismo; solo hay dos variables |
 | 2026-12-10 | El gráfico de MSE usa el ejemplo propio (x 1–4, y 2,4,8,10, tasa 0.5). Las cifras del Manual 0.0102 (m=0) y 0.0007 (m=14) quedan como **no verificado** y no se muestran | El Manual no incluye los datos que las producen |
 | 2026-12-10 | La demostración de sobreajuste muestra el resultado real: árbol y bosque aciertan 11 de 12 puntos nuevos | No se ajustan datos inventados para que el bosque parezca mejor |
+| 2026-12-10 | Fase 4: ML Lab hace solo el Playground (Módulo 3: K-Means e Isolation Forest con un CSV de ejemplo, MODO A). Difiere del Manual, que pone el Evaluador Financiero en la Fase 4; el Evaluador va en una fase aparte en el núcleo de Quant Lab | El Evaluador usa datos verificados y ya vive en Quant Lab; el Playground trabaja solo con datos de ejemplo, no verificados |
