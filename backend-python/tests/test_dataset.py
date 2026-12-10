@@ -69,13 +69,14 @@ def test_error_messages_do_not_echo_the_file():
 
 # --- Topes: en el límite pasa, justo fuera falla ---
 def test_byte_limit():
-    check_size(MAX_BYTES)
+    assert MAX_BYTES == 102400
+    check_size(102400)
     with pytest.raises(ValueError, match="demasiado grande"):
-        check_size(MAX_BYTES + 1)
+        check_size(102401)
     with pytest.raises(ValueError, match="demasiado grande"):
-        parse_bytes(b"a" * (MAX_BYTES + 1))
+        parse_bytes(b"a" * 102401)
     with pytest.raises(ValueError, match="Se necesitan"):  # en el límite ya no falla por tamaño
-        parse_bytes(b"a" * MAX_BYTES)
+        parse_bytes(b"a" * 102400)
 
 
 @pytest.mark.parametrize("rows,ok", [(2, False), (3, True), (500, True), (501, False)])
