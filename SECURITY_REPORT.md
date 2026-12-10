@@ -296,3 +296,25 @@ Firefox, Safari y GitHub Pages (el módulo no está desplegado). La CSP va por `
 
 **Riesgo residual:** `pytest` sin argumentos recoge también `backend-python/tests`; sin
 `backend-python/requirements.txt` instalado fallaría al importar `numpy` (deducido, no probado).
+
+## ML Lab: Fase 3, Árboles (2026-12-10)
+
+Rama `feat/ml-fase-3-arboles`, MODO A. Datos inventados, marcados "ejemplo, no verificado".
+
+| Herramienta | Resultado | Detalle |
+| --- | --- | --- |
+| `pytest tests` | ✅ Correcto | 155 pasan, 1 se salta (red real). |
+| `pytest backend-python/tests` | ✅ Correcto | 180 pasan, incluidas la paridad Python/JavaScript y la del documento con el código. |
+| Node (`neuron`, `formulas`, `trees`) | ✅ Correcto | Los tres pasan. |
+| `bandit` (Quant Lab y `backend-python`, sin pruebas) | ✅ Correcto | 0 hallazgos medios o altos. |
+| `pip-audit` (ambos `requirements.txt`) | ✅ Correcto | Sin vulnerabilidades conocidas. |
+| `gitleaks` (todo el historial) | ✅ Correcto | Sin fugas. |
+| Rutas, correos y nombre en las líneas nuevas | ✅ Correcto | Sin coincidencias. |
+| Chrome headless, apertura local, `trees.html` | ✅ Correcto | El script corre bajo la CSP, sin mensajes en consola; revisado a 1100 px y 375 px. |
+| `semgrep`, OWASP ZAP | ⚪ No verificado | No instalados. |
+
+**No verificado:** mover los deslizadores a mano en un navegador, recorrido con teclado, celular real,
+Firefox, Safari, GitHub Pages y cabeceras HTTP. La lista de 27 puntos no se repasó en esta fase.
+
+**Riesgos residuales:** la página puede incrustarse en otro sitio si se publica; `'self'` permitiría
+otro script del mismo origen (mitigado con la lista fija de scripts).
