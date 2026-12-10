@@ -5,7 +5,7 @@ from report.report import DISCLAIMER, build_report
 
 def _cv(value, label, citation_text=None, derivado=False, nota=""):
     citation = (
-        Citation(doc_id="CIK0-0001", seccion="Estado de resultados", frase_exacta=citation_text, hash="h")
+        Citation(doc_id="CIK0000000001-0000000001-26-000001", seccion="Estado de resultados", frase_exacta=citation_text, hash="h")
         if citation_text is not None
         else None
     )
@@ -36,7 +36,7 @@ def test_report_puts_risk_section_before_figures_and_ends_with_disclaimer():
     cagr = CagrResult(value=0.05, years=1.0, inicio=None, fin=None, nota="CAGR de prueba")
 
     report = build_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
 
@@ -53,7 +53,7 @@ def test_report_lists_no_verificado_items_as_risk_and_shows_citations_for_the_re
     cagr = CagrResult(value=None, years=None, inicio=None, fin=None, nota="sin datos suficientes")
 
     report = build_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
 
@@ -69,7 +69,7 @@ def test_report_includes_change_summary_when_given():
     cagr = CagrResult(value=0.08, years=2.0, inicio=None, fin=None, nota="CAGR calculado")
 
     report = build_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
         resumen_cambios="- Los ingresos subieron.",
     )
@@ -84,7 +84,7 @@ def test_report_never_recommends_buying_or_selling():
     fcf = FcfResult(value=None, componentes_no_verificados=["x"], nota="n")
     cagr = CagrResult(value=None, years=None, inicio=None, fin=None, nota="n")
     report = build_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     for forbidden in ("compra esta acción", "vende ahora", "recomendamos comprar"):

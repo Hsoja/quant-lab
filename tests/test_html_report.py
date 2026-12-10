@@ -28,7 +28,7 @@ def _node_check(js: str, tmp_dir=None):
 
 def _cv(value, label, citation_text=None, derivado=False, nota=""):
     citation = (
-        Citation(doc_id="CIK0-0001", seccion="Estado de resultados", frase_exacta=citation_text, hash="h")
+        Citation(doc_id="CIK0000000001-0000000001-26-000001", seccion="Estado de resultados", frase_exacta=citation_text, hash="h")
         if citation_text is not None
         else None
     )
@@ -60,10 +60,11 @@ def _fcf_cagr():
 
 def test_html_report_escapes_xss_payload_in_citation():
     payload = "<img src=x onerror=alert(1)>"
-    verified = _verified_fixture(xss_payload=payload)
+    # termina en el número para que el verificador la deje pasar y se pinte
+    verified = _verified_fixture(xss_payload=payload + " 1,100")
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert "<img src=x onerror=alert(1)>" not in html
@@ -74,7 +75,7 @@ def test_html_report_escapes_xss_in_change_summary():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
         resumen_cambios="<script>alert(1)</script>",
     )
@@ -97,7 +98,7 @@ def test_html_report_has_strict_csp_and_no_external_resources():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert "Content-Security-Policy" in html
@@ -116,6 +117,8 @@ def test_html_report_has_strict_csp_and_no_external_resources():
     assert all(
         "Content-Security-Policy" in line
         or "tradingview.com" in line
+        or 'href="https://www.sec.gov/Archives/edgar/data/' in line  # link oficial de la cita
+        or 'indexOf("https://www.sec.gov/") === 0' in line  # el navegador solo enlaza a la SEC
         or "tradingview-widget.com" in line
         or "www.w3.org/2000/svg" in line  # identificador de espacio de nombres SVG, no un recurso
         or ("github.com/Hsoja/quant-lab" in line and 'rel="noopener noreferrer"' in line)
@@ -127,7 +130,7 @@ def test_html_report_has_no_dangerous_js_patterns():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     for forbidden in ("innerHTML", "eval(", "new Function", "document.write", "onerror=", "onclick="):
@@ -138,7 +141,7 @@ def test_html_report_risk_section_appears_before_figures_and_never_recommends():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert html.index("Riesgo y limitaciones") < html.index("Cifras con fuente")
@@ -151,7 +154,7 @@ def test_html_report_respects_prefers_reduced_motion():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert "prefers-reduced-motion" in html
@@ -169,7 +172,7 @@ def test_inline_script_is_allowed_by_its_own_csp():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     script_match = re.search(r"<script>(.*?)</script>", html, re.DOTALL)
@@ -196,7 +199,7 @@ def test_inline_script_has_no_syntax_errors():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     script_match = re.search(r"<script>(.*?)</script>", html, re.DOTALL)
@@ -214,7 +217,7 @@ def test_reveal_content_is_visible_by_default_without_javascript():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     style_match = re.search(r"<style>(.*?)</style>", html, re.DOTALL)
@@ -235,12 +238,12 @@ def _sample_companies():
     return {
         "FAKE": {
             "ticker": "FAKE",
-            "filing_doc_id": "CIK0-0001",
+            "filing_doc_id": "CIK0000000001-0000000001-26-000001",
             "report_date": "2025-12-31",
             "figures": {
                 "revenue": {
                     "label": "Ingresos", "value": 1100.0, "derivado": False, "no_verificado": False,
-                    "nota": None, "citation": {"doc_id": "CIK0-0001", "seccion": "S", "frase_exacta": "Revenue $ 1,100"},
+                    "nota": None, "citation": {"doc_id": "CIK0000000001-0000000001-26-000001", "seccion": "S", "frase_exacta": "Revenue $ 1,100"},
                 },
             },
             "fcf": {"value": None, "nota": "falta ΔWK"},
@@ -259,7 +262,7 @@ def test_try_it_section_absent_without_companies_data():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=None,
     )
     # El script siempre menciona estos IDs (debe degradarse sin datos), pero
@@ -273,7 +276,7 @@ def test_try_it_section_has_warning_and_bot_avatar():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies(),
         evaluator_examples=_load_real_evaluator_examples(),
     )
@@ -290,7 +293,7 @@ def test_try_it_section_escapes_embedded_company_data():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=companies,
         evaluator_examples=_load_real_evaluator_examples(),
     )
@@ -304,7 +307,7 @@ def test_try_it_section_js_has_no_syntax_errors():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies(),
     )
     script_match = re.search(r"<script>(.*?)</script>", html, re.DOTALL)
@@ -343,7 +346,7 @@ def test_evaluator_section_renders_form_and_embeds_example_data():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=None,
         evaluator_examples=_load_real_evaluator_examples(),
     )
@@ -371,7 +374,7 @@ def test_evaluator_has_qlib_style_flow_stepper():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=None,
         evaluator_examples=_load_real_evaluator_examples(),
     )
@@ -392,7 +395,7 @@ def test_evaluator_js_has_no_syntax_errors():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies(),
         evaluator_examples=_load_real_evaluator_examples(),
     )
@@ -430,7 +433,7 @@ def test_chat_section_warns_it_is_not_a_live_chat_and_never_recommends():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=_sample_companies_with_qa(),
     )
     assert "no es un chat en vivo" in html
@@ -444,7 +447,7 @@ def _plain_html(companies=None):
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     return build_html_report(
-        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0-0001",
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr, companies=companies,
     )
 
@@ -464,7 +467,7 @@ def _full_html():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     return build_html_report(
-        empresa_ejemplo="SPGI", filing_doc_id="CIK0-0001", verified=verified, fcf=fcf, cagr=cagr,
+        empresa_ejemplo="SPGI", filing_doc_id="CIK0000000001-0000000001-26-000001", verified=verified, fcf=fcf, cagr=cagr,
         evaluator_examples=_load_real_evaluator_examples(), report_date="2025-12-31",
     )
 
@@ -604,7 +607,7 @@ def test_bot_knowledge_base_uses_only_report_figures_and_never_recommends():
 
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
-    kb = _bot_kb("EJEMPLO", "CIK0-0001", verified, fcf, cagr)
+    kb = _bot_kb("EJEMPLO", "CIK0000000001-0000000001-26-000001", verified, fcf, cagr)
     texts = " ".join(item["respuesta"] for item in kb).lower()
     assert "us$ 1,100" in texts  # ingreso de la fixture, tomado de verified
     assert "falta Δwk".lower() in texts  # el motivo real del FCF faltante
@@ -618,7 +621,7 @@ def test_bot_data_is_escaped_inside_its_attribute():
     verified = _verified_fixture()
     fcf, cagr = _fcf_cagr()
     html = build_html_report(
-        empresa_ejemplo='"><script>alert(1)</script>', filing_doc_id="CIK0-0001",
+        empresa_ejemplo='"><script>alert(1)</script>', filing_doc_id="CIK0000000001-0000000001-26-000001",
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert "<script>alert(1)</script>" not in html
@@ -650,3 +653,22 @@ def test_page_blocks_framing_and_loads_no_third_party_until_asked():
     assert _SCRIPT.startswith("if (window.top !== window.self)")
     assert "<iframe" not in html and 'id="ticker-load"' in html and 'id="privacidad"' in html
     assert "require-trusted-types-for 'script'" in html and "'self'" not in html.split("Content-Security-Policy")[1].split('">')[0]
+
+
+def test_every_figure_card_shows_a_seal_next_to_the_number():
+    html = _plain_html()
+    cards = re.findall(r'<article class="card reveal spot"[^>]*data-key=.*?</article>', html, re.S)
+    assert len(cards) == 8
+    for card in cards:
+        assert "sello-no" in card or ("sello-si" in card and "<q>" in card and "Fuente" in card)
+
+
+def test_figure_with_altered_number_is_not_shown_as_verified():
+    verified = _verified_fixture()
+    verified["revenue"] = _cv(9999.0, "Ingresos", "Revenue $ 1,100")
+    fcf, cagr = _fcf_cagr()
+    html = build_html_report(
+        empresa_ejemplo="X", filing_doc_id="CIK0000000001-0000000001-26-000001",
+        verified=verified, fcf=fcf, cagr=cagr,
+    )
+    assert "9,999" not in html and "9999" not in html

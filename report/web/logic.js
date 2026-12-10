@@ -71,11 +71,12 @@ var QL = (function () {
     var cagr = cited && cited.cagr && typeof cited.cagr.value === "number" && figure(cited, "revenue") ? cited.cagr.value : null;
     fact("Crecimiento de ingresos (CAGR)", "(ingreso final / ingreso inicial)^(1/años) − 1",
       cagr === null ? NV : pct(cagr * 100, 2), "PASA si es > 0%", cagr === null ? null : cagr > 0,
-      cagr === null ? null : figure(cited, "revenue").citation.frase_exacta, "Los ingresos no crecen: busca la causa en el reporte.");
+      cagr === null ? null : (cited.cagr.quotes || [figure(cited, "revenue").citation]).map(cite).join(" "), "Los ingresos no crecen: busca la causa en el reporte.");
+    function cite(q) { return "[10-K SEC EDGAR | " + (q.seccion || "") + " | «" + q.frase_exacta.replace(/\s+/g, " ") + "»]"; }
     var rev = figure(cited, "revenue"), ni = figure(cited, "net_income");
     var margin = rev && ni && rev.value > 0 ? (ni.value / rev.value) * 100 : null;
     fact("Margen neto", "utilidad neta / ingresos", margin === null ? NV : pct(margin), "PASA si es ≥ 10%",
-      margin === null ? null : margin >= 10, margin === null ? null : ni.citation.frase_exacta,
+      margin === null ? null : margin >= 10, margin === null ? null : cite(ni.citation) + " " + cite(rev.citation),
       "Margen bajo: revisa los costos en el estado de resultados.");
 
     var failed = filters.filter(function (f) { return f.state === "NO PASA"; });
@@ -94,11 +95,11 @@ var QL = (function () {
     function metric(label, value, signed, suffix, layer, note) {
       return { label: label, value: value, signed: signed, suffix: suffix, layer: value === null ? "sin-fuente" : layer, note: value === null ? NV : note };
     }
-    var citedNote = cited ? "Fuente: " + cited.fuente + " · Fecha del reporte: " + cited.fecha : NV;
     var metrics = [
       metric("P/E", pe, false, "", "ejemplo", "tu precio ÷ ganancia por acción inventada"),
-      metric("Crecimiento", cagr === null ? null : cagr * 100, true, "%", "A", citedNote),
-      metric("Margen neto", margin, false, "%", "A", citedNote)
+      metric("Crecimiento", cagr === null ? null : cagr * 100, true, "%", "A",
+        cagr === null ? NV : "Calculado: " + (cited.cagr.quotes || [rev.citation]).map(cite).join(" ")),
+      metric("Margen neto", margin, false, "%", "A", margin === null ? NV : "Calculado: " + cite(ni.citation) + " ÷ " + cite(rev.citation))
     ];
 
     return { ok: true, metrics: metrics, passed: passed, missing: missing, ticker: ticker, name: c.nombre, price: price, horizon: horizon, horizonLabel: HORIZONS[horizon],

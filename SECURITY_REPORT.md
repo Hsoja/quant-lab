@@ -168,3 +168,20 @@ Veredicto: 🟡 aprobado con riesgos. Versión anterior publicada: `84d7031`.
 | Escáneres | `pip-audit`, `bandit`, `semgrep`, `gitleaks` sin hallazgos |
 
 Abierto: QL-P3 (correo en commits antiguos). No verificado: OWASP ZAP, cabeceras y TLS, celular físico, Safari.
+
+## 2026-12-09 — Verificador V2 (rama feat/verificador-v2, sin subir)
+
+Cambio: compuerta en `verify/verifier.py` (fuente, sección, frase, link oficial y número) antes de dibujar cualquier cifra del reporte.
+
+| Herramienta | Resultado |
+| --- | --- |
+| pytest | 135 pasan, 1 omitida (red real) |
+| bandit (severidad media o más) | sin hallazgos |
+| semgrep (p/python, p/javascript) | 0 hallazgos |
+| pip-audit (requirements.txt) | sin vulnerabilidades conocidas |
+| gitleaks (historial y directorio) | sin secretos |
+| Chromium 375 px | sin desborde, sin errores, 0 peticiones al cargar |
+
+Revisión del diff: único enlace externo nuevo, `https://www.sec.gov/Archives/...` (armado con un id validado por regex). Sin dependencias nuevas, rutas, llamadas de red ni `innerHTML`/`eval`.
+
+Riesgos y no verificado: la sección es una etiqueta de `extract/` y no se comprueba contra el documento; la página de ejemplo no reabre el 10-K; celular físico, Safari, lector de pantalla y OWASP ZAP sin probar; lista de 27 puntos pendiente antes de publicar. Veredicto: 🟡.

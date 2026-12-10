@@ -143,3 +143,12 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
 
 .ticker-load { display: block; height: 100%; margin: 0 auto; border: 0; background: none; color: var(--accent-strong); font-size: .82rem; font-weight: 700; cursor: pointer; }
 #privacidad summary { cursor: pointer; font-weight: 700; }
+
+/* Verificador V2: la cita va junto al número; lo no verificado, en rojo. */
+.sello { margin-top: 8px; font-size: .74rem; line-height: 1.45; text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; font-weight: 400; }
+.sello ul { margin: 4px 0 0; padding-left: 16px; }
+.sello small { display: block; margin-top: 4px; opacity: .75; }
+.sello-si > b { color: #166534; }
+.sello-no { color: #b91c1c; font-weight: 700; }
+.origen-ejemplo { color: #b91c1c; border-color: #fca5a5; }
+.badge-warn { background: var(--bad-tint); color: #b91c1c; border: 1px solid #fca5a5; }

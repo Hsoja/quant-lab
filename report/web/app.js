@@ -54,12 +54,14 @@
       var f = QL.figure(c, pair[0]);
       var item = el("div", "cifra");
       if (!f) {
-        add(item, el("b", "", pair[1] + ": "), el("span", "nv", "no verificado"), el("small", "", "Fuente: no verificado · Fecha del reporte: no verificado"));
+        add(item, el("b", "", pair[1] + ": "), el("span", "nv", "NO VERIFICADO"));
       } else {
-        add(item, el("b", "", pair[1] + ": " + QL.money(f.value)), el("small", "", "Fuente: " + c.fuente + " · Fecha del reporte: " + c.fecha + " · " + f.citation.seccion + " · " + c.doc_id));
-        var d = el("details");
-        add(d, el("summary", "", "Frase exacta"), el("blockquote", "", f.citation.frase_exacta));
-        item.appendChild(d);
+        var box = el("div", "sello sello-si"), src = el("a", "", c.fuente + " " + c.doc_id);
+        if (String(c.url || "").indexOf("https://www.sec.gov/") === 0) { src.href = c.url; src.target = "_blank"; src.rel = "noopener noreferrer"; }
+        add(box, el("b", "", "VERIFICADO"), el("span", "", " ["), src,
+          el("span", "", " | " + f.citation.seccion + " | "), el("q", "", f.citation.frase_exacta.replace(/\s+/g, " ")),
+          el("span", "", "] · Fecha del reporte: " + c.fecha));
+        add(item, el("b", "", pair[1] + ": " + QL.money(f.value)), box);
       }
       out.push(item);
     });
@@ -178,7 +180,7 @@
         num.setAttribute("aria-hidden", "true");
         counters.push([num, m]);
         add(card, num, el("span", "sr-only", formatMetric(m, m.value)),
-          el("span", "origen origen-" + m.layer, m.layer === "A" ? "CAPA A - VERIFICADO" : QL.EJ), el("small", "", m.note));
+          el("span", "origen origen-" + m.layer, m.layer === "A" ? "CAPA A" : QL.EJ), el("small", "", m.note));
       }
       grid.appendChild(card);
     });
@@ -228,9 +230,9 @@
       td("Fórmula", el("code", "", f.formula));
       td("Valor", el("span", f.value === QL.NV ? "nv" : "", f.value));
       td("Regla", el("span", "", f.rule));
-      var src = td("Fuente + Fecha", el("span", "origen origen-" + f.layer, f.layer === "A" ? "CAPA A - VERIFICADO" : f.layer === "ejemplo" ? QL.EJ : "NO VERIFICADO"));
+      var src = td("Fuente + Fecha", el("span", "origen origen-" + f.layer, f.layer === "A" ? "CAPA A - CALCULADO" : f.layer === "ejemplo" ? QL.EJ : "NO VERIFICADO"));
       src.appendChild(el("small", "", "Fuente: " + f.source + " · Fecha del reporte: " + f.date));
-      if (f.quote) add(src, add(el("details"), el("summary", "", "Frase exacta"), el("blockquote", "", f.quote)));
+      if (f.quote) add(src, el("blockquote", "", f.quote));
       td("Estado", el("span", "estado estado-" + (f.state === "PASA" ? "si" : f.state === "NO PASA" ? "no" : "nv"), f.state));
       body.appendChild(tr);
     });

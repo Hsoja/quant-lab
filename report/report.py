@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from calc.fcf import CagrResult, FcfResult
 from extract.facts import CitedValue
+from verify.verifier import check_stored, gate_cagr, gate_fcf, official_url
 
 DISCLAIMER = "**Análisis informativo, no asesoría financiera.**"
 
@@ -62,9 +63,10 @@ def _figures_section(verified: dict) -> str:
         if cv.no_verificado:
             cita = "no verificado" + (f" — {cv.nota}" if cv.nota else "")
         elif cv.derivado:
-            cita = "derivado (ver componentes de esta misma tabla)"
+            cita = "CALCULADO, derivado (ver componentes de esta misma tabla)"
         else:
-            cita = f"{cv.citation.doc_id}, {cv.citation.seccion}: “{cv.citation.frase_exacta}”"
+            cita = (f"[{cv.citation.doc_id}]({official_url(cv.citation.doc_id)}), {cv.citation.seccion}: "
+                    f"“{cv.citation.frase_exacta}”")
         lines.append(f"| {label} | {_fmt_money(cv.value)} | {cita} |")
     return "\n".join(lines)
 
@@ -88,6 +90,9 @@ def build_report(
     cagr: CagrResult,
     resumen_cambios: str | None = None,
 ) -> str:
+    verified = check_stored(verified)
+    cagr = gate_cagr(cagr, verified.get("revenue_series"))
+    fcf = gate_fcf(fcf, verified)
     parts = [
         f"# Reporte — {empresa_ejemplo} ({filing_doc_id})",
         "",
