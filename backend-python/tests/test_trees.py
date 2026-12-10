@@ -264,3 +264,59 @@ def test_overfit_demo_numbers_are_the_same_and_not_retouched():
 @needs_node
 def test_node_trees_test_passes():
     subprocess.run(["node", str(ROOT / "frontend" / "js" / "trees.test.js")], check=True)
+
+
+# --- Seguridad y contenido de la página ---
+import re  # noqa: E402
+
+FRONTEND = ROOT / "frontend"
+FULL_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+            "connect-src 'none'; base-uri 'none'; form-action 'none'")
+# Los estilos solo pueden venir de clases CSS.
+INLINE_STYLE = re.compile(r"""style\s*=|<style\b|\.style\b|cssText|setAttribute(NS)?\([^)]*["']style["']"""
+                          r"""|createElement\(\s*["']style["']""", re.IGNORECASE)
+
+
+def page():
+    return (FRONTEND / "trees.html").read_text(encoding="utf-8")
+
+
+def test_trees_page_has_the_exact_csp():
+    assert f'<meta http-equiv="Content-Security-Policy" content="{FULL_CSP}">' in page()
+
+
+def test_no_inline_styles_anywhere_in_the_frontend():
+    files = [p for p in FRONTEND.rglob("*") if p.suffix in {".html", ".js"}]
+    assert len(files) >= 7
+    for f in files:
+        assert not INLINE_STYLE.search(f.read_text(encoding="utf-8")), f.name
+
+
+@pytest.mark.parametrize("bad", ['<p style="color:red">', "<style>p{}</style>", 'el.style.color = "red"',
+                                 'el.style["color"] = 1', 'el.cssText = "x"', 'el.setAttribute("style", "x")',
+                                 "el.setAttribute('style','x')", 'document.createElement("style")'])
+def test_inline_style_rule_catches_bad_code(bad):
+    assert INLINE_STYLE.search(bad)
+
+
+def test_trees_script_does_not_read_the_url_or_write_markup():
+    js = TREES_JS.read_text(encoding="utf-8")
+    assert not re.search(r"location\.|URLSearchParams|document\.write|setTimeout\(\s*[\"']", js)
+
+
+def test_page_table_matches_the_fixed_data():
+    rows = re.findall(r"<tr><td>\d</td><td>(\d+)</td><td>(\d+)</td><td>(Sí|No)</td></tr>", page())
+    assert [[int(s), int(c)] for s, c, _ in rows] == ROWS
+    assert [1 if v == "Sí" else 0 for _, _, v in rows] == LABELS
+
+
+def test_page_is_marked_as_unverified_example():
+    html = page()
+    assert "Ejemplo, no verificado" in html
+    assert not re.search(r"\b(compra|vende)\b", html, re.IGNORECASE)
+
+
+def test_manual_figures_without_data_are_not_shown():
+    for f in FRONTEND.rglob("*"):
+        if f.is_file():
+            assert not re.search(r"0\.0102|0\.0007", f.read_text(encoding="utf-8")), f.name

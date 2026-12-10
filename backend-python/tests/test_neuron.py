@@ -60,7 +60,7 @@ def test_no_forbidden_apis(pattern):
 
 
 # Lista fija de scripts permitidos (rutas relativas a frontend/). Añadir uno requiere decisión explícita.
-ALLOWED_SCRIPTS = {"js/neuron.js", "js/formulas.js"}
+ALLOWED_SCRIPTS = {"js/neuron.js", "js/formulas.js", "js/trees.js"}
 REQUIRED_CSP = ["default-src 'none'", "script-src 'self'", "connect-src 'none'",
                 "base-uri 'none'", "form-action 'none'"]
 
