@@ -117,3 +117,35 @@ def test_bad_seed_is_rejected(seed):
 def test_mulberry32_known_values():
     rand = mulberry32(42)
     assert [round(rand(), 6) for _ in range(6)] == [0.601104, 0.448291, 0.852466, 0.669734, 0.174814, 0.526593]
+
+
+# --- Bosque con semilla 42 ---
+from models.forest import (bootstrap_indices, build_forest, majority_vote,  # noqa: E402
+                           predict_forest)
+
+
+def test_bootstrap_rows_with_seed_42():
+    samples = bootstrap_indices(6, 3, 42)
+    assert [[i + 1 for i in sample] for sample in samples] == [
+        [4, 3, 6, 5, 2, 4], [2, 4, 6, 3, 2, 6], [5, 2, 2, 4, 5, 4]]
+
+
+def test_forest_votes_by_majority():
+    forest = build_forest(ROWS, LABELS, 3, 2, 42)
+    assert [(t["feature"], t["threshold"]) for t in forest] == [(0, 5.0), (1, 5.5), (0, 5.0)]
+    assert predict_forest(forest, [6, 7]) == {"votes": [0, 0, 1], "pred": 0}
+    assert predict_forest(forest, [4, 3]) == {"votes": [0, 0, 0], "pred": 0}
+    assert predict_forest(forest, [8, 2]) == {"votes": [1, 1, 1], "pred": 1}
+    assert majority_vote([1, 0, 1]) == 1 and majority_vote([0, 0, 1]) == 0
+
+
+@pytest.mark.parametrize("votes", [[], [1, 0], [1, 2, 0], [True, 0, 1]])
+def test_bad_votes_are_rejected(votes):
+    with pytest.raises(ValueError):
+        majority_vote(votes)
+
+
+@pytest.mark.parametrize("n_trees", [0, 2, 27, 3.0, "3", True])
+def test_bad_tree_count_is_rejected(n_trees):
+    with pytest.raises(ValueError):
+        build_forest(ROWS, LABELS, n_trees)
