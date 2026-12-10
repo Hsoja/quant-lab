@@ -74,3 +74,9 @@ https://app.notion.com/p/43148bc739968113a08aed644edb3df4
 - Corregido: un tope de JavaScript sin prueba que lo vigilara.
 - No verificado: celular real, Firefox, Safari, GitHub Pages, semgrep.
 - Pendiente: replicar el ejemplo desde un clon limpio, PR y merge (los hace quien mantiene el repo).
+
+## 2026-12-10 — ML Lab: Fase 5, bloque técnico, en revisión
+- Hecho: accesibilidad, rótulos, metadatos, pruebas comunes de las páginas, README de ML Lab y lista de 27 puntos.
+- Corregido: desborde numérico en la regresión lineal, texto pequeño en un gráfico y tablas sin acceso por teclado.
+- No verificado: celular real, Safari, Firefox, lector de pantalla, semgrep, ZAP y puntos 14, 23, 25 y 26 de la lista.
+- Pendiente: PR y merge; el bloque público (Pages, portafolio, demo y post) se decide paso a paso.

@@ -342,3 +342,49 @@ selección manual de un archivo con el ratón y la lista de 27 puntos.
 
 **Riesgos residuales:** la página puede incrustarse en otro sitio si se publica; con pocas filas la puntuación
 de rareza es inestable; en un CSV de 2 columnas una coma decimal (`1,5`) no se puede distinguir de dos valores.
+
+## ML Lab: Fase 5, revisión de toda la app (2026-12-10, MODO A)
+
+Rama `feat/ml-fase-5-pulido`. No se publicó nada ni se tocó `gh-pages`. Se aplican los puntos de MODO A.
+
+| # | Control (severidad) | Probado | Evidencia o motivo |
+| --- | --- | --- | --- |
+| 01 | Autenticación en servidor (C) | N/A | No hay servidor ni cuentas |
+| 02 | Llaves fuera del navegador (C) | SÍ | `gitleaks` en todo el historial, incluida `gh-pages`; sin claves en `frontend/`; `llm/` las lee del entorno |
+| 03 | Control de dueño (C) | N/A | No hay datos por usuario |
+| 04 | HTTPS (A) | SÍ | `test_get_rejects_non_https_scheme`, `test_fetch_price_chart_rejects_non_https_scheme`, `test_no_forbidden_apis` |
+| 05 | Contraseñas (C) | N/A | No hay contraseñas |
+| 06 | Validación (A) | SÍ | `test_inputs`, `test_dataset`, `test_kmeans`, `test_isolation`, `test_web_logic`, `test_local` |
+| 07 | XSS (A) | SÍ | Pruebas de escape en `test_html_report`; CSV hostiles en Chrome headless |
+| 08 | Registro y alertas (M) | N/A | No hay inicio de sesión |
+| 09 | Rutas de administración (C) | N/A | No hay rutas |
+| 10 | Consultas parametrizadas (C) | N/A | No hay base de datos |
+| 11 | Variables de entorno (C) | SÍ | Solo `.env.example` versionado; ningún prefijo `PUBLIC_` |
+| 12 | Límite de peticiones (M) | N/A | No hay servidor |
+| 13 | CORS (A) | N/A | No hay servidor |
+| 14 | Cabeceras (M) | **NO VERIFICADO** | CSP exacta probada en cada página (`test_pages`); HSTS, `nosniff` y `X-Frame-Options` dependen del alojamiento |
+| 15 | Cookies (A) | N/A | No hay cookies |
+| 16 | CSRF (A) | N/A | No hay formularios que envíen |
+| 17 | Recuperación de contraseña (A) | N/A | No hay cuentas |
+| 18 | Archivos subidos (A) | N/A | Nada se sube; el CSV local se valida en el punto 06 |
+| 19 | Precios en el servidor (C) | N/A | No hay pagos |
+| 20 | Debug apagado (A) | N/A | No hay servidor |
+| 21 | Dependencias vulnerables (M) | SÍ | `pip-audit` en ambos `requirements.txt` |
+| 22 | Paquetes sin uso (M) | SÍ | Todos se importan salvo `anyio`, que fija una versión mínima de una dependencia de `anthropic` |
+| 23 | Archivos expuestos (A) | **NO VERIFICADO** | `gh-pages` solo tiene 3 archivos, sin `.env`; no se pidió ninguna URL pública |
+| 24 | Historial de Git (C) | SÍ | `gitleaks git . --log-opts=--all`, sin hallazgos |
+| 25 | Llave comprometida (C) | **NO VERIFICADO** | No se conoce ningún incidente en este repo; no hay revocación que demostrar |
+| 26 | Revisión a fondo (A) | **NO VERIFICADO** | ML Lab y el diff revisados; el núcleo de Quant Lab solo por patrones y pruebas, no línea por línea |
+| 27 | Pruebas e informe (A) | SÍ | Esta sección |
+
+**Conteo:** Probado SÍ: 9 · NO: 0 · NO VERIFICADO: 4 · N/A: 14 (total 27).
+
+Según la lista, los puntos 23, 25 y 26 (severidad C o A) **bloquean publicar** hasta cerrarlos o aceptarlos.
+
+### Pulido y accesibilidad
+
+- **Corregido:** `fit_line` y `mse` devolvían `nan`/`inf` con números enormes; etiquetas del gráfico del playground de unos 9 px a 375 px; tablas con desplazamiento sin acceso por teclado; solo 2 páginas comparaban la CSP completa; el README decía que todos los modelos usaban NumPy.
+- **Chrome y Edge headless, las 5 páginas a 375 px:** sin desborde, texto de gráficos de al menos 11 px, todos los controles alcanzables con tabulador, con foco visible y nombre, sin animaciones con movimiento reducido, sin mensajes en consola ni peticiones externas.
+- **Contraste** calculado desde el CSS (`test_pages`): texto ≥ 4.5 y foco ≥ 3.
+- **No verificado:** celular real, Safari, Firefox, lector de pantalla, GitHub Pages, enlaces externos, `semgrep` y OWASP ZAP.
+- **Riesgo aceptado:** las páginas se pueden incrustar en un `iframe` (ver `docs/SECURITY.md`).
