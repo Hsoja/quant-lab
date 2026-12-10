@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Módulo 2 · Árboles · ML Lab</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="wrap">
+  <p><a href="index.html">← ML Lab</a></p>
+  <h1>Árboles</h1>
+  <p class="lead">Un árbol decide con preguntas «si… entonces…». Un bosque pregunta a varios árboles y vota.</p>
+  <p class="tag">🧪 Ejemplo, no verificado: todos los datos son inventados para aprender. No son datos reales ni una recomendación.</p>
+
+  <section class="panel" aria-labelledby="h-data">
+    <h2 id="h-data">1. Los datos: ¿voy al gym?</h2>
+    <table class="data">
+      <thead><tr><th scope="col">Fila</th><th scope="col">Sueño (h)</th><th scope="col">Cansancio (0–10)</th><th scope="col">¿Va?</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>8</td><td>2</td><td>Sí</td></tr>
+        <tr><td>2</td><td>7</td><td>3</td><td>Sí</td></tr>
+        <tr><td>3</td><td>8</td><td>8</td><td>No</td></tr>
+        <tr><td>4</td><td>4</td><td>2</td><td>No</td></tr>
+        <tr><td>5</td><td>6</td><td>4</td><td>Sí</td></tr>
+        <tr><td>6</td><td>7</td><td>9</td><td>No</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel" aria-labelledby="h-split">
+    <h2 id="h-split">2. ¿Qué pregunta separa mejor?</h2>
+    <p class="formula">Gini = 1 − Σ pₖ²  ·  Entropía H = −Σ pₖ log₂ pₖ</p>
+    <p>Con 3 «sí» y 3 «no», la raíz tiene Gini 0.5. El árbol prueba cada corte y se queda con el de menor Gini (★).</p>
+    <div class="scroll">
+      <table class="data">
+        <thead><tr><th scope="col">Corte</th><th scope="col">Izquierda (sí / no)</th><th scope="col">Derecha (sí / no)</th><th scope="col">Gini</th><th scope="col">Entropía</th></tr></thead>
+        <tbody id="splits"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-try">
+    <h2 id="h-try">3. Prueba un día</h2>
+    <div class="row"><label for="sleep">Sueño (h)</label><input id="sleep" type="range" min="0" max="12" step="0.5" value="6"><output id="sleep-out" for="sleep"></output></div>
+    <div class="row"><label for="tired">Cansancio</label><input id="tired" type="range" min="0" max="10" step="0.5" value="7"><output id="tired-out" for="tired"></output></div>
+    <div class="row"><label for="depth">Profundidad máxima</label><input id="depth" type="range" min="1" max="4" step="1" value="2"><output id="depth-out" for="depth"></output></div>
+    <h2>Un árbol</h2>
+    <div id="rules"></div>
+    <p class="label" id="tree-pred" aria-live="polite"></p>
+    <h2>Un bosque</h2>
+    <p class="note">Cada árbol aprende de 6 filas sorteadas (se pueden repetir) con la semilla 42, así que el resultado siempre es el mismo. Es un bosque simplificado: sortea filas, no variables.</p>
+    <div class="row"><label for="ntrees">Árboles (impar)</label><input id="ntrees" type="range" min="1" max="25" step="2" value="3"><output id="ntrees-out" for="ntrees"></output></div>
+    <div class="scroll">
+      <table class="data">
+        <thead><tr><th scope="col">Árbol</th><th scope="col">Filas sorteadas</th><th scope="col">Primera pregunta</th><th scope="col">Voto</th></tr></thead>
+        <tbody id="votes"></tbody>
+      </table>
+    </div>
+    <p class="label" id="forest-pred" aria-live="polite"></p>
+    <p class="error" id="tree-error" role="alert"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-over">
+    <h2 id="h-over">4. ¿Memorizar o generalizar?</h2>
+    <p>Otro conjunto inventado: la regla es «va si el cansancio es 5 o menos», pero una de las 12 filas está mal etiquetada a propósito. Se mide con 12 puntos nuevos.</p>
+    <table class="data">
+      <thead><tr><th scope="col">Modelo</th><th scope="col">Aciertos al entrenar</th><th scope="col">Aciertos con puntos nuevos</th></tr></thead>
+      <tbody id="overfit"></tbody>
+    </table>
+    <p id="overfit-note"></p>
+    <p class="note">Un árbol profundo puede memorizar hasta la fila equivocada.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-boost">
+    <h2 id="h-boost">5. Boosting: corregir lo que falta</h2>
+    <p class="formula">F₀ = media de y  ·  Fₘ = Fₘ₋₁ + 0.5 × tocón ajustado a (y − Fₘ₋₁)</p>
+    <p>Datos: x = 1, 2, 3, 4 · y = 2, 4, 8, 10. Cada paso añade un árbol de una sola pregunta sobre los errores que quedan.</p>
+    <div class="row"><label for="rounds">Pasos (m)</label><input id="rounds" type="range" min="0" max="14" step="1" value="2"><output id="rounds-out" for="rounds"></output></div>
+    <div class="scroll">
+      <table class="data">
+        <thead><tr><th scope="col">x</th><th scope="col">y</th><th scope="col">Predicción</th><th scope="col">Residuo</th></tr></thead>
+        <tbody id="boost-rows"></tbody>
+      </table>
+    </div>
+    <p class="label" id="mse-now" aria-live="polite"></p>
+    <svg id="mse-chart" class="chart" viewBox="0 0 300 160" role="img" aria-label="Error cuadrático medio según el número de pasos"></svg>
+    <p class="note">Un error muy bajo en 4 puntos no significa que el modelo acierte con datos nuevos.</p>
+    <p class="error" id="boost-error" role="alert"></p>
+  </section>
+</main>
+<script src="js/trees.js"></script>
+</body>
+</html>

@@ -49,3 +49,11 @@ svg { width:100%; height:auto; background:#fff; border-radius:12px; }
 .step { fill:var(--blue); stroke:#000; stroke-width:1; }
 @media (min-width:700px) { .grid { grid-template-columns:repeat(2,1fr); } }
 @media (min-width:1000px) { .grid { grid-template-columns:repeat(3,1fr); } }
+
+/* Módulo 2: árboles */
+.scroll { overflow-x:auto; }
+.data { width:100%; border-collapse:collapse; background:#fff; border-radius:8px; font-size:.9rem; }
+.data th, .data td { padding:6px 8px; text-align:left; border-bottom:1px solid var(--soft); }
+.chart { max-width:560px; display:block; }
+.best td { font-weight:700; background:#BFD7FF; }
+.rules { list-style:none; padding-left:1rem; margin:.2rem 0; border-left:3px solid var(--blue); }

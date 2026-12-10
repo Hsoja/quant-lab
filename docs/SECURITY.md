@@ -105,3 +105,14 @@ Revisar y ampliar esta tabla en cada fase que añada una superficie nueva.
 | Spoofing / engaño | Un dato inventado parece real, sobre todo las banderas rojas de una empresa real | Etiquetas "SIMULADO" / "EJEMPLO - NO VERIFICADO", "datos inventados" en el título, y sin fuente = "no verificado" |
 
 Esto sustituye a las notas anteriores que decían que la página no usa `localStorage`.
+
+## Módulo ML Lab: Árboles (Fase 3)
+
+| STRIDE | Riesgo | Mitigación |
+| --- | --- | --- |
+| Tampering / XSS | Inyección de script en `trees.html` | CSP `default-src 'none'`, `script-src 'self'`; sin `innerHTML`, `eval`, scripts inline ni estilos inline; todo con `textContent`; no lee la URL (hay pruebas) |
+| Denial of Service | Una entrada extrema cuelga la pestaña | Solo deslizadores; topes de filas (200), profundidad (4), árboles (25) y pasos (50) |
+| Spoofing / engaño | Un ejemplo inventado parece real | La página dice "Ejemplo, no verificado"; sin datos reales ni recomendaciones |
+| Information disclosure | Datos personales o secretos | La página no recoge, envía ni guarda nada |
+
+Riesgo residual: sin cabeceras `frame-ancestors` no se evita que la página se incruste si se publica en GitHub Pages.

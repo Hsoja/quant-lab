@@ -60,3 +60,10 @@ https://app.notion.com/p/43148bc739968113a08aed644edb3df4
 - Pendiente: Dependabot #13 (anthropic, salto mayor, requiere pruebas), #14 y #15.
 - Pendiente: purga de commits viejos con GitHub Support.
 - Pendiente: revisión en navegador y celular real.
+
+## 2026-12-10 — ML Lab: Fase 3 (Árboles), en revisión
+- Hecho: árbol CART (Gini), bosque con semilla, boosting, página trees.html y ejemplo de 6 filas documentado en docs/temario.md.
+- Verificado: pytest 155 (1 omitida) y 180, Node OK, bandit, pip-audit y gitleaks limpios.
+- Decisión: las cifras de MSE del Manual quedan "no verificado"; en la demo de sobreajuste el bosque no mejora al árbol y así se muestra.
+- No verificado: celular real, Firefox, Safari, GitHub Pages, semgrep, uso manual de la página.
+- Pendiente: replicar el ejemplo desde un clon limpio, PR y merge (los hace quien mantiene el repo).
