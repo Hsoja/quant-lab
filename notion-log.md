@@ -80,3 +80,22 @@ https://app.notion.com/p/43148bc739968113a08aed644edb3df4
 - Corregido: desborde numérico en la regresión lineal, texto pequeño en un gráfico y tablas sin acceso por teclado.
 - No verificado: celular real, Safari, Firefox, lector de pantalla, semgrep, ZAP y puntos 14, 23, 25 y 26 de la lista.
 - Pendiente: PR y merge; el bloque público (Pages, portafolio, demo y post) se decide paso a paso.
+
+## 2026-12-10 — Pausa hasta la próxima semana: estado
+- Fases 3 y 4: fusionadas en `main`.
+- Fase 5, Bloque A: en la rama `feat/ml-fase-5-pulido`, **sin fusionar**. Falta PR y merge.
+- Fase 5, Bloque B (publicar en Pages, portafolio, demo, LinkedIn): **sin ejecutar**. ML Lab no está publicado.
+- Decisión pendiente: el nombre de pila que aparece en `SPEC.md:362` y `SECURITY_REPORT.md:103`.
+- Bloquean publicar hasta cerrarlos o aceptarlos: puntos 23, 25 y 26 de la lista de 27. El punto 14 sigue no verificado.
+
+Pendientes:
+- [ ] Probar en celular real (NO VERIFICADO)
+- [ ] Probar en Firefox (NO VERIFICADO)
+- [ ] Probar en Safari (NO VERIFICADO)
+- [ ] Probar con lector de pantalla (NO VERIFICADO)
+- [ ] `semgrep` (NO VERIFICADO)
+- [ ] OWASP ZAP (NO VERIFICADO)
+- [ ] Dependabot: fusionar #14 y #15; no fusionar #13 (sin APIs)
+- [ ] Archivar `ml-lab`
+- [ ] Pedir a GitHub Support la purga de commits viejos
+- [ ] Evaluador Financiero con datos verificados: fase aparte, primero el plan
