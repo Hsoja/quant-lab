@@ -21,8 +21,12 @@ def fit_line(x, y):
     dx = x - x.mean()
     if np.all(dx == 0):
         raise ValueError("x must not be constant")
-    slope = float(np.dot(dx, y - y.mean()) / np.dot(dx, dx))
-    return slope, float(y.mean() - slope * x.mean())
+    with np.errstate(over="ignore", invalid="ignore"):  # el desborde se detecta abajo
+        slope = float(np.dot(dx, y - y.mean()) / np.dot(dx, dx))
+        intercept = float(y.mean() - slope * x.mean())
+    if not (np.isfinite(slope) and np.isfinite(intercept)):
+        raise ValueError("values are too large to fit a line")
+    return slope, intercept
 
 
 def predict(slope, intercept, x):
@@ -35,7 +39,11 @@ def predict(slope, intercept, x):
 def mse(x, y, slope, intercept):
     """Error cuadrático medio de la línea sobre los puntos."""
     x, y = _clean_xy(x, y)
-    return float(np.mean((predict(slope, intercept, x) - y) ** 2))
+    with np.errstate(over="ignore", invalid="ignore"):
+        result = float(np.mean((predict(slope, intercept, x) - y) ** 2))
+    if not np.isfinite(result):
+        raise ValueError("values are too large for the mean squared error")
+    return result
 
 
 def gradient_descent(grad, theta0, lr, steps):
