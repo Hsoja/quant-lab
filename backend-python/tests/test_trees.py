@@ -1,0 +1,119 @@
+"""Fase 3: árboles. El conjunto de 6 filas está documentado en docs/temario.md (Módulo 2)."""
+import math
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from models.rng import mulberry32  # noqa: E402
+from models.tree import (best_split, build_tree, candidate_splits, entropy,  # noqa: E402
+                         gini, predict, split_impurity)
+
+# Conjunto fijo (ejemplo inventado, no verificado): [horas de sueño, cansancio], ¿va al gym?
+ROWS = [[8, 2], [7, 3], [8, 8], [4, 2], [6, 4], [7, 9]]
+LABELS = [1, 1, 0, 0, 1, 0]
+
+
+def h(ones, zeros):
+    """Entropía escrita a mano para las pruebas."""
+    n = ones + zeros
+    return sum(-(k / n) * math.log2(k / n) for k in (ones, zeros) if k)
+
+
+def test_root_impurity():
+    assert gini(LABELS) == pytest.approx(0.5)
+    assert entropy(LABELS) == pytest.approx(1.0)
+
+
+# (variable, umbral, Gini ponderado, entropía ponderada) calculados paso a paso en docs/temario.md
+ROOT_SPLITS = [
+    (0, 5.0, 5 / 6 * (12 / 25), 5 / 6 * h(3, 2)),
+    (0, 6.5, 0.5, 1.0),
+    (0, 7.5, 0.5, 1.0),
+    (1, 2.5, 0.5, 1.0),
+    (1, 3.5, 4 / 9, h(2, 1)),
+    (1, 6.0, 4 / 6 * (6 / 16), 4 / 6 * h(3, 1)),
+    (1, 8.5, 5 / 6 * (12 / 25), 5 / 6 * h(3, 2)),
+]
+
+
+def test_every_root_split_matches_the_hand_table():
+    splits = candidate_splits(ROWS, LABELS)
+    assert [(s["feature"], s["threshold"]) for s in splits] == [(f, t) for f, t, _, _ in ROOT_SPLITS]
+    for split, (_, _, g, e) in zip(splits, ROOT_SPLITS):
+        assert split["gini"] == pytest.approx(g)
+        assert split["entropy"] == pytest.approx(e)
+
+
+def test_best_root_split_and_information_gain():
+    best = best_split(ROWS, LABELS)
+    assert (best["feature"], best["threshold"]) == (1, 6.0)
+    assert best["gini"] == pytest.approx(0.25)
+    assert entropy(LABELS) - best["entropy"] == pytest.approx(0.4591, abs=1e-4)
+
+
+def test_tree_structure_and_predictions():
+    assert build_tree(ROWS, LABELS, 2) == {
+        "leaf": False, "feature": 1, "threshold": 6.0,
+        "left": {"leaf": False, "feature": 0, "threshold": 5.0,
+                 "left": {"leaf": True, "pred": 0, "n0": 1, "n1": 0},
+                 "right": {"leaf": True, "pred": 1, "n0": 0, "n1": 3}},
+        "right": {"leaf": True, "pred": 0, "n0": 2, "n1": 0},
+    }
+    tree = build_tree(ROWS, LABELS, 2)
+    assert [predict(tree, p) for p in ([8, 2], [4, 3], [6, 7])] == [1, 0, 0]
+
+
+# --- Casos límite ---
+def test_single_class_node_is_a_leaf():
+    assert gini([1, 1, 1]) == 0 and entropy([1, 1, 1]) == 0 and entropy([0]) == 0
+    assert build_tree([[8, 2], [7, 3]], [1, 1], 3) == {"leaf": True, "pred": 1, "n0": 0, "n1": 2}
+
+
+def test_identical_rows_have_no_split_and_tie_predicts_no():
+    rows = [[7, 3]] * 4
+    assert candidate_splits(rows, [1, 0, 1, 0]) == []
+    assert best_split(rows, [1, 0, 1, 0]) is None
+    assert build_tree(rows, [1, 0, 1, 0], 2) == {"leaf": True, "pred": 0, "n0": 2, "n1": 2}
+    assert build_tree(rows, [1, 1, 1, 0], 2)["pred"] == 1
+
+
+@pytest.mark.parametrize("left,right", [([], [0, 1]), ([0, 1], []), ([], [])])
+def test_split_with_an_empty_side_is_rejected(left, right):
+    with pytest.raises(ValueError):
+        split_impurity(left, right)
+
+
+@pytest.mark.parametrize("measure", [gini, entropy])
+def test_empty_node_is_rejected_instead_of_dividing_by_zero(measure):
+    with pytest.raises(ValueError):
+        measure([])
+
+
+# --- Validaciones ---
+@pytest.mark.parametrize("rows,labels", [
+    ([], []), ([[8, 2]], [1, 0]), ([[8, 2]], [2]), ([[8, 2]], [True]), ([[8, 2]], [1.0]),
+    ([[float("nan"), 2]], [1]), ([[8, float("inf")]], [1]), ([[13, 2]], [1]), ([[8, 11]], [1]),
+    ([[-1, 2]], [1]), ([["8", 2]], [1]), ([[8]], [1]), ([[8, 2]] * 201, [1] * 201),
+])
+def test_bad_data_is_rejected(rows, labels):
+    with pytest.raises(ValueError):
+        build_tree(rows, labels, 2)
+
+
+@pytest.mark.parametrize("depth", [0, 5, 1.5, "2", True])
+def test_bad_depth_is_rejected(depth):
+    with pytest.raises(ValueError):
+        build_tree(ROWS, LABELS, depth)
+
+
+@pytest.mark.parametrize("seed", [-1, 2**32, 1.5, "42", True, None])
+def test_bad_seed_is_rejected(seed):
+    with pytest.raises(ValueError):
+        mulberry32(seed)
+
+
+def test_mulberry32_known_values():
+    rand = mulberry32(42)
+    assert [round(rand(), 6) for _ in range(6)] == [0.601104, 0.448291, 0.852466, 0.669734, 0.174814, 0.526593]
