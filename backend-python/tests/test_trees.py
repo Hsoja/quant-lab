@@ -320,3 +320,73 @@ def test_manual_figures_without_data_are_not_shown():
     for f in FRONTEND.rglob("*"):
         if f.is_file():
             assert not re.search(r"0\.0102|0\.0007", f.read_text(encoding="utf-8")), f.name
+
+
+# --- El documento y el código deben coincidir ---
+DOC = ROOT / "docs" / "temario.md"
+SPLIT_ROW = re.compile(r"^\| (sueño|cansancio) ≤ ([\d.]+) \| (\d)/(\d) \| (\d)/(\d) \| (\d\.\d{4}) \| (\d\.\d{4}) \|$", re.M)
+
+
+def doc_section(start, end):
+    module = DOC.read_text(encoding="utf-8").split("## MÓDULO 2 — ÁRBOLES")[1]
+    assert start in module and end in module, f"falta la sección {start!r}"
+    return module.split(start)[1].split(end)[0]
+
+
+def code_rows(rows, labels):
+    out = []
+    for s in candidate_splits(rows, labels):
+        sides = [str(v) for side in (s["left"], s["right"]) for v in (sum(side), len(side) - sum(side))]
+        out.append((("sueño", "cansancio")[s["feature"]], f"{s['threshold']:g}", *sides,
+                    f"{s['gini']:.4f}", f"{s['entropy']:.4f}"))
+    return out
+
+
+def test_document_matches_the_code():
+    data = doc_section("### Conjunto fijo de 6 filas", "### Reglas del cálculo")
+    table = re.findall(r"^\| (\d) \| (\d+) \| (\d+) \| (Sí|No) \|$", data, re.M)
+    assert [int(n) for n, *_ in table] == [1, 2, 3, 4, 5, 6]
+    assert [[int(s), int(c)] for _, s, c, _ in table] == ROWS
+    assert [int(v == "Sí") for *_, v in table] == LABELS
+    if shutil.which("node"):
+        assert run_node("[t.ROWS,t.LABELS]") == [ROWS, LABELS]
+
+    root = doc_section("### Paso 1", "### Paso 2")
+    assert SPLIT_ROW.findall(root) == code_rows(ROWS, LABELS)
+    left = [i for i, row in enumerate(ROWS) if row[1] <= 6]
+    branch = doc_section("### Paso 2", "### Árbol y predicciones")
+    assert SPLIT_ROW.findall(branch) == code_rows([ROWS[i] for i in left], [LABELS[i] for i in left])
+
+
+def test_document_filas_of_each_split_match_the_code():
+    for start, end, ids in (("### Paso 1", "### Paso 2", [1, 2, 3, 4, 5, 6]),
+                            ("### Paso 2", "### Árbol y predicciones", [1, 2, 4, 5])):
+        found = re.findall(r"^\| (sueño|cansancio) ≤ ([\d.]+) \| ([\d,]+) \| ([\d,]+) \| \(", doc_section(start, end), re.M)
+        assert found
+        for name, threshold, left, right in found:
+            feature = ("sueño", "cansancio").index(name)
+            expected = [i for i in ids if ROWS[i - 1][feature] <= float(threshold)]
+            assert [int(v) for v in left.split(",")] == expected
+            assert [int(v) for v in right.split(",")] == [i for i in ids if i not in expected]
+
+
+def test_document_forest_boosting_and_overfit_match_the_code():
+    forest_doc = doc_section("### Bosque: semilla 42", "### Boosting")
+    rows = re.findall(r"^\| (\d) \| ([\d. ]+) \| ([\d,]+) \| (sueño|cansancio) ≤ ([\d.]+) \|$", forest_doc, re.M)
+    forest = build_forest(ROWS, LABELS, 3, 2, 42)
+    rand = mulberry32(42)
+    assert len(rows) == 3
+    for (_, values, sample, name, threshold), tree, indices in zip(rows, forest, bootstrap_indices(6, 3, 42)):
+        assert values.split() == [f"{rand():.6f}" for _ in range(6)]
+        assert [int(v) for v in sample.split(",")] == [i + 1 for i in indices]
+        assert (("sueño", "cansancio")[tree["feature"]], f"{tree['threshold']:g}") == (name, threshold)
+
+    result = boost(BX, BY, 2, 0.5)
+    table = re.findall(r"^\| (\d) \| ([\d., ]+) \| ([\d.,−\- ]+) \| ([\d.]+) \|$", doc_section("### Boosting", "### Memorizar"), re.M)
+    assert len(table) == 3
+    for (m, predictions, residuals, mse), expected, error in zip(table, result["predictions"], result["mse"]):
+        assert [float(v) for v in predictions.split(",")] == expected
+        assert [float(v.replace("−", "-")) for v in residuals.split(",")] == [y - p for y, p in zip(BY, expected)]
+        assert float(mse) == error
+
+    assert doc_section("### Memorizar", "### Replicar").count("| 12 de 12 | 11 de 12 |") == 2

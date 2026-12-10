@@ -333,3 +333,147 @@ p = 1.0 / (1.0 + np.exp(-z))
 
 **Validación:** señales entre 0 y 1, sin NaN/inf, sin vacíos, misma longitud que los pesos.
 **Tests:** `backend-python/tests/test_neuron.py` (números esperados + pruebas estáticas del frontend).
+
+---
+
+## MÓDULO 2 — ÁRBOLES (documentado en Fase 3)
+
+> 🧪 **Ejemplo, no verificado.** Todos los datos de este módulo son inventados para aprender.
+> La prueba `test_document_matches_the_code` falla si las tablas de aquí dejan de coincidir con el código.
+
+### Conjunto fijo de 6 filas
+
+| Fila | Sueño (h) | Cansancio | ¿Va al gym? |
+|---|---|---|---|
+| 1 | 8 | 2 | Sí |
+| 2 | 7 | 3 | Sí |
+| 3 | 8 | 8 | No |
+| 4 | 4 | 2 | No |
+| 5 | 6 | 4 | Sí |
+| 6 | 7 | 9 | No |
+
+### Reglas del cálculo
+
+- p = fracción de "Sí" en un grupo. **Gini** = 1 − (p² + (1 − p)²).
+- **Entropía** H = −(p·log₂p + (1 − p)·log₂(1 − p)). Un término con probabilidad 0 vale 0.
+- Los umbrales son puntos medios entre valores distintos consecutivos. Izquierda: `≤`; derecha: `>`.
+- Impureza de un corte = (nᵢ·Iᵢ + n𝒹·I𝒹) / (nᵢ + n𝒹).
+- Empate: gana la variable de menor índice (sueño antes que cansancio) y luego el umbral menor.
+- Hoja con las clases empatadas: predice "No".
+
+### Valores de grupo que se repiten (Sí/No)
+
+| Grupo | Gini | Entropía |
+|---|---|---|
+| 0/1, 0/2, 3/0, 2/0 o 1/0 (puro) | 0 | 0 |
+| 1/1 o 2/2 | 1 − (0.25 + 0.25) = 0.5 | 1 |
+| 2/1 o 1/2 | 1 − (4/9 + 1/9) = 0.4444 | (2/3)(0.584963) + (1/3)(1.584963) = 0.9183 |
+| 3/1 | 1 − (0.5625 + 0.0625) = 0.375 | (0.75)(0.415037) + (0.25)(2) = 0.8113 |
+| 3/2 | 1 − (0.36 + 0.16) = 0.48 | (0.6)(0.736966) + (0.4)(1.321928) = 0.9710 |
+
+### Paso 1: la raíz (3 Sí, 3 No)
+
+Gini = 1 − (0.5² + 0.5²) = **0.5**. Entropía = **1**.
+
+Valores de sueño: 4, 6, 7, 8 → umbrales 5, 6.5, 7.5. Valores de cansancio: 2, 3, 4, 8, 9 → umbrales 2.5, 3.5, 6, 8.5.
+
+| Corte (raíz) | Filas izquierda | Filas derecha | Cuenta del Gini | Cuenta de la entropía |
+|---|---|---|---|---|
+| sueño ≤ 5 | 4 | 1,2,3,5,6 | (1·0 + 5·0.48)/6 | (1·0 + 5·0.9710)/6 |
+| sueño ≤ 6.5 | 4,5 | 1,2,3,6 | (2·0.5 + 4·0.5)/6 | (2·1 + 4·1)/6 |
+| sueño ≤ 7.5 | 2,4,5,6 | 1,3 | (4·0.5 + 2·0.5)/6 | (4·1 + 2·1)/6 |
+| cansancio ≤ 2.5 | 1,4 | 2,3,5,6 | (2·0.5 + 4·0.5)/6 | (2·1 + 4·1)/6 |
+| cansancio ≤ 3.5 | 1,2,4 | 3,5,6 | (3·0.4444 + 3·0.4444)/6 | (3·0.9183 + 3·0.9183)/6 |
+| cansancio ≤ 6 | 1,2,4,5 | 3,6 | (4·0.375 + 2·0)/6 | (4·0.8113 + 2·0)/6 |
+| cansancio ≤ 8.5 | 1,2,3,4,5 | 6 | (5·0.48 + 1·0)/6 | (5·0.9710 + 1·0)/6 |
+
+| Corte (raíz) | Izq. Sí/No | Der. Sí/No | Gini | Entropía |
+|---|---|---|---|---|
+| sueño ≤ 5 | 0/1 | 3/2 | 0.4000 | 0.8091 |
+| sueño ≤ 6.5 | 1/1 | 2/2 | 0.5000 | 1.0000 |
+| sueño ≤ 7.5 | 2/2 | 1/1 | 0.5000 | 1.0000 |
+| cansancio ≤ 2.5 | 1/1 | 2/2 | 0.5000 | 1.0000 |
+| cansancio ≤ 3.5 | 2/1 | 1/2 | 0.4444 | 0.9183 |
+| cansancio ≤ 6 | 3/1 | 0/2 | 0.2500 | 0.5409 |
+| cansancio ≤ 8.5 | 3/2 | 0/1 | 0.4000 | 0.8091 |
+
+Gana **cansancio ≤ 6** (menor Gini). Ganancia de información = 1 − 0.5409 = **0.4591**.
+
+### Paso 2: rama izquierda (filas 1, 2, 4, 5: 3 Sí, 1 No; Gini 0.375, entropía 0.8113)
+
+| Corte (rama) | Filas izquierda | Filas derecha | Cuenta del Gini | Cuenta de la entropía |
+|---|---|---|---|---|
+| sueño ≤ 5 | 4 | 1,2,5 | (1·0 + 3·0)/4 | (1·0 + 3·0)/4 |
+| sueño ≤ 6.5 | 4,5 | 1,2 | (2·0.5 + 2·0)/4 | (2·1 + 2·0)/4 |
+| sueño ≤ 7.5 | 2,4,5 | 1 | (3·0.4444 + 1·0)/4 | (3·0.9183 + 1·0)/4 |
+| cansancio ≤ 2.5 | 1,4 | 2,5 | (2·0.5 + 2·0)/4 | (2·1 + 2·0)/4 |
+| cansancio ≤ 3.5 | 1,2,4 | 5 | (3·0.4444 + 1·0)/4 | (3·0.9183 + 1·0)/4 |
+
+| Corte (rama) | Izq. Sí/No | Der. Sí/No | Gini | Entropía |
+|---|---|---|---|---|
+| sueño ≤ 5 | 0/1 | 3/0 | 0.0000 | 0.0000 |
+| sueño ≤ 6.5 | 1/1 | 2/0 | 0.2500 | 0.5000 |
+| sueño ≤ 7.5 | 2/1 | 1/0 | 0.3333 | 0.6887 |
+| cansancio ≤ 2.5 | 1/1 | 2/0 | 0.2500 | 0.5000 |
+| cansancio ≤ 3.5 | 2/1 | 1/0 | 0.3333 | 0.6887 |
+
+Gana **sueño ≤ 5** (Gini 0). La rama derecha de la raíz (filas 3 y 6) ya es pura: "No".
+
+### Árbol y predicciones
+
+- Si cansancio > 6 → No.
+- Si cansancio ≤ 6 y sueño ≤ 5 → No.
+- Si cansancio ≤ 6 y sueño > 5 → Sí.
+
+| Sueño | Cansancio | Árbol | Bosque (votos árbol 1, 2, 3) |
+|---|---|---|---|
+| 8 | 2 | Sí | Sí (Sí, Sí, Sí) |
+| 4 | 3 | No | No (No, No, No) |
+| 6 | 7 | No | No (No, No, Sí) |
+
+### Bosque: semilla 42, 3 árboles, profundidad 2
+
+Generador `mulberry32`; cada fila sorteada es `floor(u × 6) + 1` y un solo flujo alimenta los árboles en orden.
+
+| Árbol | Valores u | Filas sorteadas | Primera pregunta |
+|---|---|---|---|
+| 1 | 0.601104 0.448291 0.852466 0.669734 0.174814 0.526593 | 4,3,6,5,2,4 | sueño ≤ 5 |
+| 2 | 0.273228 0.624745 0.865475 0.472317 0.249924 0.882059 | 2,4,6,3,2,6 | cansancio ≤ 5.5 |
+| 3 | 0.745738 0.307002 0.197254 0.500729 0.686612 0.610621 | 5,2,2,4,5,4 | sueño ≤ 5 |
+
+Es un bosque simplificado (bagging): sortea filas, no variables.
+
+### Boosting: x = 1, 2, 3, 4; y = 2, 4, 8, 10; tasa 0.5
+
+F₀ = media de y = 6. MSE = suma de (y − F)² / 4. Cada paso usa el corte con menor suma de errores al cuadrado de los residuos.
+
+| m | Predicciones | Residuos | MSE |
+|---|---|---|---|
+| 0 | 6, 6, 6, 6 | −4, −2, 2, 4 | 10 |
+| 1 | 4.5, 4.5, 7.5, 7.5 | −2.5, −0.5, 0.5, 2.5 | 3.25 |
+| 2 | 3.75, 3.75, 8.25, 8.25 | −1.75, 0.25, −0.25, 1.75 | 1.5625 |
+
+En los dos pasos el corte es x ≤ 2.5; las medias de los lados son ∓3 (paso 1) y ∓1.5 (paso 2).
+
+### Memorizar o generalizar
+
+Regla: "va si cansancio ≤ 5". 12 filas de entrenamiento con una mal etiquetada (sueño 7, cansancio 3 → "No") y 12 puntos nuevos en cuadrícula, definidos antes de correr los modelos (están en `frontend/js/trees.js`).
+
+| Modelo | Entrenamiento | Puntos nuevos |
+|---|---|---|
+| Árbol de profundidad 4 | 12 de 12 | 11 de 12 |
+| Bosque de 15 árboles | 12 de 12 | 11 de 12 |
+
+En este ejemplo el bosque **no** generaliza mejor que el árbol. No se cambiaron los datos para forzarlo.
+
+### Replicar desde un clon limpio
+
+```bash
+git clone https://github.com/Hsoja/quant-lab && cd quant-lab
+git switch feat/ml-fase-3-arboles   # mientras el PR no esté fusionado
+python -m venv .venv && . .venv/bin/activate   # en Windows: .venv\Scripts\activate
+pip install -r requirements.txt -r backend-python/requirements.txt
+pytest tests
+pytest backend-python/tests
+node frontend/js/trees.test.js
+```
