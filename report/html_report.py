@@ -948,18 +948,17 @@ def _quote_li(name: str, cv: CitedValue, url: str) -> str:
     )
 
 
-def _seal_box(state: str, parts: list, document_checked: bool) -> str:
-    """[Fuente | Sección | Frase exacta] junto al número, o NO VERIFICADO en rojo."""
-    if state == NO_VERIFICADO or not parts:
-        return '<div class="sello sello-no"><b>NO VERIFICADO</b></div>'
-    nota = "" if document_checked else (
-        '<small>Cita completa y número comprobado; el documento original no se reabrió en esta construcción.</small>'
-    )
-    return (
-        f'<div class="sello sello-si"><b>{_esc(state)}</b><ul>'
-        + "".join(_quote_li(name, cv, url) for name, cv, url in parts)
-        + f"</ul>{nota}</div>"
-    )
+def _seal_box(state: str, parts: list) -> str:
+    """[Fuente | Sección | Frase exacta] junto al número; lo no verificado, en rojo."""
+    lista = "<ul>" + "".join(_quote_li(name, cv, url) for name, cv, url in parts) + "</ul>" if parts else ""
+    if state == NO_VERIFICADO:
+        nota = "<small>Hay cita guardada, pero falta confirmar la sección en el documento.</small>" if parts else ""
+        return f'<div class="sello sello-no"><b>NO VERIFICADO</b>{lista}{nota}</div>'
+    return f'<div class="sello sello-si"><b>{_esc(state)}</b>{lista}</div>'
+
+
+def _series_state(parts: list, ok: str) -> str:
+    return ok if parts and all(cv.citation.seccion_confirmada for _n, cv, _u in parts) else NO_VERIFICADO
 
 
 def _series_parts(series: list) -> list:
@@ -982,51 +981,43 @@ def _kpi(icon: str, label: str, value_text: str, count_attr: str, tint: str, tag
       </article>"""
 
 
-def _kpi_for(verified: dict, key: str, label: str, tint: str, document_checked: bool) -> str:
+def _kpi_for(verified: dict, key: str, label: str, tint: str) -> str:
     cv = verified.get(key)
     if cv is None:
         return ""
-    if cv.no_verificado:
-        kind, tag = "warn", "no verificado"
-    elif cv.derivado:
-        kind, tag = "info", "derivado"
-    else:
-        kind, tag = "ok", "citado"
+    state = seal(key, verified)[0]
+    kind, tag = {VERIFICADO: ("ok", "citado"), CALCULADO: ("info", "derivado")}.get(state, ("warn", "no verificado"))
     foot = cv.citation.seccion if (cv.citation is not None and not cv.derivado) else "del mismo reporte"
     return _kpi(_CONCEPT_ICONS.get(key, "🔎"), label, _fmt_money(cv.value), _count_attr(cv.value), tint, kind, tag, foot,
-                _seal_box(*seal(key, verified), document_checked))
+                _seal_box(*seal(key, verified)))
 
 
-def _stat_cards(verified: dict, fcf: FcfResult | None = None, cagr: CagrResult | None = None,
-                document_checked: bool = False) -> str:
+def _stat_cards(verified: dict, fcf: FcfResult | None = None, cagr: CagrResult | None = None,) -> str:
     """Tablero de tarjetas grandes (estilo dashboard) con los números que más
     importan de un vistazo: los mismos que ya están citados en el grid de
     abajo, solo con más jerarquía visual. Nada nuevo se calcula aquí."""
     cards = [
-        _kpi_for(verified, "revenue", "Ingresos", "t-vio", document_checked),
-        _kpi_for(verified, "ebitda", "EBITDA (derivado)", "t-mint", document_checked),
-        _kpi_for(verified, "net_income", "Utilidad neta", "t-amb", document_checked),
+        _kpi_for(verified, "revenue", "Ingresos", "t-vio"),
+        _kpi_for(verified, "ebitda", "EBITDA (derivado)", "t-mint"),
+        _kpi_for(verified, "net_income", "Utilidad neta", "t-amb"),
     ]
     if cagr is not None:
         if cagr.value is not None:
             cards.append(_kpi("📈", "CAGR de ingresos", f"{cagr.value:+.2%}", _count_attr(cagr.value * 100, suffix="%"),
                               "t-cor", "info", "calculado", "en código, no por IA",
-                              _seal_box(CALCULADO, _series_parts(verified.get("revenue_series")), document_checked)))
+                              _seal_box(_series_state(_series_parts(verified.get("revenue_series")), CALCULADO), _series_parts(verified.get("revenue_series")))))
         else:
             cards.append(_kpi("📈", "CAGR de ingresos", "no verificado", "", "t-cor", "warn", "no verificado", "faltan años citados",
-                              _seal_box(NO_VERIFICADO, [], document_checked)))
+                              _seal_box(NO_VERIFICADO, [])))
     cards = [c for c in cards if c]
     if not cards:
         return ""
     return f'<div class="kpi-row">{"".join(cards)}</div>'
 
 
-def _badge(cv: CitedValue) -> str:
-    if cv.no_verificado:
-        return '<span class="badge badge-warn">no verificado</span>'
-    if cv.derivado:
-        return '<span class="badge badge-info">derivado</span>'
-    return '<span class="badge badge-ok">citado</span>'
+def _badge(state: str) -> str:
+    kind, tag = {VERIFICADO: ("ok", "citado"), CALCULADO: ("info", "derivado")}.get(state, ("warn", "no verificado"))
+    return f'<span class="badge badge-{kind}">{tag}</span>'
 
 
 def _count_attr(value: float | None, suffix: str = "") -> str:
@@ -1038,7 +1029,7 @@ def _count_attr(value: float | None, suffix: str = "") -> str:
 
 
 def _figure_card(index: int, key: str, label: str, cv: CitedValue, report_date: str | None = None,
-                 sello: str = "") -> str:
+                 sello: str = "", state: str = NO_VERIFICADO) -> str:
     icon = _CONCEPT_ICONS.get(key, "🔎")
     detail = ""
     if cv.no_verificado or cv.derivado:
@@ -1056,7 +1047,7 @@ def _figure_card(index: int, key: str, label: str, cv: CitedValue, report_date: 
         <header class="card-head">
           <span class="card-icon" aria-hidden="true">{icon}</span>
           <h3>{_esc(label)}</h3>
-          {_badge(cv)}
+          {_badge(state)}
         </header>
         <p class="card-value"{_count_attr(cv.value)}>{_esc(_fmt_money(cv.value))}</p>
         <p class="card-note">{_esc(origin)}</p>
@@ -1141,8 +1132,7 @@ def _kb_item(pregunta: str, respuesta: str, keywords: list[str]) -> dict:
     return {"pregunta": pregunta, "respuesta": respuesta, "keywords": keywords}
 
 
-def _bot_kb(empresa: str, filing_doc_id: str, verified: dict, fcf: FcfResult, cagr: CagrResult,
-            document_checked: bool = False) -> list[dict]:
+def _bot_kb(empresa: str, filing_doc_id: str, verified: dict, fcf: FcfResult, cagr: CagrResult) -> list[dict]:
     """Base de conocimiento del asistente: texto fijo sobre el método y
     respuestas sobre ESTE reporte armadas aquí, en código, con sus mismas
     cifras. Nada se genera en el navegador ni se llama a ningún modelo."""
@@ -1152,22 +1142,21 @@ def _bot_kb(empresa: str, filing_doc_id: str, verified: dict, fcf: FcfResult, ca
         cita = f" Está citado en «{rev.citation.seccion}» ({rev.citation.doc_id}); Frase exacta: «{' '.join(rev.citation.frase_exacta.split())}»." if rev.citation else ""
         kb.append(_kb_item(
             "¿Cuánto fueron los ingresos?",
-            f"En el reporte de ejemplo ({empresa}, {filing_doc_id}) los ingresos son {_fmt_money(rev.value)}.{cita}",
+            f"En el reporte de ejemplo ({empresa}, {filing_doc_id}) los ingresos son {_fmt_money(rev.value)} "
+            f"({seal('revenue', verified)[0]}).{cita}",
             ["ingresos", "ventas", "revenue", "facturacion", "cuanto"],
         ))
-    faltan = [label for key, label in _DISPLAY_ORDER if verified[key].no_verificado]
+    faltan = [label for key, label in _DISPLAY_ORDER if seal(key, verified)[0] == NO_VERIFICADO]
     if faltan:
         kb.append(_kb_item(
             "¿Qué cifras no se pudieron verificar?",
-            "En este reporte quedaron sin verificar: " + ", ".join(faltan) + ". No se usaron en ningún cálculo.",
+            "En este reporte quedaron sin verificar: " + ", ".join(faltan) + ".",
             ["verificar", "verificado", "verificadas", "faltan", "falta", "cifras", "sin"],
         ))
     else:
         kb.append(_kb_item(
             "¿Qué cifras no se pudieron verificar?",
-            "En este reporte todas las cifras de la tabla tienen una cita "
-            + ("comprobada contra el documento original." if document_checked
-               else "guardada; el documento no se reabrió en esta construcción."),
+            "En este reporte todas las cifras de la tabla están verificadas contra el documento original.",
             ["verificar", "verificado", "verificadas", "faltan", "falta", "cifras", "sin"],
         ))
     if cagr.value is not None:
@@ -1280,21 +1269,20 @@ def _hero_title(plain: str, accent: str) -> str:
     )
 
 
-def _hero(empresa_ejemplo: str, filing_doc_id: str, generated_at: datetime, verified: dict | None = None,
-          document_checked: bool = False) -> str:
+def _hero(empresa_ejemplo: str, filing_doc_id: str, generated_at: datetime, verified: dict | None = None) -> str:
     cited = derived = missing = 0
     for key, _label in _DISPLAY_ORDER:
-        cv = (verified or {}).get(key)
-        if cv is None:
+        if (verified or {}).get(key) is None:
             continue
-        if cv.no_verificado:
-            missing += 1
-        elif cv.derivado:
+        state = seal(key, verified)[0]
+        if state == VERIFICADO:
+            cited += 1
+        elif state == CALCULADO:
             derived += 1
         else:
-            cited += 1
+            missing += 1
     if missing:
-        warn_line = f"{missing} sin verificar: quedan fuera de todo cálculo."
+        warn_line = f"{missing} sin verificar: falta la cita o confirmar la sección."
         warn_ico = '<span class="ico ico-warn">!</span>'
     else:
         warn_line = "Ninguna cifra quedó sin verificar."
@@ -1332,7 +1320,7 @@ def _hero(empresa_ejemplo: str, filing_doc_id: str, generated_at: datetime, veri
         <div class="agent-metric"><small>Sin verificar</small><b>{missing}</b></div>
       </div>
       <ul class="agent-feed">
-        <li><span class="ico ico-ok">✓</span><span>{cited} cifras con su frase exacta {"comprobada en el documento original" if document_checked else "guardada; documento no reabierto en esta construcción"}.</span></li>
+        <li><span class="ico ico-ok">✓</span><span>{cited} cifras con sección y frase confirmadas en el documento original.</span></li>
         <li><span class="ico ico-info">ƒ</span><span>{derived} derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
         <li>{warn_ico}<span>{_esc(warn_line)}</span></li>
       </ul>
@@ -1416,7 +1404,7 @@ def _pipeline_section() -> str:
 
 
 def _risk_banner(verified: dict, fcf: FcfResult) -> str:
-    sin_cita = [label for key, label in _DISPLAY_ORDER if verified[key].no_verificado]
+    sin_cita = [label for key, label in _DISPLAY_ORDER if seal(key, verified)[0] == NO_VERIFICADO]
     items = "".join(f"<li>{_esc(label)}</li>" for label in sin_cita)
     fcf_line = (
         f'<p class="risk-fcf"><strong>El FCF no se pudo calcular:</strong> {_esc(fcf.nota)}</p>'
@@ -1424,8 +1412,8 @@ def _risk_banner(verified: dict, fcf: FcfResult) -> str:
         else ""
     )
     cuerpo = (
-        f"<p>Estas cifras <strong>no se pudieron verificar</strong> con una cita en el documento "
-        f"y no se usaron en ningún cálculo:</p><ul>{items}</ul>"
+        f"<p>Estas cifras <strong>no se pudieron verificar</strong> "
+        f"(falta la cita o confirmar su sección en el documento):</p><ul>{items}</ul>"
         if sin_cita
         else "<p>Todas las cifras de este reporte tienen una cita verificada contra el documento original.</p>"
     )
@@ -1440,17 +1428,17 @@ def _risk_banner(verified: dict, fcf: FcfResult) -> str:
 
 
 def _calc_cards(fcf: FcfResult, cagr: CagrResult, report_date: str | None = None,
-                verified: dict | None = None, document_checked: bool = False) -> str:
+                verified: dict | None = None) -> str:
     origin = f"Fuente: 10-K SEC EDGAR · Fecha del reporte: {report_date or 'no verificado'}"
     cagr_text = f"{cagr.value:+.2%}" if cagr.value is not None else "no verificado"
     cagr_pct = cagr.value * 100 if cagr.value is not None else None
     verified = verified or {}
     cagr_seal = _seal_box(CALCULADO if cagr.value is not None else NO_VERIFICADO,
-                          _series_parts(verified.get("revenue_series")), document_checked)
+                          _series_parts(verified.get("revenue_series")))
     fcf_parts = []
     for key in ("ebitda", "income_tax_expense", "capex", "working_capital_change"):
         fcf_parts += seal(key, verified)[1]
-    fcf_seal = _seal_box(CALCULADO if fcf.value is not None else NO_VERIFICADO, fcf_parts, document_checked)
+    fcf_seal = _seal_box(CALCULADO if fcf.value is not None else NO_VERIFICADO, fcf_parts)
     return f"""
     <section class="calc-grid" aria-label="Cálculos">
       <article class="card reveal spot">
@@ -1525,11 +1513,13 @@ def _cited_data(
         figures = {
             k: {"value": cv.value, "citation": {"seccion": cv.citation.seccion, "frase_exacta": cv.citation.frase_exacta}}
             for k, cv in verified.items()
-            if isinstance(cv, CitedValue) and cv.citation is not None and cv.value is not None
+            if isinstance(cv, CitedValue) and cv.value is not None
+            and cv.citation is not None and cv.citation.seccion_confirmada
         }
         previous = out.get(empresa, {}).get("figures", {})
         quotes = [{"seccion": cv.citation.seccion, "frase_exacta": cv.citation.frase_exacta}
-                  for _name, cv, _url in _series_parts(verified.get("revenue_series"))]
+                  for _name, cv, _url in _series_parts(verified.get("revenue_series"))
+                  if cv.citation.seccion_confirmada]
         out[empresa] = {"fuente": "10-K SEC EDGAR", "doc_id": filing_doc_id, "fecha": report_date,
                         "url": official_url(filing_doc_id), "figures": {**previous, **figures},
                         "cagr": {"value": cagr.value, "quotes": quotes}}
@@ -1553,7 +1543,6 @@ def build_html_report(
     companies: dict | None = None,
     evaluator_examples: dict | None = None,
     report_date: str | None = None,
-    document_checked: bool = False,
 ) -> str:
     generated_at = generated_at or datetime.now(timezone.utc)
     # Compuerta: nada se dibuja sin pasar por el verificador.
@@ -1563,16 +1552,17 @@ def build_html_report(
     if companies:
         companies = {t: sanitize_company(c) for t, c in companies.items() if not t.startswith("_")}
     cards = "".join(
-        _figure_card(i, key, label, verified[key], report_date, _seal_box(*seal(key, verified), document_checked))
+        _figure_card(i, key, label, verified[key], report_date, _seal_box(*seal(key, verified)),
+                     seal(key, verified)[0])
         for i, (key, label) in enumerate(_DISPLAY_ORDER)
     )
-    stat_cards = _stat_cards(verified, fcf, cagr, document_checked)
+    stat_cards = _stat_cards(verified, fcf, cagr)
     if stat_cards:
         stat_cards = (
             f'<p class="card-note">Resumen · Fuente: 10-K SEC EDGAR ({_esc(filing_doc_id)}) · Fecha del reporte: '
             f'{_esc(report_date or "no verificado")} · la frase exacta de cada cifra está abajo.</p>{stat_cards}'
         )
-    bot_kb_json = _json.dumps(_bot_kb(empresa_ejemplo, filing_doc_id, verified, fcf, cagr, document_checked), ensure_ascii=False, separators=(",", ":"))
+    bot_kb_json = _json.dumps(_bot_kb(empresa_ejemplo, filing_doc_id, verified, fcf, cagr), ensure_ascii=False, separators=(",", ":"))
     revenue_series_points = [
         {"period_end": cv.period_end, "value": cv.value}
         for cv in (verified.get("revenue_series") or [])
@@ -1581,7 +1571,7 @@ def build_html_report(
     revenue_chart = _revenue_line_chart_svg(revenue_series_points)
     chart_card = (
         f'<div class="card chart-card reveal spot"><h3>📈 Ingresos por año (mismo documento citado arriba)</h3>{revenue_chart}'
-        f'{_seal_box(VERIFICADO, _series_parts(verified.get("revenue_series")), document_checked)}</div>'
+        f'{_seal_box(_series_state(_series_parts(verified.get("revenue_series")), VERIFICADO), _series_parts(verified.get("revenue_series")))}</div>'
         if revenue_chart
         else ""
     )
@@ -1622,7 +1612,7 @@ def build_html_report(
   {_bg_fx()}
   <div id="scroll-progress"></div>
   {_site_header()}
-  {_hero(empresa_ejemplo, filing_doc_id, generated_at, verified, document_checked)}
+  {_hero(empresa_ejemplo, filing_doc_id, generated_at, verified)}
   <main class="wrap">
     {tools_top}
     <section class="layer layer-a" id="reporte">
@@ -1639,7 +1629,7 @@ def build_html_report(
       <div class="grid">{cards}
       </div>
       <h2>🧮 Cálculos</h2>
-      {_calc_cards(fcf, cagr, report_date, verified, document_checked)}
+      {_calc_cards(fcf, cagr, report_date, verified)}
       {cambios_section}
       </div>
     </section>

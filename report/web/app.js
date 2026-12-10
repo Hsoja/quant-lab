@@ -237,8 +237,8 @@
       body.appendChild(tr);
     });
     table.appendChild(body);
-    var verdict = el("div", "veredicto " + (res.verdict === "PASA" ? "si" : "no"));
-    add(verdict, el("strong", "", res.ticker + ": " + res.verdict), el("span", "", res.detail + " · usa datos de ejemplo, no es una señal de compra o venta"));
+    var verdict = el("div", "veredicto " + (res.verdict === "PASA" ? "si" : res.verdict === "NO PASA" ? "no" : "nv"));
+    add(verdict, el("strong", "", res.ticker + ": " + res.verdict), el("span", "", res.detail + " · no es una señal de compra o venta"));
     var fix = el("div", "bloque");
     add(fix, el("h4", "", "Qué arreglar primero"));
     if (res.fixes.length) { var ul = el("ul"); res.fixes.forEach(function (t) { ul.appendChild(el("li", "", t)); }); fix.appendChild(ul); }
@@ -474,7 +474,7 @@
     field("contra").value = r ? r.against : "";
     field("capaA").value = r ? capaAText(r.ticker) : "";
     field("capaB").value = capaBText();
-    field("veredicto").value = r ? r.verdict + " (" + r.detail + "; con datos de ejemplo)" : "";
+    field("veredicto").value = r ? r.verdict + " (" + r.detail + ")" : "";
     buildDiary();
   }
   FIELDS.forEach(function (n) { field(n).addEventListener("input", buildDiary); });

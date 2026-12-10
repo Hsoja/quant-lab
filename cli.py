@@ -10,6 +10,7 @@ cifras, calcula FCF y CAGR, y escribe el reporte en Markdown y en HTML
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import os
 from pathlib import Path
@@ -47,7 +48,46 @@ def _load_evaluator_examples() -> dict | None:
         return None
 
 
-def run(ticker: str, out_dir: str) -> None:
+_EXAMPLE_REPORT_PATH = Path(__file__).resolve().parent / "examples" / "spgi_report.json"
+_EXAMPLE_TICKER = "SPGI"
+_EXAMPLE_FIGURES = (
+    "revenue", "operating_income", "depreciation_amortization", "ebitda",
+    "income_tax_expense", "income_tax_paid", "capex", "working_capital_change",
+)
+
+
+def _figure(cv) -> dict:
+    return {
+        "label": cv.label, "value": cv.value, "derivado": cv.derivado,
+        "citation": dataclasses.asdict(cv.citation) if cv.citation else None, "nota": cv.nota,
+    }
+
+
+def write_example(path: Path, ticker: str, filing, verified: dict, fcf, cagr) -> None:
+    """Guarda las cifras de esta corrida (citas, hash y sección confirmada) para
+    que scripts/build_page.py regenere la página sin red."""
+    if verified["revenue"].value is None:
+        raise SystemExit("Sin ingresos verificados: no se sobrescribe el ejemplo.")
+    data = {
+        "ticker": ticker,
+        "filing_doc_id": filing.doc_id,
+        "report_date": filing.report_date,
+        "figures": {key: _figure(verified[key]) for key in _EXAMPLE_FIGURES},
+        "net_income": _figure(verified["net_income"]),
+        "fcf_value": fcf.value,
+        "fcf_componentes_no_verificados": fcf.componentes_no_verificados,
+        "fcf_nota": fcf.nota,
+        "cagr": {"value": cagr.value, "years": cagr.years, "nota": cagr.nota},
+        "revenue_series": [
+            {"period_end": cv.period_end, **_figure(cv)} for cv in verified["revenue_series"]
+        ],
+    }
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def run(ticker: str, out_dir: str, update_example: bool = False) -> None:
+    if update_example and ticker != _EXAMPLE_TICKER:
+        raise SystemExit(f"--update-example solo aplica a {_EXAMPLE_TICKER}.")
     cik = get_cik(ticker)
     filings = list_10k_filings(cik, limit=1)
     if not filings:
@@ -72,12 +112,23 @@ def run(ticker: str, out_dir: str) -> None:
         empresa_ejemplo=ticker, filing_doc_id=filing.doc_id, verified=verified, fcf=fcf, cagr=cagr,
         companies=_load_example_companies(),
         evaluator_examples=_load_evaluator_examples(),
-        report_date=filing.report_date, document_checked=True,
+        report_date=filing.report_date,
     )
 
     Path(out_dir, "reporte.md").write_text(md, encoding="utf-8")
     Path(out_dir, "reporte.html").write_text(html, encoding="utf-8")
 
+    if update_example:
+        write_example(_EXAMPLE_REPORT_PATH, ticker, filing, verified, fcf, cagr)
+        print(f"Ejemplo actualizado: {_EXAMPLE_REPORT_PATH}")
+
+    unconfirmed = [
+        cv.label for key, cv in verified.items()
+        if key != "revenue_series" and cv.value is not None and cv.citation is not None
+        and not cv.citation.seccion_confirmada
+    ]
+    if unconfirmed:
+        print("Sección sin confirmar (salen NO VERIFICADO): " + ", ".join(unconfirmed))
     print(f"Documento original guardado en: {doc_path}")
     print(f"Reporte Markdown: {os.path.join(out_dir, 'reporte.md')}")
     print(f"Reporte web:      {os.path.join(out_dir, 'reporte.html')}")
@@ -88,8 +139,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Quant Lab: reporte de un 10-K con citas verificables.")
     parser.add_argument("ticker", help="Ticker en SEC EDGAR, ej. SPGI (sin bancos: el MVP no les aplica)")
     parser.add_argument("--out-dir", default="salida", help="Carpeta de salida (por defecto: salida/)")
+    parser.add_argument("--update-example", action="store_true",
+                        help="Guarda las cifras verificadas en examples/spgi_report.json (solo SPGI)")
     args = parser.parse_args()
-    run(args.ticker.upper(), args.out_dir)
+    run(args.ticker.upper(), args.out_dir, args.update_example)
 
 
 if __name__ == "__main__":

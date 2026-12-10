@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from calc.fcf import CagrResult, FcfResult
 from extract.facts import CitedValue
-from verify.verifier import check_stored, gate_cagr, gate_fcf, official_url
+from verify.verifier import NO_VERIFICADO, check_stored, gate_cagr, gate_fcf, official_url, seal
 
 DISCLAIMER = "**Análisis informativo, no asesoría financiera.**"
 
@@ -33,12 +33,12 @@ def _fmt_money(value: float | None) -> str:
 
 
 def _risk_section(verified: dict, fcf: FcfResult) -> str:
-    sin_cita = [label for key, label in _DISPLAY_ORDER if verified[key].no_verificado]
+    sin_cita = [label for key, label in _DISPLAY_ORDER if seal(key, verified)[0] == NO_VERIFICADO]
     lines = ["## ⚠️ Riesgo y limitaciones (léase primero)", ""]
     if sin_cita:
         lines.append(
-            "Estas cifras **no se pudieron verificar** con una cita en el documento y no se "
-            "usaron en ningún cálculo:"
+            "Estas cifras **no se pudieron verificar** (falta la cita o confirmar su sección "
+            "en el documento):"
         )
         for label in sin_cita:
             lines.append(f"- {label}")
@@ -67,6 +67,8 @@ def _figures_section(verified: dict) -> str:
         else:
             cita = (f"[{cv.citation.doc_id}]({official_url(cv.citation.doc_id)}), {cv.citation.seccion}: "
                     f"“{cv.citation.frase_exacta}”")
+        if not cv.no_verificado and seal(key, verified)[0] == NO_VERIFICADO:
+            cita = "NO VERIFICADO (sección sin confirmar): " + cita
         lines.append(f"| {label} | {_fmt_money(cv.value)} | {cita} |")
     return "\n".join(lines)
 

@@ -50,6 +50,13 @@ forms — see "The web page" below). `ANTHROPIC_API_KEY` in `.env` is optional; 
 the change summary in `llm/summarizer.py` (phase 5), which **never** receives the document's raw
 text, only the JSON of already-verified figures (see `docs/SECURITY.md`).
 
+A figure is shown as verified only when the quoted phrase, the number and the section heading are
+found in the original document. To refresh the example page with those checks (SPGI only):
+
+```bash
+python cli.py SPGI --update-example && python scripts/build_page.py
+```
+
 ## The web page
 
 `report/html_report.py` generates a single self-contained HTML file (light/clean design: white
@@ -64,10 +71,10 @@ script failure for any reason can't blank the page again. Animations respect
 
 ### Interactive tools (example data only)
 
-Search, PASS / NO PASS evaluator, portfolio rebalancer, red-flag review, human context, example
+Search, evaluator (PASA / NO PASA / INCOMPLETO: missing or example data never passes), portfolio rebalancer, red-flag review, human context, example
 portfolio and decision diary. Logic lives in `report/web/logic.js` (pure, tested with Node), UI in
 `report/web/app.js` / `app.css`, data in `examples/evaluator_examples.json`. Invented values are labelled
-`EJEMPLO - NO VERIFICADO`; only figures with a stored 10-K quote are shown as Layer A. The only browser
+`EJEMPLO - NO VERIFICADO`; only figures confirmed against the 10-K (quote and section) are shown as Layer A. The only browser
 storage is the example portfolio and the context note, saved on request and deletable.
 Rebuild the page offline with `python scripts/build_page.py`.
 

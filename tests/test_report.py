@@ -5,7 +5,8 @@ from report.report import DISCLAIMER, build_report
 
 def _cv(value, label, citation_text=None, derivado=False, nota=""):
     citation = (
-        Citation(doc_id="CIK0000000001-0000000001-26-000001", seccion="Estado de resultados", frase_exacta=citation_text, hash="h")
+        Citation(doc_id="CIK0000000001-0000000001-26-000001", seccion="Estado de resultados", frase_exacta=citation_text, hash="h",
+                 seccion_confirmada=True)
         if citation_text is not None
         else None
     )

@@ -26,6 +26,7 @@ class Citation:
     seccion: str
     frase_exacta: str
     hash: str
+    seccion_confirmada: bool = False  # solo la pone en True verify/ con el documento abierto
 
 
 @dataclass(frozen=True)
@@ -123,6 +124,9 @@ def _build_citation(
 ) -> Citation:
     start = max(0, fact.text_start - CONTEXT_WINDOW_CHARS)
     frase = full_text[start : fact.text_end].strip()
+    # Título literal del documento; si no se encuentra, queda la etiqueta y
+    # verify/ la marcará como NO VERIFICADO.
+    seccion = ixbrl.find_section(full_text, fact.text_end) or seccion
     return Citation(doc_id=doc_id, seccion=seccion, frase_exacta=frase, hash=doc_hash)
 
 

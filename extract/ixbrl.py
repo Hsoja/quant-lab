@@ -130,6 +130,35 @@ class _IxbrlToText(HTMLParser):
         return text, facts
 
 
+# Títulos que delimitan una sección: un estado financiero (seguido de sus
+# unidades o periodo, para no confundirlo con una mención en el texto) o el
+# encabezado numerado de una nota.
+_STATEMENT_RE = re.compile(
+    r"(?:consolidated )?(?:statements? of (?:income|operations|earnings|cash flows)|balance sheets?)"
+    r"(?=\s{0,40}\(?[^.]{0,120}?(?:in (?:millions|thousands|billions)|years? ended))",
+    re.IGNORECASE,
+)
+_NOTE_RE = re.compile(r"(?<!\S)\d{1,2}\. [A-Z][A-Za-z,'&\- ]{2,80}?(?=\s{2,}|$)")
+
+
+# Un título muy lejano ya no se da por la sección de la cifra.
+MAX_SECTION_DISTANCE = 8000
+
+
+def find_section(text: str, end: int) -> str:
+    """Título literal más cercano antes de `end`, o "" si no hay ninguno."""
+    best = None
+    for pattern in (_STATEMENT_RE, _NOTE_RE):
+        for match in pattern.finditer(text):
+            if match.start() >= end:
+                break
+            if best is None or match.start() > best.start():
+                best = match
+    if best is None or end - best.start() > MAX_SECTION_DISTANCE:
+        return ""
+    return best.group(0).strip()
+
+
 def parse_ixbrl(html_text: str) -> tuple[str, list[IxFact]]:
     """Devuelve (texto_plano, hechos) a partir del HTML con iXBRL en línea."""
     parser = _IxbrlToText()

@@ -2,7 +2,7 @@ import pytest
 
 from calc.fcf import CagrResult
 from extract.facts import Citation, CitedValue
-from extract.ixbrl import parse_ixbrl
+from extract.ixbrl import find_section, parse_ixbrl
 from ingest.edgar import sha256_hex
 from verify.verifier import (
     CALCULADO, NO_VERIFICADO, check_stored, gate_cagr, official_url, sanitize_company, seal,
@@ -84,7 +84,8 @@ IX_PHRASE = parse_ixbrl(IX_DOC.decode("utf-8"))[0].strip()  # literal, con los e
 
 
 def _citation(frase=IX_PHRASE, doc_id=GOOD_ID, seccion="Estado de resultados"):
-    return Citation(doc_id=doc_id, seccion=seccion, frase_exacta=frase, hash=sha256_hex(IX_DOC))
+    return Citation(doc_id=doc_id, seccion=seccion, frase_exacta=frase, hash=sha256_hex(IX_DOC),
+                    seccion_confirmada=True)
 
 
 def _figure(value, citation=None, key="operating_income", derivado=False):
@@ -156,3 +157,48 @@ def test_v2_company_data_drops_unofficial_price_and_free_text():
     assert "qa" not in clean and "valuation" not in clean and clean["revenue_series"] == []
     assert clean["figures"]["revenue"]["value"] is None and clean["cagr"]["value"] is None
     assert item["figures"]["revenue"]["value"] == 100.0  # no modifica el original
+
+
+_HEADING = "<p>Consolidated Statements of Income (in millions) Year Ended December 31</p>"
+_BODY = ('<p>Revenue <ix:nonFraction name="us-gaap:Revenues" contextRef="FY2025" unitRef="USD" '
+         'scale="6" decimals="-6">1,000</ix:nonFraction></p>')
+
+
+def _section_case(html_doc: str, seccion: str) -> CitedValue:
+    doc = html_doc.encode("utf-8")
+    text, facts = parse_ixbrl(html_doc)
+    frase = text[max(0, facts[0].text_start - 20) : facts[0].text_end].strip()
+    citation = Citation(GOOD_ID, seccion, frase, sha256_hex(doc))
+    return verify_cited_value(CitedValue("revenue", "Ingresos", 1_000_000_000.0, citation), doc)
+
+
+def test_section_is_confirmed_only_when_it_is_the_documents_heading():
+    ok = _section_case(_HEADING + _BODY, "Consolidated Statements of Income")
+    assert ok.citation.seccion_confirmada
+    wrong = _section_case(_HEADING + _BODY, "Consolidated Statements of Cash Flows")
+    assert wrong.value is not None and not wrong.citation.seccion_confirmada
+
+
+def test_section_without_heading_or_too_far_stays_unconfirmed():
+    assert not _section_case(_BODY, "Estado de resultados").citation.seccion_confirmada
+    far = _HEADING + "<p>" + "x " * 6000 + "</p>" + _BODY
+    assert not _section_case(far, "Consolidated Statements of Income").citation.seccion_confirmada
+
+
+def test_nearest_heading_wins_and_note_titles_count():
+    text = "Consolidated Statements of Income (in millions) 5  12. Segment Information   Total $ 7"
+    assert find_section(text, len(text)) == "12. Segment Information"
+    assert find_section("See the statements of income for details. 7", 40) == ""
+
+
+def test_unconfirmed_section_shows_no_verificado_but_keeps_the_quote():
+    citation = Citation(GOOD_ID, "Estado de resultados", "Revenue 1,000", "h")
+    facts = {"revenue": CitedValue("revenue", "Ingresos", 1_000_000_000.0, citation)}
+    state, parts = seal("revenue", facts)
+    assert state == NO_VERIFICADO and parts
+
+
+def test_confirmation_without_document_hash_does_not_count():
+    citation = Citation(GOOD_ID, "Consolidated Statements of Income", "Revenue 1,000", "", True)
+    facts = {"revenue": CitedValue("revenue", "Ingresos", 1_000_000_000.0, citation)}
+    assert seal("revenue", facts)[0] == NO_VERIFICADO

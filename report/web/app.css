@@ -39,6 +39,7 @@
 .estado-si { color: #15803d; } .estado-no { color: #b91c1c; } .estado-nv { color: #991b1b; white-space: normal; }
 .veredicto { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; padding: 12px 16px; border-radius: 12px; margin-top: 14px; border: 2px solid; }
 .veredicto.si { border-color: #16a34a; background: var(--ok-tint); } .veredicto.no { border-color: #dc2626; background: var(--bad-tint); }
+.veredicto.nv { border-color: #dc2626; border-style: dashed; background: #fff; color: #991b1b; }
 .veredicto strong { font-size: 1.3rem; }
 .bloque { margin-top: 14px; } .bloque p { margin: 4px 0; }
 .tu-decides { font-weight: 800; font-size: 1.1rem; }

@@ -169,7 +169,7 @@ Veredicto: 🟡 aprobado con riesgos. Versión anterior publicada: `84d7031`.
 
 Abierto: QL-P3 (correo en commits antiguos). No verificado: OWASP ZAP, cabeceras y TLS, celular físico, Safari.
 
-## 2026-12-09 — Verificador V2 (rama feat/verificador-v2, sin subir)
+## 2026-12-09 — Verificador V2 (rama feat/verificador-v2, primer paso)
 
 Cambio: compuerta en `verify/verifier.py` (fuente, sección, frase, link oficial y número) antes de dibujar cualquier cifra del reporte.
 
@@ -185,3 +185,59 @@ Cambio: compuerta en `verify/verifier.py` (fuente, sección, frase, link oficial
 Revisión del diff: único enlace externo nuevo, `https://www.sec.gov/Archives/...` (armado con un id validado por regex). Sin dependencias nuevas, rutas, llamadas de red ni `innerHTML`/`eval`.
 
 Riesgos y no verificado: la sección es una etiqueta de `extract/` y no se comprueba contra el documento; la página de ejemplo no reabre el 10-K; celular físico, Safari, lector de pantalla y OWASP ZAP sin probar; lista de 27 puntos pendiente antes de publicar. Veredicto: 🟡.
+
+## 2026-12-09 — Evaluador, sección contra el documento y CAGR (MODO A)
+
+Cambios: el evaluador responde INCOMPLETO si falta un dato o es de ejemplo; una cifra solo sale
+VERIFICADO si el título de sección se encuentra en el documento original; `cli.py --update-example`
+recupera las citas por año y el CAGR. Veredicto: 🟡 aprobado con riesgos para PR en borrador.
+
+| Herramienta | Resultado |
+| --- | --- |
+| pytest | 144 pasan, 1 omitida (red real) |
+| bandit (severidad media o más) | sin hallazgos |
+| semgrep (p/python, p/javascript) | 0 hallazgos |
+| pip-audit (requirements.txt) | sin vulnerabilidades conocidas |
+| pip-audit (requirements-dev.txt) | 6 avisos en `mcp` 1.29.0 y `wcmatch` 8.5.2, fijados por `semgrep` 1.189.0 |
+| gitleaks (historial y directorio) | sin secretos |
+| Chromium 375 px | sin desborde, sin errores, 0 peticiones al cargar |
+
+Revisión del diff (hecha por quien escribió el código, no independiente): sin llamadas de red,
+rutas, dependencias ni `innerHTML`/`eval` nuevos.
+
+Abierto: avisos del escáner (QL-D1, solo desarrollo, sin versión corregida compatible); correo en
+commits antiguos (QL-P3). No verificado: la detección de secciones sobre un 10-K real (la SEC está
+bloqueada en este entorno); hasta correr `--update-example`, la página de ejemplo muestra todas las
+cifras como NO VERIFICADO. Tampoco OWASP ZAP, cabeceras en vivo, celular físico, Safari.
+
+### Lista de 27 puntos
+
+[x] 01 - Autenticación → N/A (MODO A)
+[x] 02 - Llaves fuera del navegador → sin llaves en JS ni HTML | Probado: SÍ | Evidencia: gitleaks dir e historial
+[x] 03 - Control de dueño → N/A (MODO A)
+[x] 04 - HTTPS → nada sale por http:// | Probado: SÍ | Evidencia: grep y test_get_rejects_non_https_scheme
+[x] 05 - Contraseñas → N/A (MODO A)
+[x] 06 - Validación → entradas inválidas no se calculan | Probado: SÍ | Evidencia: test_invalid_input_is_not_calculated
+[x] 07 - XSS → se muestra como texto | Probado: SÍ | Evidencia: test_html_report_escapes_xss_*
+[x] 08 - Registro y alertas → N/A (MODO A)
+[x] 09 - Rutas de admin → N/A (MODO A)
+[x] 10 - Consultas parametrizadas → N/A (MODO A)
+[x] 11 - Variables de entorno → solo en .env ignorado por Git | Probado: SÍ | Evidencia: .gitignore, .env.example, gitleaks
+[x] 12 - Límite de peticiones → N/A (MODO A)
+[x] 13 - CORS → N/A (MODO A)
+[ ] 14 - Cabeceras → CSP por meta y guardia anti-marco | Probado: NO | Evidencia: GitHub Pages no permite X-Frame-Options; HSTS y nosniff en vivo no verificados (M)
+[x] 15 - Cookies → N/A (MODO A)
+[x] 16 - CSRF → N/A (MODO A)
+[x] 17 - Recuperación → N/A (MODO A)
+[x] 18 - Archivos subidos → N/A (MODO A)
+[x] 19 - Precios → N/A (MODO A)
+[x] 20 - Debug → N/A (MODO A)
+[ ] 21 - Dependencias → sin vulnerabilidades en las del proyecto | Probado: NO | Evidencia: avisos en dependencias de semgrep (M)
+[x] 22 - Paquetes sin uso → ninguno | Probado: SÍ | Evidencia: imports (anthropic solo en llm/summarizer.py)
+[x] 23 - Archivos expuestos → no se publican | Probado: SÍ | Evidencia: git ls-tree origin/gh-pages (.gitignore, README.md, index.html); 404 en vivo no sondeado
+[x] 24 - Historial de Git → sin secretos | Probado: SÍ | Evidencia: gitleaks git --log-opts=--all
+[x] 25 - Llave comprometida → N/A (no hay llaves en el proyecto ni hallazgos)
+[x] 26 - Revisión a fondo → áreas y diff revisados | Probado: SÍ | Evidencia: git diff
+[x] 27 - Pruebas e informe → este informe | Probado: SÍ | Evidencia: pytest
+
+Probado SÍ: 10 · NO: 2 · NO VERIFICADO: 0 · N/A: 15 (suma 27). Los dos NO son de severidad media.

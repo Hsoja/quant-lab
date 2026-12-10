@@ -11,8 +11,8 @@ nunca se "arregla" ni se adivina: queda "no verificado".
 V2: además de que la frase exista, exige fuente, sección, link oficial y que la
 frase TERMINE en el mismo número que se muestra. Sin documento a la vista
 (página armada desde datos guardados) se aplican todas las reglas menos la de
-reabrirlo, y la página lo dice. La sección es una etiqueta puesta por
-extract/: se exige que exista, pero no se comprueba contra el documento.
+reabrirlo. La sección debe ser el título literal más cercano a la cifra en el
+documento; mientras no se confirme así, la cifra se muestra NO VERIFICADO.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from urllib.parse import urlsplit
 
 from calc.fcf import CagrResult, FcfResult
 from extract.facts import Citation, CitedValue
-from extract.ixbrl import parse_ixbrl, to_number
+from extract.ixbrl import find_section, parse_ixbrl, to_number
 from ingest.edgar import ARCHIVES_BASE, sha256_hex
 
 VERIFICADO = "VERIFICADO"
@@ -50,6 +50,7 @@ DERIVED = {
 class VerificationResult:
     ok: bool
     reason: str
+    seccion_confirmada: bool = False
 
 
 def verify_citation(citation: Citation, document_bytes: bytes) -> VerificationResult:
@@ -119,14 +120,20 @@ def _check_fact_in_document(value: float, citation: Citation, document_bytes: by
     tolerance = 1.0 if abs(value) > 1000 else 1e-6
     phrase = citation.frase_exacta
     position = text.find(phrase)
+    matched = False
     while position != -1:
         end = position + len(phrase)
         for fact in facts:
             if fact.text_end >= end and not text[end : fact.text_end].strip():
                 number = to_number(fact.raw_text, fact.sign, fact.scale)
                 if number is not None and abs(number - value) <= tolerance:
-                    return VerificationResult(ok=True, reason="La cifra coincide con el hecho del documento.")
+                    matched = True
+                    if citation.seccion == find_section(text, fact.text_end):
+                        return VerificationResult(ok=True, reason="Cifra y sección confirmadas.",
+                                                  seccion_confirmada=True)
         position = text.find(phrase, position + 1)
+    if matched:
+        return VerificationResult(ok=True, reason="Cifra confirmada; sección sin confirmar.")
     return VerificationResult(ok=False, reason="En el documento, esa frase no termina en esta cifra.")
 
 
@@ -149,7 +156,10 @@ def verify_cited_value(cited_value: CitedValue, document_bytes: bytes) -> CitedV
         result = check_quote(cited_value.value, cited_value.citation)
     if result.ok:
         result = _check_fact_in_document(cited_value.value, cited_value.citation, document_bytes)
-    return cited_value if result.ok else _reject(cited_value, result.reason)
+    if not result.ok:
+        return _reject(cited_value, result.reason)
+    citation = dataclasses.replace(cited_value.citation, seccion_confirmada=result.seccion_confirmada)
+    return dataclasses.replace(cited_value, citation=citation)
 
 
 def _check_derived(facts: dict) -> dict:
@@ -174,6 +184,11 @@ def _check_derived(facts: dict) -> dict:
     return checked
 
 
+def _confirmed(cv: object) -> bool:
+    return (isinstance(cv, CitedValue) and cv.value is not None and cv.citation is not None
+            and bool(cv.citation.hash) and cv.citation.seccion_confirmada)
+
+
 def check_stored(facts: dict) -> dict:
     """Compuerta antes de mostrar: toda cifra sin las pruebas completas se queda
     sin valor. Se puede aplicar dos veces sin cambiar el resultado."""
@@ -189,14 +204,13 @@ def check_stored(facts: dict) -> dict:
 
 
 def gate_cagr(cagr: CagrResult, series: list | None) -> CagrResult:
-    """El CAGR solo sale si el primer y el último año tienen cita."""
+    """El CAGR solo sale si el primer y el último año están verificados."""
     if cagr.value is None:
         return cagr
     points = sorted(series or [], key=lambda cv: cv.period_end or "")
     if (
         len(points) >= 2 and cagr.years and cagr.years > 0
-        and points[0].value is not None and points[-1].value is not None
-        and points[0].citation is not None and points[-1].citation is not None
+        and _confirmed(points[0]) and _confirmed(points[-1])
         and points[0].value > 0 and points[-1].value > 0
         and math.isclose((points[-1].value / points[0].value) ** (1 / cagr.years) - 1, cagr.value, abs_tol=1e-4)
     ):
@@ -208,7 +222,7 @@ def gate_cagr(cagr: CagrResult, series: list | None) -> CagrResult:
 
 def gate_fcf(fcf: FcfResult, facts: dict) -> FcfResult:
     needed = ("ebitda", "income_tax_expense", "capex", "working_capital_change")
-    if fcf.value is None or all(k in facts and facts[k].value is not None for k in needed):
+    if fcf.value is None or all(seal(k, facts)[0] != NO_VERIFICADO for k in needed):
         return fcf
     return dataclasses.replace(fcf, value=None, nota="No verificado: falta verificar algún componente.")
 
@@ -236,7 +250,7 @@ def sanitize_company(item: dict) -> dict:
             **item["figures"][key],
             "value": cv.value,
             "nota": cv.nota or None,
-            "no_verificado": cv.no_verificado,
+            "no_verificado": seal(key, checked)[0] == NO_VERIFICADO,
             "citation": None if cv.citation is None else item["figures"][key]["citation"],
         }
     clean = {k: v for k, v in item.items() if k not in ("figures", "valuation", "qa", "revenue_series", "cagr", "fcf")}
@@ -246,7 +260,8 @@ def sanitize_company(item: dict) -> dict:
 
 
 def seal(key: str, facts: dict) -> tuple[str, list[tuple[str, CitedValue, str]]]:
-    """(estado, [(nombre, cifra citada, link oficial)]) de una cifra ya filtrada."""
+    """(estado, [(nombre, cifra citada, link oficial)]) de una cifra ya filtrada.
+    Con cita pero sin sección confirmada: NO VERIFICADO, y se enseña la cita."""
     cv = facts.get(key)
     if not isinstance(cv, CitedValue) or cv.value is None:
         return NO_VERIFICADO, []
@@ -262,6 +277,8 @@ def seal(key: str, facts: dict) -> tuple[str, list[tuple[str, CitedValue, str]]]
         parts.append((component.label, component, url))
     if not parts:
         return NO_VERIFICADO, []
+    if not all(_confirmed(component) for _name, component, _url in parts):
+        return NO_VERIFICADO, parts
     return (CALCULADO if cv.derivado else VERIFICADO), parts
 
 

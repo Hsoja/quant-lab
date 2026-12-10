@@ -27,7 +27,7 @@ def _run(expression: str):
 @pytest.mark.parametrize("ticker,price", [("SPGI", "500"), ("AAPL", "190"), ("BTC", "45000")])
 def test_evaluator_works_and_every_filter_is_complete(ticker, price):
     r = _run(f"QL.evaluate({{ticker:'{ticker}',price:'{price}',horizon:'1'}},ex,cited)")
-    assert r["ok"] and r["verdict"] in ("PASA", "NO PASA") and len(r["thesis"]) == 3
+    assert r["ok"] and r["verdict"] in ("INCOMPLETO", "NO PASA") and len(r["thesis"]) == 3
     for f in r["filters"]:
         assert all(f[k] for k in ("name", "formula", "value", "rule", "source", "date", "state"))
     assert len(r["fixes"]) == sum(f["state"] == "NO PASA" for f in r["filters"])
@@ -98,3 +98,9 @@ def test_counter_metrics_never_fill_missing_with_zero():
     btc = _run("QL.evaluate({ticker:'BTC',price:'45000',horizon:'1'},ex,cited)")
     assert all(m["value"] is None and m["layer"] == "sin-fuente" for m in btc["metrics"])
     assert (btc["passed"], btc["missing"], len(btc["filters"])) == (2, 2, 5)
+
+
+def test_verdict_is_never_pasa_with_missing_or_example_data():
+    for ticker, price in (("SPGI", "500"), ("AAPL", "190"), ("BTC", "45000")):
+        r = _run(f"QL.evaluate({{ticker:'{ticker}',price:'{price}',horizon:'1'}},ex,cited)")
+        assert r["verdict"] != "PASA"

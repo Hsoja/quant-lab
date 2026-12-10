@@ -82,8 +82,10 @@ var QL = (function () {
     var failed = filters.filter(function (f) { return f.state === "NO PASA"; });
     var passed = filters.filter(function (f) { return f.state === "PASA"; }).length;
     var missing = filters.filter(function (f) { return f.state === "NO VERIFICADO"; }).length;
-    var verdict = failed.length ? "NO PASA" : "PASA";
-    var detail = passed + " pasan, " + failed.length + " no pasan, " + missing + " sin verificar";
+    // Sin fuente en todos los filtros no hay PASA: los datos de ejemplo tampoco cuentan.
+    var invented = filters.filter(function (f) { return f.layer === "ejemplo"; }).length;
+    var verdict = failed.length ? "NO PASA" : missing || invented ? "INCOMPLETO" : "PASA";
+    var detail = passed + " pasan, " + failed.length + " no pasan, " + missing + " sin verificar, " + invented + " con datos de ejemplo";
     var thesis = [
       c.nombre + " cumple " + passed + " de " + (filters.length - missing) + " filtros que se pudieron evaluar a " + HORIZONS[horizon] + ".",
       cagr === null ? "No hay fuente citada de sus ingresos, así que el crecimiento queda sin verificar." : "Sus ingresos citados crecieron " + pct(cagr * 100, 2) + " anual (10-K, " + cited.fecha + ").",
