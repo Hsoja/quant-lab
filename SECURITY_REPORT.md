@@ -73,3 +73,27 @@ corrigió en la misma sesión (ver tabla).
   - **No verificado:** el comportamiento de los widgets dentro del iframe `sandbox` de la página
     publicada (cada widget se abrió por separado en un navegador y cargó; la página completa se
     probó en Chrome sin acceso a TradingView).
+
+## ML Lab (módulo)
+
+Auditoría del **2026-12-10** en la rama `feat/ml-lab-module`, al importar `Hsoja/ml-lab@5c509d7`.
+Frontend estático y modelos NumPy locales; sin servidor. Solo usa números ilustrativos inventados.
+
+| Herramienta | Resultado | Detalle |
+| --- | --- | --- |
+| `pytest tests` | ✅ Correcto | 91 pasan, 1 se salta (red real). Igual que la línea base en `main`. |
+| `pytest backend-python/tests` | ✅ Correcto | 88 pasan. |
+| Node (`neuron.test.js`, `formulas.test.js`) | ✅ Correcto | Ambos pasan. |
+| `bandit` (`backend-python`, sin pruebas) | ✅ Correcto | 143 líneas, 0 hallazgos. |
+| `bandit` (todo el repo, sin pruebas) | 🟡 1 medio | `B310` en `ingest/price.py:71`, anterior a este módulo y ya anotado como pendiente arriba. |
+| `pip-audit` (ambos `requirements.txt`) | ✅ Correcto | Sin vulnerabilidades conocidas. |
+| `gitleaks` (todo el historial, `--log-opts=--all`) | ✅ Correcto | Sin fugas. |
+| Datos personales y rutas locales | 🟡 Con una nota | Sin coincidencias en los archivos del módulo. Hay una anterior a este cambio, fuera del módulo, comunicada a la dueña del repo. |
+| `semgrep` | ⚪ No verificado | No se instaló ni se corrió en este cambio. |
+
+**No verificado:** revisión en navegador y celular de las páginas desde su nueva ubicación,
+Firefox, Safari y GitHub Pages (el módulo no está desplegado). La CSP va por `<meta>`, así que no hay
+`frame-ancestors`, HSTS ni `nosniff`.
+
+**Riesgo residual:** `pytest` sin argumentos recoge también `backend-python/tests`; sin
+`backend-python/requirements.txt` instalado fallaría al importar `numpy` (deducido, no probado).
