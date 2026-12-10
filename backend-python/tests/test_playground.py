@@ -129,3 +129,87 @@ def test_script_has_no_dangerous_apis():
 def test_file_size_is_checked_before_reading():
     body = JS.read_text(encoding="utf-8").split("async function useFile")[1]
     assert body.index("checkSize(file.size)") < body.index("file.arrayBuffer()")
+
+
+# --- El documento y el código deben coincidir ---
+DOC = ROOT / "docs" / "temario.md"
+
+
+def doc_section(start, end):
+    module = DOC.read_text(encoding="utf-8").split("## MÓDULO 3 — PLAYGROUND")[1]
+    assert start in module and end in module, f"falta la sección {start!r}"
+    return module.split(start)[1].split(end)[0]
+
+
+def table_rows(text):
+    """Filas de las tablas cuyo primer campo es un número."""
+    found = [[c.strip() for c in line.strip("|").split("|")] for line in text.splitlines() if line.startswith("|")]
+    return [cells for cells in found if cells[0].isdigit()]
+
+
+def ids(rows):
+    return ",".join(str(i + 1) for i in rows)
+
+
+def test_document_data_matches_the_code():
+    table = table_rows(doc_section("### Las 6 filas", "### K-Means a mano"))
+    assert [[int(x), int(y)] for _, x, y in table] == ROWS == parse_bytes(SAMPLE.read_bytes())["rows"]
+
+
+def test_document_kmeans_matches_the_code():
+    history = kmeans(ROWS, 2)["history"]
+    section = doc_section("### K-Means a mano", "### Escalado z")
+    steps, distances = section.split("Distancia² al centro 1")
+    assert len(table_rows(steps)) == len(history)
+    for (_, first, second, groups), step in zip(table_rows(steps), history):
+        for text, center in zip((first, second), step["centers"]):
+            assert [float(v) for v in text.split(";")] == [round(v, 4) for v in center]
+        assert groups == "".join(str(label + 1) for label in step["labels"])
+    assert len(table_rows(distances)) == len(ROWS)
+    for i, (_, *cells) in enumerate(table_rows(distances)):
+        for text, step in zip(cells, history):
+            assert [float(v) for v in text.split("/")] == [round(v, 2) for v in step["distances"][i]]
+    assert f"**{kmeans(ROWS, 2)['sse']}**" in section
+
+
+def test_document_scaling_matches_the_code():
+    section = doc_section("### Escalado z", "### Isolation Forest a mano")
+    z = ", ".join(f"{row[0]:.4f}".replace("-", "−") for row in standardize(ROWS))
+    assert f"z = {z}." in section
+
+
+def test_document_forest_matches_the_code():
+    forest = isolation_forest(ROWS, n_trees=3)
+    section = doc_section("### Isolation Forest a mano", "### Lo que muestra la página")
+    nodes_text, scores_text = section.split("Longitud de camino")
+    rand = mulberry32(42)
+    expected = []
+
+    def walk(number, node, rows):
+        if "size" in node:
+            return
+        u1, u2 = rand(), rand()
+        feature, threshold = node["feature"], node["threshold"]
+        values = [ROWS[i][feature] for i in rows]
+        left = [i for i in rows if ROWS[i][feature] < threshold]
+        right = [i for i in rows if i not in left]
+        expected.append([str(number), ids(rows), f"{u1:.6f}", f"{u2:.6f}", f"{min(values)}–{max(values)}",
+                         f"{'xy'[feature]} < {threshold:.4f}", ids(left), ids(right)])
+        walk(number, node["left"], left)
+        walk(number, node["right"], right)
+
+    for number, tree in enumerate(forest["trees"], 1):
+        walk(number, tree, list(range(len(ROWS))))
+    assert table_rows(nodes_text) == expected
+
+    table = table_rows(scores_text)
+    assert len(table) == len(ROWS)
+    for i, (_, *h, mean, score) in enumerate(table):
+        assert [float(v) for v in h] == forest["path_lengths"][i]
+        assert mean == f"{forest['expected'][i]:.4f}" and score == f"{forest['scores'][i]:.4f}"
+
+
+def test_document_page_figures_match_the_code():
+    section = doc_section("### Lo que muestra la página", "### Reglas del CSV")
+    assert f"la fila 6 puntúa {isolation_forest(ROWS)['scores'][5]:.4f}" in section
+    assert f"la suma es {kmeans(ROWS, 2)['sse']}" in section

@@ -477,3 +477,111 @@ pytest tests
 pytest backend-python/tests
 node frontend/js/trees.test.js
 ```
+
+---
+
+## MÓDULO 3 — PLAYGROUND (documentado en Fase 4)
+
+> 🧪 **Ejemplo, no verificado.** Los datos son inventados. Los grupos y las puntuaciones son resultados de un modelo.
+> `test_playground.py` falla si las tablas de aquí dejan de coincidir con el código.
+> A diferencia del Manual (apartado 5), el Evaluador Financiero no está en esta fase.
+
+### Las 6 filas del ejemplo
+
+| Fila | x | y |
+|---|---|---|
+| 1 | 1 | 2 |
+| 2 | 2 | 1 |
+| 3 | 8 | 8 |
+| 4 | 9 | 9 |
+| 5 | 10 | 10 |
+| 6 | 16 | 15 |
+
+Son las de `backend-python/data/sample_data.csv`.
+
+### K-Means a mano (K = 2, sin escalar)
+
+Centro 1 = fila 1. Centro 2 = la fila más lejana de la 1: la fila 6 (distancia² = 15² + 13² = 394).
+distancia² = (x − cx)² + (y − cy)². Cada fila va al centro más cercano (empate: el primero) y cada centro pasa a ser el promedio de sus filas.
+
+| Vuelta | Centro 1 | Centro 2 | Grupos de las filas 1–6 |
+|---|---|---|---|
+| 1 | 1; 2 | 16; 15 | 111222 |
+| 2 | 3.6667; 3.6667 | 11.6667; 11.3333 | 112222 |
+| 3 | 1.5; 1.5 | 10.75; 10.5 | 112222 |
+
+Distancia² al centro 1 / al centro 2:
+
+| Fila | Vuelta 1 | Vuelta 2 | Vuelta 3 |
+|---|---|---|---|
+| 1 | 0 / 394 | 9.89 / 200.89 | 0.50 / 167.31 |
+| 2 | 2 / 392 | 9.89 / 200.22 | 0.50 / 166.81 |
+| 3 | 85 / 113 | 37.56 / 24.56 | 84.50 / 13.81 |
+| 4 | 113 / 85 | 56.89 / 12.56 | 112.50 / 5.31 |
+| 5 | 145 / 61 | 80.22 / 4.56 | 144.50 / 0.81 |
+| 6 | 394 / 0 | 280.56 / 32.22 | 392.50 / 47.81 |
+
+En la vuelta 3 no cambia ningún grupo y termina. Suma final de distancias² = **68.75**.
+
+Otras reglas: un grupo vacío conserva su centro; tope de 100 vueltas; con K = 3 el tercer centro es la fila 3, porque las filas 3 y 4 empatan a distancia² 85.
+
+### Escalado z
+
+z = (valor − media) / desviación poblacional. Si una columna es constante, su z es 0.
+Columna x: media 7.6667, desviación 5.0553, z = −1.3188, −1.1209, 0.0659, 0.2638, 0.4616, 1.6485.
+
+### Isolation Forest a mano (3 árboles, semilla 42)
+
+Muestra = 6 filas, altura máxima = 3. En cada nodo `mulberry32` da dos números: con u columna < 0.5 se usa x (si no, y) y el corte es `mín + u corte × (máx − mín)`. Izquierda: `<` corte; derecha: `≥`. Si solo varía una columna, se usa esa. Orden: raíz, rama izquierda, rama derecha.
+
+| Árbol | Filas del nodo | u columna | u corte | mín–máx | Corte | Izquierda | Derecha |
+|---|---|---|---|---|---|---|---|
+| 1 | 1,2,3,4,5,6 | 0.601104 | 0.448291 | 1–15 | y < 7.2761 | 1,2 | 3,4,5,6 |
+| 1 | 1,2 | 0.852466 | 0.669734 | 1–2 | y < 1.6697 | 2 | 1 |
+| 1 | 3,4,5,6 | 0.174814 | 0.526593 | 8–16 | x < 12.2127 | 3,4,5 | 6 |
+| 1 | 3,4,5 | 0.273228 | 0.624745 | 8–10 | x < 9.2495 | 3,4 | 5 |
+| 2 | 1,2,3,4,5,6 | 0.865475 | 0.472317 | 1–15 | y < 7.6124 | 1,2 | 3,4,5,6 |
+| 2 | 1,2 | 0.249924 | 0.882059 | 1–2 | x < 1.8821 | 1 | 2 |
+| 2 | 3,4,5,6 | 0.745738 | 0.307002 | 8–15 | y < 10.1490 | 3,4,5 | 6 |
+| 2 | 3,4,5 | 0.197254 | 0.500729 | 8–10 | x < 9.0015 | 3,4 | 5 |
+| 3 | 1,2,3,4,5,6 | 0.686612 | 0.610621 | 1–15 | y < 9.5487 | 1,2,3,4 | 5,6 |
+| 3 | 1,2,3,4 | 0.003843 | 0.470782 | 1–9 | x < 4.7663 | 1,2 | 3,4 |
+| 3 | 1,2 | 0.837337 | 0.051209 | 1–2 | y < 1.0512 | 2 | 1 |
+| 3 | 3,4 | 0.592324 | 0.031538 | 8–9 | y < 8.0315 | 3 | 4 |
+| 3 | 5,6 | 0.266956 | 0.061781 | 10–16 | x < 10.3707 | 5 | 6 |
+
+Longitud de camino h = cortes hasta la hoja + c(filas en la hoja).
+c(n) = 2·H(n−1) − 2(n−1)/n, con H(m) = 1 + 1/2 + … + 1/m. c(1) = 0, c(2) = 1, c(6) = 2.9.
+(El artículo original aproxima H con un logaritmo; aquí se suma exacta.)
+Puntuación s = 2^(−E[h] / c(6)), con E[h] el promedio de los 3 árboles.
+
+| Fila | h árbol 1 | h árbol 2 | h árbol 3 | E[h] | s |
+|---|---|---|---|---|---|
+| 1 | 2 | 2 | 3 | 2.3333 | 0.5725 |
+| 2 | 2 | 2 | 3 | 2.3333 | 0.5725 |
+| 3 | 4 | 4 | 3 | 3.6667 | 0.4163 |
+| 4 | 4 | 4 | 3 | 3.6667 | 0.4163 |
+| 5 | 3 | 3 | 2 | 2.6667 | 0.5287 |
+| 6 | 2 | 2 | 2 | 2.0000 | 0.6200 |
+
+La fila 6 es la más fácil de aislar.
+
+### Lo que muestra la página
+
+La página usa 100 árboles (no 3) y empieza con K = 2 y escalado, así que sus cifras difieren de las de arriba. Con 100 árboles la fila 6 puntúa 0.6582. Para ver el K-Means a mano, quita la casilla de escala: la suma es 68.75.
+
+### Reglas del CSV
+
+Encabezado obligatorio (cada nombre con una letra, sin repetir), separador coma, punto decimal, sin comillas. Número: `-?(0|[1-9][0-9]*)(\.[0-9]+)?`, entre −1e9 y 1e9. Se acepta un BOM inicial y finales LF o CRLF. Topes: 102 400 bytes, 3 a 500 filas, 2 a 8 columnas, nombres de 30 caracteres, celdas de 20. En un archivo de 2 columnas, la fila `1,5` se lee como 1 y 5: revisa la tabla.
+
+### Replicar desde un clon limpio
+
+```bash
+git clone https://github.com/Hsoja/quant-lab && cd quant-lab
+git switch feat/ml-fase-4-playground   # mientras el PR no esté fusionado
+python -m venv .venv && . .venv/bin/activate   # en Windows: .venv\Scripts\activate
+pip install -r requirements.txt -r backend-python/requirements.txt
+pytest tests
+pytest backend-python/tests
+node frontend/js/playground.test.js
+```
