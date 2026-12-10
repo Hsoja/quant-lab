@@ -5,14 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Módulo 1 · Las 9 Fórmulas · ML Lab</title>
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Nueve ideas de machine learning con ejemplos interactivos.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="wrap">
+  <noscript><p class="error">Esta página necesita JavaScript para calcular los ejemplos.</p></noscript>
   <p><a href="index.html">← ML Lab</a></p>
   <h1>Las 9 Fórmulas</h1>
   <p class="lead">Nueve ideas de ML en una tarjeta cada una. Pulsa «Probar» para verlas funcionar.</p>
-  <p class="tag">🧪 Todos los ejemplos son ilustrativos: números inventados para aprender, no son datos reales ni una recomendación.</p>
+  <p class="tag">🧪 Ejemplo, no verificado: números inventados para aprender; no son datos reales ni una recomendación.</p>
 
   <div class="grid">
 
@@ -22,7 +26,7 @@
     <p class="formula">P(C|x) ∝ P(C) ∏ P(xi|C)</p>
     <p><strong>Analogía:</strong> un detective que multiplica pistas independientes para decidir quién es más probable.</p>
     <p><strong>Cuándo usarlo:</strong> clasificar texto (por ejemplo spam) con pocos datos.</p>
-    <button type="button" class="try" aria-expanded="false" aria-controls="p-nb">Probar</button>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-nb" aria-describedby="t-nb">Probar</button>
     <div id="p-nb" class="try-panel" hidden>
       <p class="example" id="ex-nb"></p>
       <p class="tag">🧪 Ejemplo ilustrativo: probabilidades inventadas.</p>
@@ -35,7 +39,7 @@
     <p class="formula">f(x) = sign(sum wi xi + w0)</p>
     <p><strong>Analogía:</strong> un portero que suma puntos y deja pasar solo si llegas al mínimo.</p>
     <p><strong>Cuándo usarlo:</strong> separar dos grupos con una línea recta.</p>
-    <button type="button" class="try" aria-expanded="false" aria-controls="p-perceptron">Probar</button>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-perceptron" aria-describedby="t-perceptron">Probar</button>
     <div id="p-perceptron" class="try-panel" hidden>
       <p class="example" id="ex-perceptron"></p>
       <p class="tag">🧪 Ejemplo ilustrativo: pesos elegidos a mano, sin entrenar.</p>
@@ -48,7 +52,7 @@
     <p class="formula">f(x) = sum wi xi + b</p>
     <p><strong>Analogía:</strong> trazar la regla que mejor pasa entre los puntos.</p>
     <p><strong>Cuándo usarlo:</strong> predecir un número cuando la relación parece una línea.</p>
-    <button type="button" class="try" aria-expanded="false" aria-controls="p-linear">Probar</button>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-linear" aria-describedby="t-linear">Probar</button>
     <div id="p-linear" class="try-panel" hidden>
       <div class="row"><label for="ly0">Punto 1 (x=0): y</label><input id="ly0" type="range" min="0" max="8" step="0.5" value="1"><output id="lyo0" for="ly0"></output></div>
       <div class="row"><label for="ly1">Punto 2 (x=1): y</label><input id="ly1" type="range" min="0" max="8" step="0.5" value="3"><output id="lyo1" for="ly1"></output></div>
@@ -66,7 +70,7 @@
     <p class="formula">D = sqrt(sum (xik - xjk)^2), probar k=3 y k=5</p>
     <p><strong>Analogía:</strong> preguntar a tus vecinos más cercanos y quedarte con la opinión mayoritaria.</p>
     <p><strong>Cuándo usarlo:</strong> pocos datos y pocas variables, escaladas al mismo rango.</p>
-    <button type="button" class="try" aria-expanded="false" aria-controls="p-knn">Probar</button>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-knn" aria-describedby="t-knn">Probar</button>
     <div id="p-knn" class="try-panel" hidden>
       <div class="row"><label for="kx">Consulta: x</label><input id="kx" type="range" min="-6" max="6" step="0.5" value="0"><output id="kxo" for="kx"></output></div>
       <div class="row"><label for="ky">Consulta: y</label><input id="ky" type="range" min="-6" max="6" step="0.5" value="0"><output id="kyo" for="ky"></output></div>
@@ -87,7 +91,7 @@
     <p class="formula">f(x) = sigma(sum wi xi + b) por capa</p>
     <p><strong>Analogía:</strong> neuronas en fila: cada capa le pasa su resultado a la siguiente.</p>
     <p><strong>Cuándo usarlo:</strong> cuando una sola neurona no alcanza para capturar el patrón.</p>
-    <button type="button" class="try" aria-expanded="false" aria-controls="p-nn">Probar</button>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-nn" aria-describedby="t-nn">Probar</button>
     <div id="p-nn" class="try-panel" hidden>
       <p class="example" id="ex-nn"></p>
       <p class="tag">🧪 Ejemplo ilustrativo: pesos elegidos a mano, sin entrenar.</p>
@@ -100,7 +104,7 @@
     <p class="formula">Av = λv, f(x) = v^T (x - x̄)</p>
     <p><strong>Analogía:</strong> mirar una nube de puntos desde el ángulo donde se ve más extendida.</p>
     <p><strong>Cuándo usarlo:</strong> reducir muchas variables a pocas conservando la mayor variación.</p>
-    <button type="button" class="try" aria-expanded="false" aria-controls="p-pca">Probar</button>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-pca" aria-describedby="t-pca">Probar</button>
     <div id="p-pca" class="try-panel" hidden>
       <p class="example" id="ex-pca"></p>
       <p class="tag">🧪 Ejemplo ilustrativo: matriz inventada.</p>
@@ -113,7 +117,7 @@
     <p class="formula">f(x) = sign(sum αi yi K(xi,x) + b), Kernel RBF K = exp(-||xi-xj||^2 / 2σ^2)</p>
     <p><strong>Analogía:</strong> trazar la calle más ancha posible entre dos barrios.</p>
     <p><strong>Cuándo usarlo:</strong> clasificar con fronteras curvas y un conjunto de datos de tamaño medio.</p>
-    <button type="button" class="try" aria-expanded="false" aria-controls="p-svm">Probar</button>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-svm" aria-describedby="t-svm">Probar</button>
     <div id="p-svm" class="try-panel" hidden>
       <p class="example" id="ex-svm"></p>
       <p class="tag">🧪 Ejemplo ilustrativo: los α vienen dados, no se entrenó ningún SVM.</p>
@@ -126,7 +130,7 @@
     <p class="formula">θt+1 = θt - η ∇L(θt)</p>
     <p><strong>Analogía:</strong> bajar una colina con niebla dando pasos hacia donde baja el suelo.</p>
     <p><strong>Cuándo usarlo:</strong> para ajustar los números de casi cualquier modelo.</p>
-    <button type="button" class="try" aria-expanded="false" aria-controls="p-gd">Probar</button>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-gd" aria-describedby="t-gd">Probar</button>
     <div id="p-gd" class="try-panel" hidden>
       <p class="note">Error de ejemplo: L(θ) = θ², su gradiente es 2θ.</p>
       <div class="row"><label for="gt">θ inicial</label><input id="gt" type="range" min="-3" max="3" step="0.1" value="1"><output id="gto" for="gt"></output></div>
@@ -147,7 +151,7 @@
     <p class="formula">P(y=1|x) = 1 / (1 + e^-z)</p>
     <p><strong>Analogía:</strong> un regulador de luz que convierte cualquier número en una probabilidad entre 0 y 1.</p>
     <p><strong>Cuándo usarlo:</strong> estimar la probabilidad de un sí/no.</p>
-    <button type="button" class="try" aria-expanded="false" aria-controls="p-logistic">Probar</button>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-logistic" aria-describedby="t-logistic">Probar</button>
     <div id="p-logistic" class="try-panel" hidden>
       <div class="row"><label for="lz">z</label><input id="lz" type="range" min="-6" max="6" step="0.1" value="0"><output id="lzo" for="lz"></output></div>
       <svg id="logistic-svg" viewBox="0 0 300 160" role="img" aria-label="Curva sigmoide con el punto actual"></svg>

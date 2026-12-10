@@ -267,7 +267,11 @@ if (typeof document !== "undefined") {
 
   function fillTable(table, header, rows, classes) {
     const head = node("tr");
-    header.forEach((text) => head.append(node("th", text)));
+    header.forEach((text) => {
+      const th = node("th", text);
+      th.scope = "col";
+      head.append(th);
+    });
     const body = rows.map((cells, i) => {
       const tr = node("tr", undefined, classes ? classes[i] : "");
       cells.forEach((cell) => tr.append(node("td", cell)));
@@ -292,20 +296,20 @@ if (typeof document !== "undefined") {
       const span = Math.max(...values) - low;
       return (v) => (span ? from + ((v - low) / span) * (to - from) : (from + to) / 2);
     };
-    const px = scale(ax, 30, 370);
-    const py = scale(ay, 270, 20);
+    const px = scale(ax, 28, 278);
+    const py = scale(ay, 200, 18);
     const items = [
-      shape("line", { x1: 15, y1: 285, x2: 390, y2: 285, class: "axis" }),
-      shape("line", { x1: 15, y1: 10, x2: 15, y2: 285, class: "axis" }),
-      shape("text", { x: 385, y: 297, "text-anchor": "end", class: "ptlabel" }, data.names[ax]),
-      shape("text", { x: 20, y: 12, class: "ptlabel" }, data.names[ay]),
+      shape("line", { x1: 12, y1: 213, x2: 292, y2: 213, class: "axis" }),
+      shape("line", { x1: 12, y1: 8, x2: 12, y2: 213, class: "axis" }),
+      shape("text", { x: 290, y: 223, "text-anchor": "end", class: "ptlabel" }, data.names[ax]),
+      shape("text", { x: 17, y: 10, class: "ptlabel" }, data.names[ay]),
     ];
     data.rows.forEach((row, i) => {
       const cx = px(row[ax]);
       const cy = py(row[ay]);
-      items.push(shape("circle", { cx, cy, r: 6, class: `g${labels[i] + 1}` }));
+      items.push(shape("circle", { cx, cy, r: 7, class: `g${labels[i] + 1}` }));
       items.push(shape("text", { x: cx, y: cy + 3, "text-anchor": "middle", class: "ptlabel" }, String(labels[i] + 1)));
-      if (unusual[i]) items.push(shape("circle", { cx, cy, r: 10, class: "ring" }));
+      if (unusual[i]) items.push(shape("circle", { cx, cy, r: 11, class: "ring" }));
     });
     dom("chart").replaceChildren(...items);
   }

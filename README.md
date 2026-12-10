@@ -121,17 +121,27 @@ pip-audit · semgrep · gitleaks
 ## ML Lab module
 
 An interactive machine learning lab for people who want to understand the models, not copy
-tutorials. The UI is in Spanish. It only uses illustrative, invented numbers: no real or verified
-financial data.
+tutorials. The UI is in Spanish. All built-in data is invented and labelled "example, not verified";
+nothing here is real financial data or a recommendation.
 
-- `frontend/`: static HTML/CSS/JS (open `frontend/index.html` in a browser; no server, no build).
-  Available now: the neuron and the 9 formulas.
-  Also available: trees (`trees.html`: one tree, a seeded forest and boosting), documented step by
-  step in `docs/temario.md`.
-  Playground (`playground.html`): K-Means and Isolation Forest on a local CSV; nothing is uploaded.
-- `backend-python/`: NumPy models and their tests, with their own `requirements.txt`.
+| Page | What you can do |
+| --- | --- |
+| `index.html` | Start here: map of the modules. |
+| `neuron.html` | Move three inputs and see one neuron decide. |
+| `formulas.html` | Try nine formulas with small examples. |
+| `trees.html` | One decision tree, a seeded forest and gradient boosting. |
+| `playground.html` | K-Means and Isolation Forest on the example or on a local CSV you choose. |
+
+- `frontend/`: static HTML, CSS and JavaScript. Open `frontend/index.html` in a browser: no server,
+  no build, no network calls. A CSV you pick in the playground stays in the browser tab.
+- `backend-python/`: the same models in Python, with their tests and their own `requirements.txt`.
+  The neuron and the formula models use NumPy; trees and the playground models are plain Python so
+  that Python and JavaScript give identical results.
+- `docs/temario.md`: the manual (Spanish), with hand-worked examples that tests check against the code.
+- `docs/decisiones.md`, `docs/verificacion.md`: decisions and sources (Spanish).
 - `notebooks/`: placeholders, still empty.
-- `docs/temario.md`, `docs/decisiones.md`, `docs/verificacion.md`: manual and decisions (Spanish).
+
+Not published yet: the live demo page above is Quant Lab only.
 
 The two test suites run separately. From the repository root, inside the virtual environment:
 

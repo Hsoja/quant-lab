@@ -5,10 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Módulo 3 · Playground · ML Lab</title>
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="K-Means e Isolation Forest sobre un CSV que no sale de tu equipo.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="wrap">
+  <noscript><p class="error">Esta página necesita JavaScript para calcular los ejemplos.</p></noscript>
   <p><a href="index.html">← ML Lab</a></p>
   <h1>Playground</h1>
   <p class="lead">Sin respuestas correctas de por medio: ¿qué filas se parecen y cuál es la más rara?</p>
@@ -22,7 +26,7 @@
     <p class="note">Reglas: encabezado, separador coma, punto decimal, sin comillas; de 3 a 500 filas, de 2 a 8 columnas numéricas, máximo 100 KB.</p>
     <p class="error" id="error" role="alert"></p>
     <p id="origin" aria-live="polite"></p>
-    <div class="scroll tall"><table class="data" id="data-table"></table></div>
+    <div class="scroll tall" role="region" aria-label="Datos leídos" tabindex="0"><table class="data" id="data-table"></table></div>
     <p class="note">Revisa que la tabla muestre lo que esperabas antes de leer los resultados.</p>
   </section>
 
@@ -50,12 +54,12 @@
     <p class="note" id="small"></p>
     <p><label for="axis-x">Eje horizontal</label> <select id="axis-x"></select>
        <label for="axis-y">Eje vertical</label> <select id="axis-y"></select></p>
-    <svg id="chart" class="chart" viewBox="0 0 400 300" role="img" aria-label="Cada punto es una fila; el número es su grupo y el anillo marca las que superan el umbral"></svg>
+    <svg id="chart" class="chart" viewBox="0 0 300 225" role="img" aria-label="Cada punto es una fila; el número es su grupo y el anillo marca las que superan el umbral"></svg>
     <p class="note">El número de cada punto es su grupo. El anillo negro marca una puntuación igual o mayor que el umbral.</p>
-    <h2>Centros de cada grupo (en la escala usada)</h2>
-    <div class="scroll"><table class="data" id="centers-table"></table></div>
-    <h2>Cada fila</h2>
-    <div class="scroll tall"><table class="data" id="rows-table"></table></div>
+    <h3>Centros de cada grupo (en la escala usada)</h3>
+    <div class="scroll" role="region" aria-label="Centros de cada grupo" tabindex="0"><table class="data" id="centers-table"></table></div>
+    <h3>Cada fila</h3>
+    <div class="scroll tall" role="region" aria-label="Resultado de cada fila" tabindex="0"><table class="data" id="rows-table"></table></div>
   </section>
 
   <section class="panel" aria-labelledby="h-learn">
