@@ -263,3 +263,12 @@ vivo `/.env`, `/.git/config`, `.env.backup` y `db.sql` dan 404 y HSTS está pres
 Pendiente de aceptación de la dueña (no se cumplen): `X-Frame-Options` y `nosniff` (GitHub Pages no
 permite cabeceras); avisos en `mcp`/`wcmatch` (solo desarrollo); OWASP ZAP, Safari y celular físico
 sin probar. Ya existente: 2 commits públicos antiguos con correo que no es noreply (QL-P3).
+
+## 2026-12-09 — Limpieza del historial y publicación (pedido de la dueña) · 🟡
+
+Se reescribió el historial de las 13 ramas para quitar un correo personal de 2 commits y de versiones
+antiguas de este informe. El contenido de cada rama es idéntico al anterior. Sin contraseñas ni
+llaves en el historial (solo un valor falso de prueba). Publicado en `gh-pages` (`30760ef`); la
+página en vivo coincide byte por byte y pasó la prueba de inyección. QL-P3 queda corregido en las
+ramas; **abierto**: GitHub conserva los commits viejos por SHA y en las referencias de PR #1–#3 y
+anteriores hasta que GitHub Support los purgue. La dueña aceptó publicar con los puntos pendientes.
