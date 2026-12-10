@@ -114,3 +114,25 @@ pip-audit · semgrep · gitleaks
 ## License
 
 [MIT](LICENSE)
+
+## ML Lab module
+
+An interactive machine learning lab for people who want to understand the models, not copy
+tutorials. The UI is in Spanish. It only uses illustrative, invented numbers: no real or verified
+financial data.
+
+- `frontend/`: static HTML/CSS/JS (open `frontend/index.html` in a browser; no server, no build).
+  Available now: the neuron and the 9 formulas.
+- `backend-python/`: NumPy models and their tests, with their own `requirements.txt`.
+- `notebooks/`: placeholders, still empty.
+- `docs/temario.md`, `docs/decisiones.md`, `docs/verificacion.md`: manual and decisions (Spanish).
+
+The two test suites run separately. From the repository root, inside the virtual environment:
+
+```bash
+pip install -r requirements.txt -r backend-python/requirements.txt
+pytest tests
+pytest backend-python/tests
+```
+
+The JavaScript parity tests need Node.js and are skipped without it.

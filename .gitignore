@@ -8,3 +8,21 @@ output/
 .DS_Store
 .venv/
 *.egg-info/
+
+# --- ML Lab module ---
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials.json
+*.py[cod]
+venv/
+.ipynb_checkpoints/
+*.pkl
+*.joblib
+node_modules/
+Thumbs.db
+.vscode/
+.idea/
+*.xlsx
