@@ -149,3 +149,51 @@ def test_bad_votes_are_rejected(votes):
 def test_bad_tree_count_is_rejected(n_trees):
     with pytest.raises(ValueError):
         build_forest(ROWS, LABELS, n_trees)
+
+
+# --- Boosting: datos y tasa documentados en docs/temario.md ---
+from models.boosting import best_stump, boost  # noqa: E402
+
+BX = [1, 2, 3, 4]
+BY = [2, 4, 8, 10]
+
+
+def test_boosting_matches_the_hand_calculation():
+    result = boost(BX, BY, rounds=2, learning_rate=0.5)
+    assert result["f0"] == 6
+    assert result["predictions"] == [[6, 6, 6, 6], [4.5, 4.5, 7.5, 7.5], [3.75, 3.75, 8.25, 8.25]]
+    assert result["mse"] == [10, 3.25, 1.5625]
+    assert [(s["threshold"], s["left"], s["right"]) for s in result["stumps"]] == [(2.5, -3, 3), (2.5, -1.5, 1.5)]
+
+
+def test_residual_stump_errors_of_the_first_step():
+    stump = best_stump(BX, [-4, -2, 2, 4])
+    assert (stump["threshold"], stump["sse"]) == (2.5, 4)
+
+
+def test_boosting_mse_never_goes_up_and_stays_finite():
+    errors = boost(BX, BY, rounds=50)["mse"]
+    assert len(errors) == 51
+    assert all(math.isfinite(e) and e >= 0 for e in errors)
+    assert all(b <= a + 1e-12 for a, b in zip(errors, errors[1:]))
+
+
+def test_equal_x_values_stop_without_dividing_by_zero():
+    result = boost([2, 2, 2], [1, 2, 3], rounds=5)
+    assert result["stumps"] == [] and result["predictions"] == [[2, 2, 2]]
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"rounds": -1}, {"rounds": 51}, {"rounds": 1.5}, {"learning_rate": 0}, {"learning_rate": 1.1},
+    {"learning_rate": float("nan")}, {"learning_rate": True},
+])
+def test_bad_boosting_parameters_are_rejected(kwargs):
+    with pytest.raises(ValueError):
+        boost(BX, BY, **kwargs)
+
+
+@pytest.mark.parametrize("x,y", [([], []), ([1], [1, 2]), ([float("nan")], [1]), ([1], [float("inf")]),
+                                 ([1], [2e6]), (["1"], [1]), ([1] * 201, [1] * 201)])
+def test_bad_boosting_data_is_rejected(x, y):
+    with pytest.raises(ValueError):
+        boost(x, y)
