@@ -197,3 +197,70 @@ def test_bad_boosting_parameters_are_rejected(kwargs):
 def test_bad_boosting_data_is_rejected(x, y):
     with pytest.raises(ValueError):
         boost(x, y)
+
+
+# --- Paridad Python <-> JavaScript ---
+import json  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+
+from models.tree import accuracy  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+TREES_JS = ROOT / "frontend" / "js" / "trees.js"
+needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+SEEDS = [0, 1, 42, 123456, 4294967295]
+
+
+def run_node(expr):
+    code = f"const t=require(process.argv[1]);console.log(JSON.stringify({expr}))"
+    out = subprocess.run(["node", "-e", code, str(TREES_JS)], capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
+@needs_node
+def test_seeded_generator_is_identical_in_js():
+    js = run_node(f"{SEEDS}.map(s=>{{const r=t.mulberry32(s);return Array.from({{length:500}},r)}})")
+    python = []
+    for seed in SEEDS:
+        rand = mulberry32(seed)
+        python.append([rand() for _ in range(500)])
+    assert js == python  # igualdad exacta, no aproximada
+
+
+@needs_node
+def test_samples_trees_and_votes_match_js():
+    for seed in SEEDS:
+        js = run_node(f"({{s:t.bootstrapIndices(6,5,{seed}),f:t.buildForest(t.ROWS,t.LABELS,5,3,{seed})}})")
+        forest = build_forest(ROWS, LABELS, 5, 3, seed)
+        assert js["s"] == bootstrap_indices(6, 5, seed)
+        assert js["f"] == forest
+        points = [[s, c] for s in (4, 5.5, 6, 7, 8) for c in (2, 3, 6, 7, 10)]
+        votes = run_node(f"{points}.map(p=>t.predictForest(t.buildForest(t.ROWS,t.LABELS,5,3,{seed}),p))")
+        assert votes == [predict_forest(forest, p) for p in points]
+
+
+@needs_node
+def test_boosting_matches_js():
+    js = run_node("t.boost(t.BOOST_X,t.BOOST_Y,14,0.5)")
+    python = boost(BX, BY, 14, 0.5)
+    assert js["mse"] == pytest.approx(python["mse"])
+    for a, b in zip(js["predictions"], python["predictions"]):
+        assert a == pytest.approx(b)
+
+
+@needs_node
+def test_overfit_demo_numbers_are_the_same_and_not_retouched():
+    data = run_node("[t.OVER_TRAIN_ROWS,t.OVER_TRAIN_LABELS,t.OVER_TEST_ROWS,t.OVER_TEST_LABELS]")
+    train_x, train_y, test_x, test_y = data
+    tree = build_tree(train_x, train_y, 4)
+    forest = build_forest(train_x, train_y, 15, 4, 42)
+    models = (lambda p: predict(tree, p), lambda p: predict_forest(forest, p)["pred"])
+    hits = [(round(accuracy(m, train_x, train_y) * 12), round(accuracy(m, test_x, test_y) * 12)) for m in models]
+    # En este ejemplo el bosque NO generaliza mejor que el árbol profundo.
+    assert hits == [(12, 11), (12, 11)]
+
+
+@needs_node
+def test_node_trees_test_passes():
+    subprocess.run(["node", str(ROOT / "frontend" / "js" / "trees.test.js")], check=True)
