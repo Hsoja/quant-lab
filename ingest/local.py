@@ -18,6 +18,13 @@ _URL_RE = re.compile(
 )
 
 
+# Marcas que deja el traductor del navegador al guardar la página: una "frase
+# exacta" traducida ya no es la del documento oficial.
+_TRANSLATED_RE = re.compile(
+    r"""class=["'][^"']*\btranslated-(?:ltr|rtl)\b|<font[^>]+vertical-align:\s*inherit"""
+)
+
+
 class LocalFilingError(ValueError):
     pass
 
@@ -44,7 +51,12 @@ def open_filing(content: bytes, url: str, ticker: str):
         )
     cik, accession, name = match.groups()
     cik = cik.zfill(10)
-    _plain, facts = parse_ixbrl(content.decode("utf-8", errors="replace"))
+    html_text = content.decode("utf-8", errors="replace")
+    if _TRANSLATED_RE.search(html_text):
+        raise LocalFilingError(
+            "El navegador tradujo la página antes de guardarla. Guárdala otra vez en el inglés original."
+        )
+    _plain, facts = parse_ixbrl(html_text)
     if not any(f.tag == "ix:nonfraction" for f in facts):
         raise LocalFilingError(
             "El archivo no trae etiquetas iXBRL: guarda el documento .htm original, no la vista del visor."
@@ -59,6 +71,10 @@ def open_filing(content: bytes, url: str, ticker: str):
     ends = [f.period_end for f in facts if f.name == "dei:DocumentPeriodEndDate" and f.period_end]
     if not ends:
         raise LocalFilingError("El documento no dice qué periodo cubre.")
+    try:
+        date.fromisoformat(ends[0])
+    except ValueError:
+        raise LocalFilingError("Las fechas del documento fueron modificadas: no es el original.") from None
     filing = FilingRef(
         cik=cik, accession_number=f"{accession[:10]}-{accession[10:12]}-{accession[12:]}",
         filing_date="", report_date=ends[0], primary_document=name,

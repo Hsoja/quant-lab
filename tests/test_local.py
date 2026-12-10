@@ -84,3 +84,13 @@ def test_offline_rejects_missing_file_and_bad_ticker(tmp_path):
         cli.run("SPGI", str(tmp_path), archivo=str(tmp_path / "no-existe.htm"))
     with pytest.raises(SystemExit):
         cli.run("../X", str(tmp_path), archivo="x.htm")
+
+
+@pytest.mark.parametrize("content", [
+    _document().replace(b"<html>", b'<html class="translated-ltr">'),
+    _document().replace(b"<body>", b'<body><font style="vertical-align: inherit;">Ingresos</font>'),
+    _document().replace(b">2025-12-31<", b">31/12/2025<"),
+])
+def test_offline_rejects_translated_or_altered_document(content):
+    with pytest.raises(LocalFilingError):
+        open_filing(content, URL, "SPGI")
