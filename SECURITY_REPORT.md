@@ -252,3 +252,14 @@ pendiente "detección de secciones sin probar sobre un 10-K real" de arriba, par
 [x] 27 - Pruebas e informe → este informe | Probado: SÍ | Evidencia: pytest
 
 Probado SÍ: 10 · NO: 2 · NO VERIFICADO: 0 · N/A: 15 (suma 27). Los dos NO son de severidad media.
+
+## 2026-12-09 — Auditoría previa a publicar `283bc62` · Veredicto 🟡 (publicación en espera)
+
+Sin hallazgos altos ni críticos: 155 pruebas pasan (1 omitida); bandit, semgrep, pip-audit del
+proyecto y gitleaks (historial) sin hallazgos; inyección en 28 campos sin ejecución a 375 y 1280 px;
+0 peticiones al cargar; guardia anti-marco funciona; sin correos, rutas ni llaves en la página; en
+vivo `/.env`, `/.git/config`, `.env.backup` y `db.sql` dan 404 y HSTS está presente.
+
+Pendiente de aceptación de la dueña (no se cumplen): `X-Frame-Options` y `nosniff` (GitHub Pages no
+permite cabeceras); avisos en `mcp`/`wcmatch` (solo desarrollo); OWASP ZAP, Safari y celular físico
+sin probar. Ya existente: 2 commits públicos antiguos con correo que no es noreply (QL-P3).
