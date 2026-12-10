@@ -280,14 +280,14 @@ Frontend estático y modelos NumPy locales; sin servidor. Solo usa números ilus
 
 | Herramienta | Resultado | Detalle |
 | --- | --- | --- |
-| `pytest tests` | ✅ Correcto | 91 pasan, 1 se salta (red real). Igual que la línea base en `main`. |
+| `pytest tests` | ✅ Correcto | 155 pasan, 1 se salta (red real). Medido tras fusionar con la cadena de herramientas; al importar el módulo eran 91, igual que `main` entonces. |
 | `pytest backend-python/tests` | ✅ Correcto | 88 pasan. |
 | Node (`neuron.test.js`, `formulas.test.js`) | ✅ Correcto | Ambos pasan. |
 | `bandit` (`backend-python`, sin pruebas) | ✅ Correcto | 143 líneas, 0 hallazgos. |
-| `bandit` (todo el repo, sin pruebas) | 🟡 1 medio | `B310` en `ingest/price.py:71`, anterior a este módulo y ya anotado como pendiente arriba. |
+| `bandit` (todo el repo, sin pruebas) | ✅ Correcto | 3864 líneas, 0 hallazgos tras fusionar con la cadena. `B310` quedó resuelto ahí con `# nosec B310` y su motivo (entrada del 2026-12-03); en total hay 4 avisos silenciados con `# nosec`. |
 | `pip-audit` (ambos `requirements.txt`) | ✅ Correcto | Sin vulnerabilidades conocidas. |
 | `gitleaks` (todo el historial, `--log-opts=--all`) | ✅ Correcto | Sin fugas. |
-| Datos personales y rutas locales | 🟡 Con una nota | Sin coincidencias en los archivos del módulo. Hay una anterior a este cambio, fuera del módulo, comunicada a quien mantiene el repo. |
+| Datos personales y rutas locales | 🟡 Con una nota | Sin coincidencias en los archivos del módulo. Tras fusionar con la cadena hay dos menciones anteriores al módulo, fuera de él, comunicadas a quien mantiene el repo. |
 | `semgrep` | ⚪ No verificado | No se instaló ni se corrió en este cambio. |
 
 **No verificado:** revisión en navegador y celular de las páginas desde su nueva ubicación,
