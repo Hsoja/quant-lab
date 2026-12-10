@@ -49,3 +49,14 @@ https://app.notion.com/p/43148bc739968113a08aed644edb3df4
 - Verificado: main local y remoto en 5c509d7; el contenido importado pasa pytest 88/88 y las pruebas de Node.
 - Siguiente: ML Lab pasa a ser un módulo de Hsoja/quant-lab (rama feat/ml-lab-module). La Fase 3 no se abre en ml-lab.
 - Pendiente: aprobación para push, PR y merge de la migración.
+
+## 2026-12-10 — ML Lab integrado a Quant Lab
+- Hecho: ML Lab entró a quant-lab como módulo (PR #12, merge 66381d2).
+- Hecho: la cadena verificador-v2 se fusionó a main (PR #11, 2ba93c1).
+- Hecho: ruleset proteger-main activo.
+- Hecho: CI de seguridad con gitleaks (PR #7, 4fdb793).
+- Hecho: gráficas con profundidad, movimiento y lectura al tocar (PR #16, e770174).
+- Decisión: Hsoja/ml-lab se archivará con un README que apunta a quant-lab.
+- Pendiente: Dependabot #13 (anthropic, salto mayor, requiere pruebas), #14 y #15.
+- Pendiente: purga de commits viejos con GitHub Support.
+- Pendiente: revisión en navegador y celular real.
