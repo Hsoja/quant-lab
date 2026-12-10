@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Módulo 1 · Las 9 Fórmulas · ML Lab</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="wrap">
+  <p><a href="index.html">← ML Lab</a></p>
+  <h1>Las 9 Fórmulas</h1>
+  <p class="lead">Nueve ideas de ML en una tarjeta cada una. Pulsa «Probar» para verlas funcionar.</p>
+  <p class="tag">🧪 Todos los ejemplos son ilustrativos: números inventados para aprender, no son datos reales ni una recomendación.</p>
+
+  <div class="grid">
+
+  <article class="fcard" aria-labelledby="t-nb">
+    <h2 id="t-nb">Naive Bayes</h2>
+    <p class="type">Tipo: clasificación</p>
+    <p class="formula">P(C|x) ∝ P(C) ∏ P(xi|C)</p>
+    <p><strong>Analogía:</strong> un detective que multiplica pistas independientes para decidir quién es más probable.</p>
+    <p><strong>Cuándo usarlo:</strong> clasificar texto (por ejemplo spam) con pocos datos.</p>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-nb">Probar</button>
+    <div id="p-nb" class="try-panel" hidden>
+      <p class="example" id="ex-nb"></p>
+      <p class="tag">🧪 Ejemplo ilustrativo: probabilidades inventadas.</p>
+    </div>
+  </article>
+
+  <article class="fcard" aria-labelledby="t-perceptron">
+    <h2 id="t-perceptron">Perceptron</h2>
+    <p class="type">Tipo: clasificación</p>
+    <p class="formula">f(x) = sign(sum wi xi + w0)</p>
+    <p><strong>Analogía:</strong> un portero que suma puntos y deja pasar solo si llegas al mínimo.</p>
+    <p><strong>Cuándo usarlo:</strong> separar dos grupos con una línea recta.</p>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-perceptron">Probar</button>
+    <div id="p-perceptron" class="try-panel" hidden>
+      <p class="example" id="ex-perceptron"></p>
+      <p class="tag">🧪 Ejemplo ilustrativo: pesos elegidos a mano, sin entrenar.</p>
+    </div>
+  </article>
+
+  <article class="fcard" aria-labelledby="t-linear">
+    <h2 id="t-linear">Linear Regression</h2>
+    <p class="type">Tipo: regresión</p>
+    <p class="formula">f(x) = sum wi xi + b</p>
+    <p><strong>Analogía:</strong> trazar la regla que mejor pasa entre los puntos.</p>
+    <p><strong>Cuándo usarlo:</strong> predecir un número cuando la relación parece una línea.</p>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-linear">Probar</button>
+    <div id="p-linear" class="try-panel" hidden>
+      <div class="row"><label for="ly0">Punto 1 (x=0): y</label><input id="ly0" type="range" min="0" max="8" step="0.5" value="1"><output id="lyo0" for="ly0"></output></div>
+      <div class="row"><label for="ly1">Punto 2 (x=1): y</label><input id="ly1" type="range" min="0" max="8" step="0.5" value="3"><output id="lyo1" for="ly1"></output></div>
+      <div class="row"><label for="ly2">Punto 3 (x=2): y</label><input id="ly2" type="range" min="0" max="8" step="0.5" value="5"><output id="lyo2" for="ly2"></output></div>
+      <svg id="linear-svg" viewBox="0 0 300 190" role="img" aria-label="Puntos y la línea que mejor los ajusta"></svg>
+      <p class="example" id="linear-out" aria-live="polite"></p>
+      <p class="error" id="linear-error" role="alert"></p>
+      <p class="tag">🧪 Ejemplo ilustrativo: 3 puntos inventados.</p>
+    </div>
+  </article>
+
+  <article class="fcard" aria-labelledby="t-knn">
+    <h2 id="t-knn">KNN</h2>
+    <p class="type">Tipo: clasificación</p>
+    <p class="formula">D = sqrt(sum (xik - xjk)^2), probar k=3 y k=5</p>
+    <p><strong>Analogía:</strong> preguntar a tus vecinos más cercanos y quedarte con la opinión mayoritaria.</p>
+    <p><strong>Cuándo usarlo:</strong> pocos datos y pocas variables, escaladas al mismo rango.</p>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-knn">Probar</button>
+    <div id="p-knn" class="try-panel" hidden>
+      <div class="row"><label for="kx">Consulta: x</label><input id="kx" type="range" min="-6" max="6" step="0.5" value="0"><output id="kxo" for="kx"></output></div>
+      <div class="row"><label for="ky">Consulta: y</label><input id="ky" type="range" min="-6" max="6" step="0.5" value="0"><output id="kyo" for="ky"></output></div>
+      <fieldset class="choice"><legend>Vecinos (k)</legend>
+        <label><input type="radio" name="k" value="3" checked> k = 3</label>
+        <label><input type="radio" name="k" value="5"> k = 5</label>
+      </fieldset>
+      <svg id="knn-svg" viewBox="0 0 300 300" role="img" aria-label="Puntos A y B, la consulta y sus vecinos más cercanos"></svg>
+      <p class="example" id="knn-out" aria-live="polite"></p>
+      <p class="error" id="knn-error" role="alert"></p>
+      <p class="tag">🧪 Ejemplo ilustrativo: con la consulta en (0, 0), k=3 da A y k=5 da B.</p>
+    </div>
+  </article>
+
+  <article class="fcard" aria-labelledby="t-nn">
+    <h2 id="t-nn">Neural Network</h2>
+    <p class="type">Tipo: red neuronal</p>
+    <p class="formula">f(x) = sigma(sum wi xi + b) por capa</p>
+    <p><strong>Analogía:</strong> neuronas en fila: cada capa le pasa su resultado a la siguiente.</p>
+    <p><strong>Cuándo usarlo:</strong> cuando una sola neurona no alcanza para capturar el patrón.</p>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-nn">Probar</button>
+    <div id="p-nn" class="try-panel" hidden>
+      <p class="example" id="ex-nn"></p>
+      <p class="tag">🧪 Ejemplo ilustrativo: pesos elegidos a mano, sin entrenar.</p>
+    </div>
+  </article>
+
+  <article class="fcard" aria-labelledby="t-pca">
+    <h2 id="t-pca">PCA</h2>
+    <p class="type">Tipo: reducción</p>
+    <p class="formula">Av = λv, f(x) = v^T (x - x̄)</p>
+    <p><strong>Analogía:</strong> mirar una nube de puntos desde el ángulo donde se ve más extendida.</p>
+    <p><strong>Cuándo usarlo:</strong> reducir muchas variables a pocas conservando la mayor variación.</p>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-pca">Probar</button>
+    <div id="p-pca" class="try-panel" hidden>
+      <p class="example" id="ex-pca"></p>
+      <p class="tag">🧪 Ejemplo ilustrativo: matriz inventada.</p>
+    </div>
+  </article>
+
+  <article class="fcard" aria-labelledby="t-svm">
+    <h2 id="t-svm">SVM</h2>
+    <p class="type">Tipo: clasificación</p>
+    <p class="formula">f(x) = sign(sum αi yi K(xi,x) + b), Kernel RBF K = exp(-||xi-xj||^2 / 2σ^2)</p>
+    <p><strong>Analogía:</strong> trazar la calle más ancha posible entre dos barrios.</p>
+    <p><strong>Cuándo usarlo:</strong> clasificar con fronteras curvas y un conjunto de datos de tamaño medio.</p>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-svm">Probar</button>
+    <div id="p-svm" class="try-panel" hidden>
+      <p class="example" id="ex-svm"></p>
+      <p class="tag">🧪 Ejemplo ilustrativo: los α vienen dados, no se entrenó ningún SVM.</p>
+    </div>
+  </article>
+
+  <article class="fcard" aria-labelledby="t-gd">
+    <h2 id="t-gd">Gradient Descent</h2>
+    <p class="type">Tipo: optimización</p>
+    <p class="formula">θt+1 = θt - η ∇L(θt)</p>
+    <p><strong>Analogía:</strong> bajar una colina con niebla dando pasos hacia donde baja el suelo.</p>
+    <p><strong>Cuándo usarlo:</strong> para ajustar los números de casi cualquier modelo.</p>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-gd">Probar</button>
+    <div id="p-gd" class="try-panel" hidden>
+      <p class="note">Error de ejemplo: L(θ) = θ², su gradiente es 2θ.</p>
+      <div class="row"><label for="gt">θ inicial</label><input id="gt" type="range" min="-3" max="3" step="0.1" value="1"><output id="gto" for="gt"></output></div>
+      <div class="row"><label for="gl">η (tamaño del paso)</label><input id="gl" type="range" min="0.01" max="1.2" step="0.01" value="0.1"><output id="glo" for="gl"></output></div>
+      <div class="row"><label for="gs">Pasos (máx. 50)</label><input id="gs" type="range" min="1" max="50" step="1" value="10"><output id="gso" for="gs"></output></div>
+      <button type="button" id="gd-play" class="play">▶ Ver paso a paso</button>
+      <svg id="gd-svg" viewBox="0 0 300 180" role="img" aria-label="Parábola del error con los pasos del descenso"></svg>
+      <ul id="gd-steps" class="steps" aria-live="polite"></ul>
+      <p class="error" id="gd-warn" role="alert"></p>
+      <p class="error" id="gd-error" role="alert"></p>
+      <p class="tag">🧪 Ejemplo ilustrativo: con θ=1 y η=0.1 el error baja 1, 0.64, 0.4096, 0.262144…</p>
+    </div>
+  </article>
+
+  <article class="fcard" aria-labelledby="t-logistic">
+    <h2 id="t-logistic">Logistic Regression</h2>
+    <p class="type">Tipo: clasificación</p>
+    <p class="formula">P(y=1|x) = 1 / (1 + e^-z)</p>
+    <p><strong>Analogía:</strong> un regulador de luz que convierte cualquier número en una probabilidad entre 0 y 1.</p>
+    <p><strong>Cuándo usarlo:</strong> estimar la probabilidad de un sí/no.</p>
+    <button type="button" class="try" aria-expanded="false" aria-controls="p-logistic">Probar</button>
+    <div id="p-logistic" class="try-panel" hidden>
+      <div class="row"><label for="lz">z</label><input id="lz" type="range" min="-6" max="6" step="0.1" value="0"><output id="lzo" for="lz"></output></div>
+      <svg id="logistic-svg" viewBox="0 0 300 160" role="img" aria-label="Curva sigmoide con el punto actual"></svg>
+      <p class="example" id="logistic-out" aria-live="polite"></p>
+      <p class="error" id="logistic-error" role="alert"></p>
+      <p class="tag">🧪 Ejemplo ilustrativo: z=0 da 50 %.</p>
+    </div>
+  </article>
+
+  </div>
+</main>
+<script src="js/formulas.js"></script>
+</body>
+</html>

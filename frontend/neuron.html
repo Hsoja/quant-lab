@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Módulo 0 · La Neurona · ML Lab</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="wrap">
+  <p><a href="index.html">← ML Lab</a></p>
+  <h1>La Neurona</h1>
+  <p class="lead">¿Voy al gym hoy? Una neurona suma tus señales, cada una con su peso, y decide.</p>
+
+  <section class="panel" aria-labelledby="h-inputs">
+    <h2 id="h-inputs">Tus señales (0 a 1)</h2>
+    <div class="row"><label for="x0">Dormí</label><input id="x0" type="range" min="0" max="1" step="0.05" value="0.9"><output id="o0" for="x0"></output><span class="weight" id="w0"></span></div>
+    <div class="row"><label for="x1">Motivación</label><input id="x1" type="range" min="0" max="1" step="0.05" value="0.7"><output id="o1" for="x1"></output><span class="weight" id="w1"></span></div>
+    <div class="row"><label for="x2">Piernas cansadas</label><input id="x2" type="range" min="0" max="1" step="0.05" value="0.2"><output id="o2" for="x2"></output><span class="weight" id="w2"></span></div>
+    <p class="note">Piernas tiene peso negativo: más cansancio, menos ganas.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-math">
+    <h2 id="h-math">La cuenta</h2>
+    <p class="formula">z = Σ (peso × señal) + sesgo (b = -1.6)</p>
+    <p class="formula" id="calc"></p>
+    <p class="formula">sigmoide(z) = 1 / (1 + e<sup>-z</sup>)</p>
+    <svg id="curve" viewBox="0 0 300 160" role="img" aria-label="Curva sigmoide con el punto actual"></svg>
+  </section>
+
+  <section class="panel result" aria-live="polite">
+    <p class="big" id="pct"></p>
+    <p class="label" id="label"></p>
+    <p class="error" id="error" role="alert"></p>
+  </section>
+
+  <section class="panel">
+    <h2>¿Qué aprendiste?</h2>
+    <p>Una neurona multiplica cada señal por su peso, suma un sesgo y aplasta el resultado entre 0 y 1.<br>Aprender es encontrar esos 4 números (3 pesos + 1 sesgo).</p>
+    <h2>¿Cuándo usarlo?</h2>
+    <p>Para decisiones de sí/no con varias señales numéricas.</p>
+    <p class="tag">🧪 Predicción simulada: modelo neurona, pesos [2.5, 2.0, -3.5], sesgo -1.6, ejemplo sin datos reales.</p>
+  </section>
+</main>
+<script src="js/neuron.js"></script>
+</body>
+</html>
