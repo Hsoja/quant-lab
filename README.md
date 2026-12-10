@@ -33,7 +33,7 @@ Requires **Python 3.9 or newer** (patched versions of some dependencies don't ex
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # set your own contact in EDGAR_CONTACT
+# .env is only needed if the program downloads from EDGAR itself (see --archivo below)
 ```
 
 To run the security scanners (bandit, pip-audit, semgrep): `pip install -r requirements-dev.txt`.
@@ -54,8 +54,12 @@ A figure is shown as verified only when the quoted phrase, the number and the se
 found in the original document. To refresh the example page with those checks (SPGI only):
 
 ```bash
-python cli.py SPGI --update-example && python scripts/build_page.py
+python cli.py SPGI --archivo ~/Downloads/spgi-20251231.htm --update-example && python scripts/build_page.py
 ```
+
+No API key, no email and no network: download that `.htm` with your browser first, from
+[the SEC filing](https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/spgi-20251231.htm)
+(save the original page, not the XBRL viewer). For another ticker, add `--url` with the document link.
 
 ## The web page
 

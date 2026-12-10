@@ -23,7 +23,9 @@ problema; queda anotado para una fase futura.
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from dataclasses import dataclass
+from functools import lru_cache
 from html.parser import HTMLParser
 
 _SKIP_TAGS = {"script", "style"}
@@ -46,6 +48,9 @@ class IxFact:
     text_start: int  # offset en el texto plano devuelto por parse_ixbrl
     text_end: int
     raw_text: str  # texto literal entre esos offsets (número tal como se imprime)
+    period_start: str | None = None  # del <xbrli:context> al que apunta
+    period_end: str | None = None
+    dimensional: bool = False  # True: es de un segmento, no el total consolidado
 
     @property
     def local_name(self) -> str:
@@ -60,6 +65,9 @@ class _IxbrlToText(HTMLParser):
         self._skip_depth = 0
         self._open_facts: list[dict] = []
         self._raw_facts: list[dict] = []
+        self._contexts: dict[str, dict] = {}
+        self._context: dict | None = None
+        self._date_field: str | None = None
 
     def _append(self, text: str) -> None:
         if not text:
@@ -76,6 +84,13 @@ class _IxbrlToText(HTMLParser):
         if tag in _SKIP_TAGS:
             self._skip_depth += 1
             return
+        local = tag.split(":")[-1]
+        if local == "context":
+            self._context = self._contexts.setdefault(dict(attrs).get("id", ""), {})
+        elif self._context is not None and local in ("startdate", "enddate", "instant"):
+            self._date_field = local
+        elif self._context is not None and local in ("segment", "scenario"):
+            self._context["dimensional"] = True
         if tag in _BOUNDARY_TAGS:
             self._append(" ")
         if tag in _FACT_TAGS and self._skip_depth == 0:
@@ -100,6 +115,11 @@ class _IxbrlToText(HTMLParser):
         if tag in _SKIP_TAGS:
             self._skip_depth = max(0, self._skip_depth - 1)
             return
+        local = tag.split(":")[-1]
+        if local == "context":
+            self._context = None
+        if local in ("startdate", "enddate", "instant"):
+            self._date_field = None
         if tag in _FACT_TAGS and self._open_facts and self._open_facts[-1]["tag"] == tag:
             opened = self._open_facts.pop()
             opened["end"] = self._length
@@ -108,6 +128,8 @@ class _IxbrlToText(HTMLParser):
             self._append(" ")
 
     def handle_data(self, data: str) -> None:
+        if self._context is not None and self._date_field:
+            self._context[self._date_field] = data.strip()
         if self._skip_depth == 0:
             self._append(data)
 
@@ -124,8 +146,12 @@ class _IxbrlToText(HTMLParser):
                 text_start=f["start"],
                 text_end=f["end"],
                 raw_text=text[f["start"] : f["end"]],
+                period_start=context.get("startdate"),
+                period_end=context.get("enddate") or context.get("instant"),
+                dimensional=context.get("dimensional", False),
             )
             for f in self._raw_facts
+            for context in [self._contexts.get(f["context_ref"], {})]
         ]
         return text, facts
 
@@ -145,18 +171,22 @@ _NOTE_RE = re.compile(r"(?<!\S)\d{1,2}\. [A-Z][A-Za-z,'&\- ]{2,80}?(?=\s{2,}|$)"
 MAX_SECTION_DISTANCE = 8000
 
 
+@lru_cache(maxsize=2)  # un 10-K pesa varios MB: los títulos se buscan una vez
+def _headings(text: str) -> tuple[tuple[int, str], ...]:
+    return tuple(sorted(
+        (match.start(), match.group(0).strip())
+        for pattern in (_STATEMENT_RE, _NOTE_RE)
+        for match in pattern.finditer(text)
+    ))
+
+
 def find_section(text: str, end: int) -> str:
     """Título literal más cercano antes de `end`, o "" si no hay ninguno."""
-    best = None
-    for pattern in (_STATEMENT_RE, _NOTE_RE):
-        for match in pattern.finditer(text):
-            if match.start() >= end:
-                break
-            if best is None or match.start() > best.start():
-                best = match
-    if best is None or end - best.start() > MAX_SECTION_DISTANCE:
+    headings = _headings(text)
+    index = bisect_left(headings, (end, "")) - 1
+    if index < 0 or end - headings[index][0] > MAX_SECTION_DISTANCE:
         return ""
-    return best.group(0).strip()
+    return headings[index][1]
 
 
 def parse_ixbrl(html_text: str) -> tuple[str, list[IxFact]]:

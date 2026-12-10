@@ -4,9 +4,9 @@ Para datos nuevos desde EDGAR usa `python cli.py SPGI`.
 
     python scripts/build_page.py
 
-Para refrescar esas cifras con el documento original (necesita EDGAR_CONTACT):
+Para refrescar esas cifras con el 10-K que descargaste (sin API ni correo):
 
-    python cli.py SPGI --update-example && python scripts/build_page.py
+    python cli.py SPGI --archivo ~/Downloads/spgi-20251231.htm --update-example && python scripts/build_page.py
 """
 
 from __future__ import annotations

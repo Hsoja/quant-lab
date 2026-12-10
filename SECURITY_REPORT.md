@@ -210,6 +210,11 @@ commits antiguos (QL-P3). No verificado: la detección de secciones sobre un 10-
 bloqueada en este entorno); hasta correr `--update-example`, la página de ejemplo muestra todas las
 cifras como NO VERIFICADO. Tampoco OWASP ZAP, cabeceras en vivo, celular físico, Safari.
 
+Adenda (mismo día): `--archivo` lee un 10-K ya descargado, sin API, correo ni red. Entrada nueva
+validada: tamaño máximo, etiquetas iXBRL, empresa y tipo del documento, link solo de `www.sec.gov`
+(no se abre). 151 pruebas pasan, 1 omitida. El número de presentación del link no se puede comprobar
+dentro del archivo. Sin probar con un 10-K real.
+
 ### Lista de 27 puntos
 
 [x] 01 - Autenticación → N/A (MODO A)

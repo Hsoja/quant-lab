@@ -1,8 +1,9 @@
 """CLI del MVP: corre el pipeline completo para un ticker en SEC EDGAR.
 
-    python cli.py SPGI --out-dir salida
+    python cli.py SPGI --archivo ~/Downloads/spgi-20251231.htm
 
-Descarga el 10-K más reciente, lo guarda con su hash, extrae y verifica las
+Con --archivo lee un 10-K que ya descargaste (sin API, sin correo y sin red).
+Sin él, descarga el 10-K más reciente (pide EDGAR_CONTACT). En ambos casos, lo guarda con su hash, extrae y verifica las
 cifras, calcula FCF y CAGR, y escribe el reporte en Markdown y en HTML
 (reporte.md, reporte.html) en la carpeta de salida.
 """
@@ -13,6 +14,7 @@ import argparse
 import dataclasses
 import json
 import os
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -20,6 +22,7 @@ from dotenv import load_dotenv
 from calc.fcf import compute_fcf, compute_revenue_cagr
 from extract.facts import extract_core_facts
 from ingest.edgar import download_filing, get_cik, list_10k_filings, save_filing
+from ingest.local import LocalFilingError, open_filing, read_document
 from report.html_report import build_html_report
 from report.report import build_report
 from verify.verifier import verify_all
@@ -50,6 +53,7 @@ def _load_evaluator_examples() -> dict | None:
 
 _EXAMPLE_REPORT_PATH = Path(__file__).resolve().parent / "examples" / "spgi_report.json"
 _EXAMPLE_TICKER = "SPGI"
+_EXAMPLE_URL = "https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/spgi-20251231.htm"
 _EXAMPLE_FIGURES = (
     "revenue", "operating_income", "depreciation_amortization", "ebitda",
     "income_tax_expense", "income_tax_paid", "capex", "working_capital_change",
@@ -85,22 +89,38 @@ def write_example(path: Path, ticker: str, filing, verified: dict, fcf, cagr) ->
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
-def run(ticker: str, out_dir: str, update_example: bool = False) -> None:
+def run(ticker: str, out_dir: str, update_example: bool = False,
+        archivo: str | None = None, url: str | None = None) -> None:
+    if not re.fullmatch(r"[A-Z]{1,5}", ticker):
+        raise SystemExit("El ticker son de 1 a 5 letras, ej. SPGI.")
     if update_example and ticker != _EXAMPLE_TICKER:
         raise SystemExit(f"--update-example solo aplica a {_EXAMPLE_TICKER}.")
-    cik = get_cik(ticker)
-    filings = list_10k_filings(cik, limit=1)
-    if not filings:
-        raise SystemExit(f"{ticker} no tiene 10-K en SEC EDGAR.")
-    filing = filings[0]
+    lookups = {}
+    if archivo:  # sin red: el documento ya está en la computadora
+        url = url or (_EXAMPLE_URL if ticker == _EXAMPLE_TICKER else None)
+        if not url:
+            raise SystemExit("Con --archivo pega también --url (el link del documento en sec.gov).")
+        try:
+            content = read_document(archivo)
+            filing, fy_value, periods = open_filing(content, url, ticker)
+        except LocalFilingError as exc:
+            raise SystemExit(str(exc)) from None
+        cik = filing.cik
+        lookups = {"fy_value": fy_value, "periods_for_filing": periods}
+    else:
+        cik = get_cik(ticker)
+        filings = list_10k_filings(cik, limit=1)
+        if not filings:
+            raise SystemExit(f"{ticker} no tiene 10-K en SEC EDGAR.")
+        filing = filings[0]
+        content = download_filing(filing)
 
-    content = download_filing(filing)
     os.makedirs(out_dir, exist_ok=True)
     doc_path = os.path.join(out_dir, f"{ticker.lower()}_{filing.accession_no_dashes}.htm")
     doc_hash = save_filing(content, doc_path)
     html_text = content.decode("utf-8", errors="replace")
 
-    facts = extract_core_facts(cik=cik, filing=filing, html_text=html_text, doc_hash=doc_hash)
+    facts = extract_core_facts(cik=cik, filing=filing, html_text=html_text, doc_hash=doc_hash, **lookups)
     verified = verify_all(facts, content)
     fcf = compute_fcf(verified)
     cagr = compute_revenue_cagr(verified["revenue_series"])
@@ -135,14 +155,17 @@ def run(ticker: str, out_dir: str, update_example: bool = False) -> None:
 
 
 def main() -> None:
-    load_dotenv()  # lee .env si existe; EDGAR_CONTACT nunca se inventa (ver ingest/edgar.py)
     parser = argparse.ArgumentParser(description="Quant Lab: reporte de un 10-K con citas verificables.")
     parser.add_argument("ticker", help="Ticker en SEC EDGAR, ej. SPGI (sin bancos: el MVP no les aplica)")
     parser.add_argument("--out-dir", default="salida", help="Carpeta de salida (por defecto: salida/)")
+    parser.add_argument("--archivo", help="10-K .htm que ya descargaste: no usa API, correo ni internet")
+    parser.add_argument("--url", help="Link de ese documento en sec.gov (para SPGI ya viene puesto)")
     parser.add_argument("--update-example", action="store_true",
                         help="Guarda las cifras verificadas en examples/spgi_report.json (solo SPGI)")
     args = parser.parse_args()
-    run(args.ticker.upper(), args.out_dir, args.update_example)
+    if not args.archivo:
+        load_dotenv()  # solo el modo con descarga usa .env (EDGAR_CONTACT)
+    run(args.ticker.upper(), args.out_dir, args.update_example, args.archivo, args.url)
 
 
 if __name__ == "__main__":
