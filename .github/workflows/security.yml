@@ -19,12 +19,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - run: pip install -r requirements.txt -r backend-python/requirements.txt bandit pip-audit
+      # Versiones y hashes fijados: una publicación nueva no entra al CI sin un PR.
+      - run: pip install --require-hashes -r requirements-ci.lock
       # Dos suites separadas: Quant Lab (tests/) y el módulo ML Lab (backend-python/tests/).
       - run: python -m pytest -q tests
       - run: python -m pytest -q backend-python/tests
-      - run: pip-audit -r requirements.txt
-      - run: pip-audit -r backend-python/requirements.txt
+      - run: pip-audit --require-hashes -r requirements-ci.lock
       - run: bandit -q -r calc extract ingest llm report verify scripts cli.py --severity-level medium
       - run: bandit -q -r backend-python -x backend-python/tests --severity-level medium
 
@@ -38,5 +38,5 @@ jobs:
           persist-credentials: false
       - name: gitleaks (full history)
         run: >
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854
           git /repo --log-opts=--all --redact=100 --no-banner
