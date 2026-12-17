@@ -100,7 +100,7 @@ Pendiente (privacidad): hay commits ya publicados con un correo personal como au
 
 - **B310 de `ingest/price.py:71` resuelto:** ya tenía la validación `if not url.startswith("https://"): raise ...` (igual que `ingest/edgar.py`, QL-1), pero le faltaba el comentario `# nosec B310` que silencia a bandit. Se agregó ese comentario, igual que ya tenía `edgar.py`. Era un hallazgo real de bandit pero no una vulnerabilidad explotable: el esquema ya se valida en tiempo de ejecución antes de abrir la conexión.
 - **semgrep:** en la sesión del 2026-12-02 el registro de reglas no fue accesible (ver tabla de arriba, fila de esa fecha). En esta sesión sí se pudo descargar y correr (`--config auto`, 307 reglas sobre 64 archivos). Encontró 2 hallazgos "blocking" de la misma clase que B310 (uso de `urllib.request.urlopen` con una URL dinámica) en `ingest/edgar.py:103` e `ingest/price.py:71` — bandit no los repite porque su `# nosec` no es la misma sintaxis que semgrep. Ambas líneas ya validan el esquema `https://` antes de abrir la conexión, así que se agregó `# nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected` junto al `# nosec B310` existente, en vez de ignorar el hallazgo sin documentarlo.
-- **Correo personal en commits (privacidad):** no se reescribió el historial (los commits publicados con un correo personal como autor quedan igual; reescribir historia público-publicado requeriría forzar el push y romper cualquier clon o PR existente). Se corrigió hacia adelante: `git config --global user.email` y el `user.email` local del clon de trabajo quedaron en `168010747+Hsoja@users.noreply.github.com` (la misma dirección noreply que ya usan los commits recientes de `Hsoja`/`Katherine`), para que los próximos commits no vuelvan a exponer el correo personal.
+- **Correo personal en commits (privacidad):** no se reescribió el historial (los commits publicados con un correo personal como autor quedan igual; reescribir historia público-publicado requeriría forzar el push y romper cualquier clon o PR existente). Se corrigió hacia adelante: `git config --global user.email` y el `user.email` local del clon de trabajo quedaron en `168010747+Hsoja@users.noreply.github.com` (la misma dirección noreply que ya usan los commits recientes de `Hsoja`), para que los próximos commits no vuelvan a exponer el correo personal.
 
 ## Auditoría 2026-12-03 — herramientas interactivas (rama feat/capas-evaluador-modulos-cartera)
 
@@ -388,3 +388,24 @@ Según la lista, los puntos 23, 25 y 26 (severidad C o A) **bloquean publicar** 
 - **Contraste** calculado desde el CSS (`test_pages`): texto ≥ 4.5 y foco ≥ 3.
 - **No verificado:** celular real, Safari, Firefox, lector de pantalla, GitHub Pages, enlaces externos, `semgrep` y OWASP ZAP.
 - **Riesgo aceptado:** las páginas se pueden incrustar en un `iframe` (ver `docs/SECURITY.md`).
+
+## Auditoría del 2026-12-16 (Fase 1)
+
+Veredicto: 🟡 aprobado con riesgos. Sin hallazgos altos ni secretos en lo revisado.
+
+| Herramienta | Resultado sobre `main` |
+|---|---|
+| `gitleaks` (historial, 84 commits) | ✅ 0 |
+| `semgrep` | ✅ 0; 2 avisos B310 al ignorar supresiones |
+| `pip-audit` (producción) | ✅ Sin vulnerabilidades conocidas |
+| `pip-audit` (`requirements-dev.txt`) | ⚠️ 6 avisos en `mcp` y `wcmatch` |
+| `pytest` | ✅ 155 (1 omitida) y 406 |
+
+| ID | Severidad | Hallazgo | Corrección | Estado |
+|---|---|---|---|---|
+| F1-1 | Media | El ruleset de `main` no exige el CI | Exigir `test` y `secrets` | Abierto |
+| F1-2 | Baja | Redirecciones sin revalidar en precio y EDGAR | `ingest/safe_url.py` y lista blanca | En PR `security/urls-permitidas` |
+| F1-3 | Baja | Dependencias de CI sin versión fija; imagen sin digest | Lock con hashes y `@sha256` | En PR `security/ci-reproducible` |
+| F1-4 | Baja | `mcp` y `wcmatch` (solo desarrollo, vía `semgrep`) | Depende de una versión nueva de `semgrep` | Abierto |
+
+**No verificado:** Secret scanning y Push protection, OWASP ZAP, Safari, celular real, API real de Anthropic, descarga real desde EDGAR con la lista blanca.
