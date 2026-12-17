@@ -44,7 +44,7 @@ def test_user_agent_requires_contact(monkeypatch):
 def test_get_cik_known_ticker(monkeypatch):
     fixture_bytes = (FIXTURES / "company_tickers_sample.json").read_bytes()
     monkeypatch.setattr(
-        edgar.urllib.request, "urlopen", lambda *a, **k: _FakeResponse(fixture_bytes)
+        edgar._opener, "open", lambda *a, **k: _FakeResponse(fixture_bytes)
     )
     assert edgar.get_cik("spgi") == "0000064040"
 
@@ -52,7 +52,7 @@ def test_get_cik_known_ticker(monkeypatch):
 def test_get_cik_unknown_ticker(monkeypatch):
     fixture_bytes = (FIXTURES / "company_tickers_sample.json").read_bytes()
     monkeypatch.setattr(
-        edgar.urllib.request, "urlopen", lambda *a, **k: _FakeResponse(fixture_bytes)
+        edgar._opener, "open", lambda *a, **k: _FakeResponse(fixture_bytes)
     )
     with pytest.raises(edgar.EdgarAccessError):
         edgar.get_cik("NOPE")
@@ -61,7 +61,7 @@ def test_get_cik_unknown_ticker(monkeypatch):
 def test_list_10k_filings_filters_and_limits(monkeypatch):
     fixture_bytes = (FIXTURES / "submissions_sample.json").read_bytes()
     monkeypatch.setattr(
-        edgar.urllib.request, "urlopen", lambda *a, **k: _FakeResponse(fixture_bytes)
+        edgar._opener, "open", lambda *a, **k: _FakeResponse(fixture_bytes)
     )
     filings = edgar.list_10k_filings("0000064040", limit=5)
     assert [f.accession_number for f in filings] == [
@@ -76,7 +76,7 @@ def test_list_10k_filings_filters_and_limits(monkeypatch):
 def test_list_10k_filings_respects_limit(monkeypatch):
     fixture_bytes = (FIXTURES / "submissions_sample.json").read_bytes()
     monkeypatch.setattr(
-        edgar.urllib.request, "urlopen", lambda *a, **k: _FakeResponse(fixture_bytes)
+        edgar._opener, "open", lambda *a, **k: _FakeResponse(fixture_bytes)
     )
     filings = edgar.list_10k_filings("0000064040", limit=1)
     assert len(filings) == 1
@@ -118,7 +118,7 @@ def test_download_filing_retries_on_429_then_succeeds(monkeypatch):
             raise urllib.error.HTTPError(request.full_url, 429, "rate limited", {}, None)
         return _FakeResponse(b"<html>ok</html>")
 
-    monkeypatch.setattr(edgar.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(edgar._opener, "open", fake_urlopen)
     monkeypatch.setattr(edgar.time, "sleep", lambda _s: None)
 
     filing = edgar.FilingRef(
@@ -137,7 +137,7 @@ def test_download_filing_gives_up_after_max_retries(monkeypatch):
     def always_fails(request, timeout):
         raise urllib.error.HTTPError(request.full_url, 503, "down", {}, None)
 
-    monkeypatch.setattr(edgar.urllib.request, "urlopen", always_fails)
+    monkeypatch.setattr(edgar._opener, "open", always_fails)
     monkeypatch.setattr(edgar.time, "sleep", lambda _s: None)
 
     filing = edgar.FilingRef(
@@ -156,7 +156,7 @@ def test_get_rejects_non_https_scheme(monkeypatch):
     rara a mano (hallazgo de bandit B310, cerrado en ingest/edgar.py)."""
     called = {"n": 0}
     monkeypatch.setattr(
-        edgar.urllib.request, "urlopen",
+        edgar._opener, "open",
         lambda *a, **k: called.__setitem__("n", called["n"] + 1) or _FakeResponse(b"x"),
     )
     with pytest.raises(edgar.EdgarAccessError):
@@ -167,7 +167,7 @@ def test_get_rejects_non_https_scheme(monkeypatch):
 def test_get_rejects_document_over_size_cap(monkeypatch):
     too_big = b"x" * (edgar.MAX_DOCUMENT_BYTES + 10)
     monkeypatch.setattr(
-        edgar.urllib.request, "urlopen", lambda *a, **k: _FakeResponse(too_big)
+        edgar._opener, "open", lambda *a, **k: _FakeResponse(too_big)
     )
     with pytest.raises(edgar.EdgarAccessError):
         edgar._get("https://www.sec.gov/fake")

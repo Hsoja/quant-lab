@@ -63,7 +63,7 @@ def test_fetch_price_chart_retries_then_succeeds(monkeypatch):
             raise urllib.error.HTTPError(request.full_url, 503, "down", {}, None)
         return _FakeResponse(SAMPLE_RESPONSE)
 
-    monkeypatch.setattr(price.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(price._opener, "open", fake_urlopen)
     monkeypatch.setattr(price.time, "sleep", lambda _s: None)
 
     content = price.fetch_price_chart("SPGI")
@@ -75,7 +75,7 @@ def test_fetch_price_chart_gives_up_after_max_retries(monkeypatch):
     def always_fails(request, timeout):
         raise urllib.error.HTTPError(request.full_url, 500, "down", {}, None)
 
-    monkeypatch.setattr(price.urllib.request, "urlopen", always_fails)
+    monkeypatch.setattr(price._opener, "open", always_fails)
     monkeypatch.setattr(price.time, "sleep", lambda _s: None)
 
     with pytest.raises(price.PriceAccessError):
@@ -84,6 +84,6 @@ def test_fetch_price_chart_gives_up_after_max_retries(monkeypatch):
 
 def test_fetch_price_chart_rejects_oversized_response(monkeypatch):
     too_big = b"x" * (price.MAX_RESPONSE_BYTES + 10)
-    monkeypatch.setattr(price.urllib.request, "urlopen", lambda *a, **k: _FakeResponse(too_big))
+    monkeypatch.setattr(price._opener, "open", lambda *a, **k: _FakeResponse(too_big))
     with pytest.raises(price.PriceAccessError):
         price.fetch_price_chart("SPGI")

@@ -17,6 +17,8 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
+from ingest.safe_url import UrlNotAllowed, build_opener, check_url
+
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik10}.json"
 ARCHIVES_BASE = "https://www.sec.gov/Archives/edgar/data"
@@ -26,6 +28,9 @@ REQUEST_TIMEOUT_SECONDS = 30
 MAX_DOCUMENT_BYTES = 50 * 1024 * 1024  # tope de tamaño: evita agotar memoria/disco
 MIN_SECONDS_BETWEEN_REQUESTS = 1.0  # conservador frente al límite de la SEC (~10/s)
 MAX_RETRIES = 3
+
+ALLOWED_HOSTS = frozenset({"www.sec.gov", "data.sec.gov"})
+_opener = build_opener(ALLOWED_HOSTS)
 
 
 class EdgarAccessError(Exception):
@@ -89,24 +94,25 @@ _rate_limiter = _RateLimiter()
 
 def _get(url: str) -> bytes:
     """GET con User-Agent obligatorio, límite de tasa y reintento con backoff."""
-    if not url.startswith("https://"):
-        # Nunca seguimos esquemas como file:// o ftp://, aunque la URL venga de
-        # un valor armado dentro de este mismo módulo (defensa en profundidad:
-        # hallazgo de bandit B310).
-        raise EdgarAccessError(f"Esquema de URL no permitido (solo https): {url}")
+    try:
+        check_url(url, ALLOWED_HOSTS)
+    except UrlNotAllowed as exc:
+        raise EdgarAccessError(str(exc)) from exc
     headers = {"User-Agent": _user_agent()}
     last_error: Exception | None = None
     for attempt in range(1, MAX_RETRIES + 1):
         _rate_limiter.wait()
         request = urllib.request.Request(url, headers=headers)
         try:
-            with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:  # nosec B310  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+            with _opener.open(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
                 content = response.read(MAX_DOCUMENT_BYTES + 1)
                 if len(content) > MAX_DOCUMENT_BYTES:
                     raise EdgarAccessError(
                         f"Documento más grande que el tope permitido ({MAX_DOCUMENT_BYTES} bytes): {url}"
                     )
                 return content
+        except UrlNotAllowed as exc:
+            raise EdgarAccessError(str(exc)) from exc
         except urllib.error.HTTPError as exc:
             last_error = exc
             if exc.code in (429, 500, 502, 503, 504) and attempt < MAX_RETRIES:

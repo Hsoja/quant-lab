@@ -1397,7 +1397,7 @@ def _bot_kb(empresa: str, filing_doc_id: str, verified: dict, fcf: FcfResult, ca
 def _hero_chart() -> str:
     """Ilustración decorativa (trayectorias aleatorias con semilla fija). No son
     datos de ninguna empresa y se etiqueta como SIMULADO."""
-    rng = random.Random(7)  # nosec B311 - dibujo decorativo, no criptografía
+    rng = random.Random(7)  # nosec B311 - dibujo decorativo, no criptografía (revisado 2026-12-16)
     paths, total = [], [0.0] * 31
     for _ in range(14):
         y, ys = 0.0, [0.0]
