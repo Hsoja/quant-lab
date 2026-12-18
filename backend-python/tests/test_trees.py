@@ -214,7 +214,7 @@ SEEDS = [0, 1, 42, 123456, 4294967295]
 
 def run_node(expr):
     code = f"const t=require(process.argv[1]);console.log(JSON.stringify({expr}))"
-    out = subprocess.run(["node", "-e", code, str(TREES_JS)], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["node", "-e", code, str(TREES_JS)], capture_output=True, text=True, encoding="utf-8", check=True).stdout
     return json.loads(out)
 
 

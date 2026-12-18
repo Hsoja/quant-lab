@@ -136,7 +136,7 @@ def test_js_matches_python():
     code = ("const n=require(process.argv[1]);"
             "console.log(JSON.stringify(n.neuron([0.9,0.7,0.2])))")
     out = subprocess.run(["node", "-e", code, str(FRONTEND / "js" / "neuron.js")],
-                         capture_output=True, text=True, check=True).stdout
+                         capture_output=True, text=True, encoding="utf-8", check=True).stdout
     js = json.loads(out)
     z, p = neuron([0.9, 0.7, 0.2], W, B)
     assert js["z"] == pytest.approx(z) and js["p"] == pytest.approx(p)

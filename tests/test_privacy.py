@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Correo: usuario@dominio.tld
+# Correo: parte local, arroba y dominio con terminación.
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})")
 # user:clave@host dentro de una URL no es un correo (p. ej. pruebas de redirecciones).
 URL_USERINFO = re.compile(r"://[^\s/@\"'<>]*@")

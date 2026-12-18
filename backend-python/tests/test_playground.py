@@ -30,7 +30,7 @@ def run_node(expr, payload=None):
     code = ("const p=require(process.argv[1]);const input=JSON.parse(require('fs').readFileSync(0,'utf8'));"
             f"console.log(JSON.stringify({expr}))")
     out = subprocess.run(["node", "-e", code, str(JS)], input=json.dumps(payload), capture_output=True,
-                         text=True, check=True).stdout
+                         text=True, encoding="utf-8", check=True).stdout
     return json.loads(out)
 
 

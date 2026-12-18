@@ -20,7 +20,7 @@ def _node_check(js: str, tmp_dir=None):
         fh.write(js)
         path = fh.name
     try:
-        return subprocess.run(["node", "--check", path], capture_output=True, text=True, timeout=10)
+        return subprocess.run(["node", "--check", path], capture_output=True, text=True, encoding="utf-8", timeout=10)
     finally:
         import os
         os.unlink(path)
@@ -542,7 +542,7 @@ console.log(JSON.stringify({ flat: flat.p50, flatSpread: flat.p95 - flat.p5, noi
         fh.write(program)
         path = fh.name
     try:
-        out = subprocess.run(["node", path], capture_output=True, text=True, timeout=30)
+        out = subprocess.run(["node", path], capture_output=True, text=True, encoding="utf-8", timeout=30)
     finally:
         os.unlink(path)
     assert out.returncode == 0, out.stderr

@@ -177,7 +177,7 @@ HAS_NODE = shutil.which("node") is not None
 
 def _node(expr):
     code = f"const f=require(process.argv[1]);console.log(JSON.stringify({expr}))"
-    out = subprocess.run(["node", "-e", code, str(FORMULAS_JS)], capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["node", "-e", code, str(FORMULAS_JS)], capture_output=True, text=True, encoding="utf-8", check=True).stdout
     return json.loads(out)
 
 
