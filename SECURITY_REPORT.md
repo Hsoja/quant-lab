@@ -429,3 +429,5 @@ Veredicto: 🟡 aprobado con riesgos. Sin hallazgos altos ni secretos en lo revi
 **Advertencias:** `require_code_owner_review` y `require_last_push_approval` bloquean a una dueña única, porque nadie puede aprobar su propio PR. No activarlos sin un segundo mantenedor. Un ruleset sin bypass tampoco deja que el administrador se salte las reglas.
 
 **NO VERIFICADO:** los JSON no se importaron en GitHub (no se activó nada), y su formato se comparó solo con el ruleset activo leído por API. Falta probarlo con una cuenta de colaborador.
+
+**Dependabot y `anthropic` (2026-12-17):** se ignoran las subidas de versión de `anthropic` en `.github/dependabot.yml` mientras no se use ninguna API (el módulo `llm/` está inactivo). No afecta a las alertas ni a las actualizaciones de seguridad de GitHub. Al decidir usar la API: quitar la excepción, subir el mínimo a una versión probada y repetir `pip-audit` y las pruebas de `llm/`.
