@@ -409,3 +409,23 @@ Veredicto: 🟡 aprobado con riesgos. Sin hallazgos altos ni secretos en lo revi
 | F1-4 | Baja | `mcp` y `wcmatch` (solo desarrollo, vía `semgrep`) | Depende de una versión nueva de `semgrep` | Abierto |
 
 **No verificado:** Secret scanning y Push protection, OWASP ZAP, Safari, celular real, API real de Anthropic, descarga real desde EDGAR con la lista blanca.
+
+## Preparación para colaboradores (2026-12-17)
+
+**No cambia nada hoy.** Con una sola persona no hay efecto; está listo para el día en que entre la primera. La regla activa sigue siendo `proteger-main` (PR obligatorio sin aprobaciones, checks `test` y `secrets`, sin force push ni borrado, sin excepciones).
+
+| Archivo | Para qué sirve |
+| --- | --- |
+| `docs/rulesets/main-con-colaboradores.json` | Regla endurecida de `main`: 1 aprobación, aprobaciones obsoletas descartadas al subir commits, revisión del dueño del código, el último que sube no aprueba su propio PR, conversaciones resueltas, solo merge commit, commits firmados, checks al día con `main`. |
+| `docs/rulesets/etiquetas.json` | Etiquetas de versión sin borrado, sin reescritura y firmadas. |
+| `.github/CODEOWNERS` | Dueño de cada zona sensible (CI, `ingest`, `verify`, `llm`, `extract`, requirements, este informe). |
+
+**Cómo activarlo (cuando haya un segundo mantenedor):**
+1. Dar al colaborador el rol mínimo (Triage o Write, nunca Admin); quien no sea de confianza contribuye por fork y PR.
+2. Settings → Rules → Rulesets → New → Import a ruleset, y cargar los dos JSON. Revisar el resultado antes de activarlo y dejar la regla vieja activa hasta comprobar que las nuevas funcionan.
+3. Firmar los commits (llave SSH propia, también la tuya) antes de activar `required_signatures`; si no, no se podrá fusionar.
+4. Comprobar que `test` y `secrets` siguen siendo los nombres de los checks.
+
+**Advertencias:** `require_code_owner_review` y `require_last_push_approval` bloquean a una dueña única, porque nadie puede aprobar su propio PR. No activarlos sin un segundo mantenedor. Un ruleset sin bypass tampoco deja que el administrador se salte las reglas.
+
+**NO VERIFICADO:** los JSON no se importaron en GitHub (no se activó nada), y su formato se comparó solo con el ruleset activo leído por API. Falta probarlo con una cuenta de colaborador.

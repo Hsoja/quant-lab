@@ -1,0 +1,20 @@
+# Dueños del código. SOLO tiene efecto cuando el ruleset de docs/rulesets/
+# activa "require_code_owner_review". Ver SECURITY_REPORT.md, "Preparación para
+# colaboradores". No lo actives sin un segundo mantenedor: nadie puede aprobar
+# su propio PR, así que la dueña única se bloquearía a sí misma.
+
+# Por defecto, todo pasa por la dueña del proyecto.
+*                         @Hsoja
+
+# Zonas sensibles: CI, seguridad, acceso a redes externas y datos verificados.
+/.github/                 @Hsoja
+/ingest/                  @Hsoja
+/verify/                  @Hsoja
+/llm/                     @Hsoja
+/extract/                 @Hsoja
+/SECURITY_REPORT.md       @Hsoja
+/docs/SECURITY.md         @Hsoja
+/docs/rulesets/           @Hsoja
+/requirements*.txt        @Hsoja
+/requirements-ci.*        @Hsoja
+/backend-python/requirements.txt @Hsoja
