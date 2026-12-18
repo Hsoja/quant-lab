@@ -359,7 +359,7 @@ separación Capa A / Capa B no se tocan.
 
 ## 13. Diseño v4 (2026-11-24)
 
-Pedido explícito: abandonar el tema oscuro (se parecía a otro proyecto de la autora) por un
+Pedido explícito: abandonar el tema oscuro (se parecía a otro proyecto de Hsoja) por un
 estilo claro, limpio, "mucho aire" (referencia: dashboard de Creator Economy). Solo cambia la
 presentación; las reglas 1-5, la separación Capa A / Capa B y el flujo no se tocan.
 
