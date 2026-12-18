@@ -1,0 +1,5 @@
+# Herramientas que solo usa el CI. El lock se regenera con:
+#   uv pip compile requirements.txt backend-python/requirements.txt requirements-ci.in \
+#     --universal --python-version 3.13 --generate-hashes --exclude-newer <fecha de hace 7 dias> -o requirements-ci.lock
+bandit
+pip-audit
