@@ -6,6 +6,12 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      # El módulo llm/ no se usa: el proyecto no llama a ninguna API todavía.
+      # Se quitan las subidas de versión de anthropic hasta la fase que las
+      # active. Las alertas y actualizaciones de seguridad no se ven afectadas.
+      # Revisar esta línea cuando se decida usar la API (SECURITY_REPORT.md).
+      - dependency-name: anthropic
   - package-ecosystem: pip
     directory: /backend-python
     schedule:
