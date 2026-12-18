@@ -403,10 +403,12 @@ Veredicto: 🟡 aprobado con riesgos. Sin hallazgos altos ni secretos en lo revi
 
 | ID | Severidad | Hallazgo | Corrección | Estado |
 |---|---|---|---|---|
-| F1-1 | Media | El ruleset de `main` no exige el CI | Exigir `test` y `secrets` | Abierto |
-| F1-2 | Baja | Redirecciones sin revalidar en precio y EDGAR | `ingest/safe_url.py` y lista blanca | En PR `security/urls-permitidas` |
-| F1-3 | Baja | Dependencias de CI sin versión fija; imagen sin digest | Lock con hashes y `@sha256` | En PR `security/ci-reproducible` |
+| F1-1 | Media | El ruleset de `main` no exige el CI | Exigir `test` y `secrets` | Resuelto: `test` y `secrets` son checks obligatorios |
+| F1-2 | Baja | Redirecciones sin revalidar en precio y EDGAR | `ingest/safe_url.py` y lista blanca | Resuelto en el PR #22 |
+| F1-3 | Baja | Dependencias de CI sin versión fija; imagen sin digest | Lock con hashes y `@sha256` | Resuelto en el PR #23 |
 | F1-4 | Baja | `mcp` y `wcmatch` (solo desarrollo, vía `semgrep`) | Depende de una versión nueva de `semgrep` | Abierto |
+
+**Actualización (2026-12-18):** F1-1, F1-2 y F1-3 resueltos (checks obligatorios, PR #22 y PR #23). En Windows con Python 3.13: `pytest` 171 (1 omitida) y 406, pruebas de Node, `bandit`, `pip-audit` y `gitleaks` sin hallazgos. F1-4 sigue abierto.
 
 **No verificado:** Secret scanning y Push protection, OWASP ZAP, Safari, celular real, API real de Anthropic, descarga real desde EDGAR con la lista blanca.
 
