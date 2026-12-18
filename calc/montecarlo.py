@@ -47,7 +47,7 @@ def simulate_gbm(
 ) -> list[float]:
     """Precios finales de n_paths trayectorias GBM (referencia en Python de
     la misma fórmula que corre en el navegador; sirve para las pruebas)."""
-    rng = random.Random(seed)  # nosec B311 - simulación estadística, no criptografía
+    rng = random.Random(seed)  # nosec B311 - simulación estadística, no criptografía (revisado 2026-12-16)
     dt = 1 / TRADING_DAYS
     drift = (mu - sigma * sigma / 2) * dt
     vol = sigma * math.sqrt(dt)

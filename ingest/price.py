@@ -23,6 +23,8 @@ import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from ingest.safe_url import UrlNotAllowed, build_opener, check_url
+
 CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?interval=1d&range=5d"
 HISTORY_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?interval=1d&range=3y"
 _TICKER_PATTERN = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
@@ -31,6 +33,9 @@ MAX_RETRIES = 2
 MIN_SECONDS_BETWEEN_REQUESTS = 1.0
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 _USER_AGENT = "QuantLab-MVP (research tool; no oficial, ver SPEC.md 9)"
+
+ALLOWED_HOSTS = frozenset({"query1.finance.yahoo.com"})
+_opener = build_opener(ALLOWED_HOSTS)
 
 
 class PriceAccessError(Exception):
@@ -60,19 +65,23 @@ def fetch_price_chart(ticker: str, *, history: bool = False) -> bytes:
     if not _TICKER_PATTERN.match(symbol):
         raise PriceAccessError(f"Ticker no válido: {ticker!r}")
     url = (HISTORY_URL if history else CHART_URL).format(ticker=symbol)
-    if not url.startswith("https://"):
-        raise PriceAccessError(f"Esquema de URL no permitido: {url}")
+    try:
+        check_url(url, ALLOWED_HOSTS)
+    except UrlNotAllowed as exc:
+        raise PriceAccessError(str(exc)) from exc
     headers = {"User-Agent": _USER_AGENT}
     last_error: Exception | None = None
     for attempt in range(1, MAX_RETRIES + 1):
         _rate_limiter.wait()
         request = urllib.request.Request(url, headers=headers)
         try:
-            with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:  # nosec B310  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+            with _opener.open(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
                 content = response.read(MAX_RESPONSE_BYTES + 1)
                 if len(content) > MAX_RESPONSE_BYTES:
                     raise PriceAccessError(f"Respuesta más grande que el tope permitido: {url}")
                 return content
+        except UrlNotAllowed as exc:
+            raise PriceAccessError(str(exc)) from exc
         except urllib.error.HTTPError as exc:
             last_error = exc
             if exc.code in (429, 500, 502, 503, 504) and attempt < MAX_RETRIES:
