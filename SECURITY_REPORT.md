@@ -433,3 +433,20 @@ Veredicto: 🟡 aprobado con riesgos. Sin hallazgos altos ni secretos en lo revi
 **NO VERIFICADO:** los JSON no se importaron en GitHub (no se activó nada), y su formato se comparó solo con el ruleset activo leído por API. Falta probarlo con una cuenta de colaborador.
 
 **Dependabot y `anthropic` (2026-12-17):** se ignoran las subidas de versión de `anthropic` en `.github/dependabot.yml` mientras no se use ninguna API (el módulo `llm/` está inactivo). No afecta a las alertas ni a las actualizaciones de seguridad de GitHub. Al decidir usar la API: quitar la excepción, subir el mínimo a una versión probada y repetir `pip-audit` y las pruebas de `llm/`.
+
+## Escáneres en el CI (2026-12-19)
+
+Estado: **no verificado** hasta ver las ejecuciones en GitHub. Ninguno es check obligatorio todavía.
+
+| Escáner | Cuándo | ¿Bloquea su job? |
+|---|---|---|
+| CodeQL (`python`, `javascript-typescript`) | PR y push a `main`, semanal | Solo si falla el análisis |
+| `dependency-review` (severidad alta, lista de licencias) | PR | Sí |
+| `semgrep` (`p/python`, `p/javascript`, sin métricas) | PR y push a `main` | Sí |
+| OWASP ZAP baseline sobre `frontend/`, sin red | PR, semanal | No |
+
+- Acciones fijadas por SHA e imágenes por digest. Dependabot actualiza las acciones; los digests de imágenes se suben a mano.
+- El job de CodeQL tiene `security-events: write` para publicar resultados; en PR de un fork GitHub entrega el token de solo lectura.
+- Aceptadas en `.zap/rules.tsv` por el punto 14 (GitHub Pages no permite cabeceras): anti-marco, `nosniff`, HSTS y CSP por cabecera.
+- F1-4 sigue **abierto**: el CI usa `semgrep` en contenedor, fuera de `requirements-ci.lock`, pero `requirements-dev.txt` lo mantiene.
+- Desactivar un escáner: Actions, elegir el workflow, *Disable workflow*.
