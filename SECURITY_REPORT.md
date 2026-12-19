@@ -436,7 +436,13 @@ Veredicto: 🟡 aprobado con riesgos. Sin hallazgos altos ni secretos en lo revi
 
 ## Escáneres en el CI (2026-12-19)
 
-Estado: **no verificado** hasta ver las ejecuciones en GitHub. Ninguno es check obligatorio todavía.
+**Estado (2026-12-19): los cuatro escáneres se ejecutaron en GitHub.** Ninguno es check obligatorio todavía.
+
+- **CodeQL:** ejecutado en Python y JavaScript; 11 alertas, todas propuestas para cierre con motivo (tabla más abajo).
+- **`semgrep`:** ejecutado, 0 hallazgos.
+- **`dependency-review`:** ejecutado en el PR, sin cambios de dependencias que revisar.
+- **ZAP baseline sobre `frontend/`:** sin red, 5 páginas, `FAIL-NEW` 0, `PASS` 55, `IGNORE` 3 y `WARN-NEW` 4 (10027, 10036, 10055, 10109), ahora aceptadas en `.zap/rules.tsv` con motivo.
+- **Aún no verificado:** ZAP sobre `examples/reporte_ejemplo.html` (no se escanea todavía), cabeceras reales en GitHub Pages, revisión en navegador real, celular y lector de pantalla.
 
 | Escáner | Cuándo | ¿Bloquea su job? |
 |---|---|---|

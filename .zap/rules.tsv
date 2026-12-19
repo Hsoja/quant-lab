@@ -1,8 +1,11 @@
 # Alertas de ZAP baseline aceptadas. Formato: id, acción, motivo (separados por tabulador).
-# Las cuatro son límites de GitHub Pages: no permite configurar cabeceras HTTP
+# Varias son límites de GitHub Pages: no permite configurar cabeceras HTTP
 # (punto 14 del checklist). El servidor local del CI no imita a GitHub Pages.
-# Los identificadores están por confirmar en la primera ejecución.
 10020	IGNORE	(Sin X-Frame-Options: Pages no admite cabeceras y frame-ancestors no funciona en meta. Riesgo aceptado: no hay cuentas ni acciones que secuestrar)
 10021	IGNORE	(Sin X-Content-Type-Options nosniff: Pages no admite configurarlo)
 10035	IGNORE	(Sin Strict-Transport-Security propio: depende del alojamiento y el servidor local usa HTTP)
 10038	IGNORE	(Sin cabecera CSP: la CSP va en una etiqueta meta en cada página y la comprueban las pruebas)
+10027	IGNORE	(La palabra española Todo en comentarios de formulas.js y neuron.js se detecta como TODO; no hay datos ocultos)
+10036	IGNORE	(La cabecera Server viene del servidor de prueba de Python del CI; GitHub Pages no la expone con versión)
+10055	IGNORE	(frame-ancestors no funciona en meta; GitHub Pages no admite cabeceras, punto 14. La CSP ya define default-src, base-uri y form-action)
+10109	IGNORE	(Alerta informativa; solo indica que la página usa JavaScript)
