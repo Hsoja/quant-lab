@@ -450,3 +450,21 @@ Estado: **no verificado** hasta ver las ejecuciones en GitHub. Ninguno es check 
 - Aceptadas en `.zap/rules.tsv` por el punto 14 (GitHub Pages no permite cabeceras): anti-marco, `nosniff`, HSTS y CSP por cabecera.
 - F1-4 sigue **abierto**: el CI usa `semgrep` en contenedor, fuera de `requirements-ci.lock`, pero `requirements-dev.txt` lo mantiene.
 - Desactivar un escáner: Actions, elegir el workflow, *Disable workflow*.
+
+### Alertas de CodeQL (rama `main`, 2026-12-19)
+
+Estado: **Propuesto: cerrar con motivo; pendiente de que Hsoja las cierre en GitHub.**
+
+| # | Regla | Archivo:línea | Severidad | Motivo propuesto | Explicación |
+|---|---|---|---|---|---|
+| 1 | Bad HTML filtering regexp | `tests/test_html_report.py:179` | Alta | Used in tests | Regex sobre HTML propio del proyecto, solo en pruebas. |
+| 2 | Bad HTML filtering regexp | `tests/test_html_report.py:206` | Alta | Used in tests | Regex sobre HTML propio del proyecto, solo en pruebas. |
+| 3 | Bad HTML filtering regexp | `tests/test_html_report.py:314` | Alta | Used in tests | Regex sobre HTML propio del proyecto, solo en pruebas. |
+| 4 | Bad HTML filtering regexp | `tests/test_html_report.py:403` | Alta | Used in tests | Regex sobre HTML propio del proyecto, solo en pruebas. |
+| 5 | Bad HTML filtering regexp | `backend-python/tests/test_neuron.py:103` | Alta | Used in tests | Regex sobre HTML propio del proyecto, solo en pruebas. |
+| 6 | Bad HTML filtering regexp | `backend-python/tests/test_neuron.py:128` | Alta | Used in tests | Regex sobre HTML propio del proyecto, solo en pruebas. |
+| 7 | Incomplete URL substring sanitization | `tests/test_html_report.py:120` | Alta | Used in tests | Comprobación de enlaces permitidos sobre HTML generado, solo en pruebas. |
+| 8 | Incomplete URL substring sanitization | `tests/test_html_report.py:123` | Alta | Used in tests | Comprobación de enlaces permitidos sobre HTML generado, solo en pruebas. |
+| 9 | Overly permissive regular expression range | `backend-python/models/dataset.py:19` | Media | False positive | El rango es un filtro intencional de caracteres de control. |
+| 10 | DOM text reinterpreted as HTML | `report/web/app.js:60` | Alta | False positive | `href` solo se asigna si la URL empieza por `https://www.sec.gov/`. |
+| 11 | DOM text reinterpreted as HTML | `examples/reporte_ejemplo.html:2297` | Alta | False positive | Copia generada de `app.js`: misma condición del prefijo `https://www.sec.gov/`. |
