@@ -52,3 +52,16 @@ def test_compute_revenue_cagr_needs_at_least_two_years():
     result = compute_revenue_cagr([_cv(1100.0, period_end="2025-12-31")])
     assert result.value is None
     assert "no verificado" in result.nota.lower()
+
+
+# --- F3-3: el CAGR nunca lanza ni inventa una cifra -------------------------------------
+
+@pytest.mark.parametrize("start,end,first,last", [
+    ("2024-13-45", "2025-12-31", 100.0, 110.0),  # fecha mal formada
+    ("2025-12-30", "2025-12-31", 1.0, 1e9),  # desborda en un día
+    ("2023-12-31", "2025-12-31", 100.0, -5.0),  # ingreso final negativo
+])
+def test_f3_3_cagr_without_a_valid_number_is_not_verified(start, end, first, last):
+    result = compute_revenue_cagr([_cv(first, period_end=start), _cv(last, period_end=end)])
+    assert result.value is None
+    assert "no verificado" in result.nota.lower()

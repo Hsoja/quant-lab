@@ -503,7 +503,9 @@ Probado con entradas hostiles (los tres casos se reprodujeron):
 
 | ID | Severidad | Dónde | Hallazgo | Corrección | Estado |
 |---|---|---|---|---|---|
-| F3-1 | Baja | `extract/ixbrl.py` (`scale`) | Un `scale` no numérico (`abc`) rompe todo el análisis con `ValueError`, y uno enorme (400) da `OverflowError`. El documento proviene de la SEC o de un archivo local elegido por la usuaria, así que el efecto es un fallo y no una cifra falsa | Validar `scale` en un rango razonable (por ejemplo −12 a 12) y tratar el hecho como ilegible | Abierto |
-| F3-2 | Baja | `extract/ixbrl.py` (`to_number`) | `float()` acepta `nan`, `inf`, `1e500` y `1_000`; un texto vacío devuelve `0.0`, lo que contradice la regla de no rellenar con 0. Lo atenúa el verificador, que exige que la frase termine en dígitos y que el número coincida | Aceptar solo el formato numérico esperado; texto vacío → `None`; solo los guiones de cero (`-`, `—`, `–`) → `0.0` | Abierto |
-| F3-3 | Baja | `calc/fcf.py` (`compute_revenue_cagr`) | Una fecha mal formada da `ValueError` y un intervalo de un día con crecimiento grande da `OverflowError`, sin capturar. Falla y no muestra una cifra falsa | Capturar los dos errores y devolver "no verificado" | Abierto |
+| F3-1 | Baja | `extract/ixbrl.py` (`scale`) | Un `scale` no numérico (`abc`) rompe todo el análisis con `ValueError`, y uno enorme (400) da `OverflowError`. El documento proviene de la SEC o de un archivo local elegido por la usuaria, así que el efecto es un fallo y no una cifra falsa | Validar `scale` en un rango razonable (por ejemplo −12 a 12) y tratar el hecho como ilegible | Corregido |
+| F3-2 | Baja | `extract/ixbrl.py` (`to_number`) | `float()` acepta `nan`, `inf`, `1e500` y `1_000`; un texto vacío devuelve `0.0`, lo que contradice la regla de no rellenar con 0. Lo atenúa el verificador, que exige que la frase termine en dígitos y que el número coincida | Aceptar solo el formato numérico esperado; texto vacío → `None`; solo los guiones de cero (`-`, `—`, `–`) → `0.0` | Corregido |
+| F3-3 | Baja | `calc/fcf.py` (`compute_revenue_cagr`) | Una fecha mal formada da `ValueError` y un intervalo de un día con crecimiento grande da `OverflowError`, sin capturar. Falla y no muestra una cifra falsa | Capturar los dos errores y devolver "no verificado" | Corregido |
+
+**Limitación (F3-2):** `to_number` rechaza `.5`, `1.` y `+5` (también `-50`, porque en iXBRL el signo llega en el atributo `sign`). En esos casos la cifra queda "no verificado".
 

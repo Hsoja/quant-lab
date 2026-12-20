@@ -72,13 +72,30 @@ def compute_revenue_cagr(revenue_series: list[CitedValue]) -> CagrResult:
         )
     inicio = min(disponibles, key=lambda cv: cv.period_end)
     fin = max(disponibles, key=lambda cv: cv.period_end)
-    years = _years_between(inicio.period_end, fin.period_end)
+    try:
+        years = _years_between(inicio.period_end, fin.period_end)
+    except ValueError:
+        return CagrResult(
+            value=None, years=None, inicio=inicio, fin=fin,
+            nota="Fecha de periodo mal formada: CAGR no verificado.",
+        )
+    if fin.value < 0:  # la potencia daría un número complejo
+        return CagrResult(
+            value=None, years=years, inicio=inicio, fin=fin,
+            nota="Ingreso final negativo: CAGR no verificado.",
+        )
     if inicio.value <= 0 or years <= 0:
         return CagrResult(
             value=None, years=years, inicio=inicio, fin=fin,
             nota="Ingreso inicial o número de años inválido para calcular CAGR.",
         )
-    value = (fin.value / inicio.value) ** (1 / years) - 1
+    try:
+        value = (fin.value / inicio.value) ** (1 / years) - 1
+    except OverflowError:
+        return CagrResult(
+            value=None, years=years, inicio=inicio, fin=fin,
+            nota="Crecimiento demasiado grande para el intervalo: CAGR no verificado.",
+        )
     return CagrResult(
         value=value, years=years, inicio=inicio, fin=fin,
         nota=f"CAGR de ingresos entre {inicio.period_end} y {fin.period_end} ({years:.2f} años).",
