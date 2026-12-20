@@ -374,7 +374,7 @@ Rama `feat/ml-fase-5-pulido`. No se publicó nada ni se tocó `gh-pages`. Se apl
 | 23 | Archivos expuestos (A) | **NO VERIFICADO** | `gh-pages` solo tiene 3 archivos, sin `.env`; no se pidió ninguna URL pública |
 | 24 | Historial de Git (C) | SÍ | `gitleaks git . --log-opts=--all`, sin hallazgos |
 | 25 | Llave comprometida (C) | **NO VERIFICADO** | No se conoce ningún incidente en este repo; no hay revocación que demostrar |
-| 26 | Revisión a fondo (A) | **NO VERIFICADO** | ML Lab y el diff revisados; el núcleo de Quant Lab solo por patrones y pruebas, no línea por línea |
+| 26 | Revisión a fondo (A) | **NO VERIFICADO (avance parcial)** | ML Lab y el diff revisados. Núcleo de Quant Lab: revisión del 2026-12-19 (ver sección más abajo); quedan sin leer línea por línea `extract/facts.py`, `extract/ixbrl.py`, `report/html_report.py` y la lógica de `calc/fcf.py` |
 | 27 | Pruebas e informe (A) | SÍ | Esta sección |
 
 **Conteo:** Probado SÍ: 9 · NO: 0 · NO VERIFICADO: 4 · N/A: 14 (total 27).
@@ -474,3 +474,22 @@ Estado: **Propuesto: cerrar con motivo; pendiente de que Hsoja las cierre en Git
 | 9 | Overly permissive regular expression range | `backend-python/models/dataset.py:19` | Media | False positive | El rango es un filtro intencional de caracteres de control. |
 | 10 | DOM text reinterpreted as HTML | `report/web/app.js:60` | Alta | False positive | `href` solo se asigna si la URL empieza por `https://www.sec.gov/`. |
 | 11 | DOM text reinterpreted as HTML | `examples/reporte_ejemplo.html:2297` | Alta | False positive | Copia generada de `app.js`: misma condición del prefijo `https://www.sec.gov/`. |
+
+## Revisión del núcleo de Quant Lab (punto 26, avance parcial, 2026-12-19)
+
+**Leído línea por línea:** `ingest/safe_url.py`, `ingest/edgar.py`, `ingest/price.py`, `ingest/local.py`, `cli.py`, `llm/summarizer.py`, y la parte de `verify/verifier.py` que usa expresiones regulares y URL. **Revisado solo por patrones y pruebas dirigidas:** escape de salida en `report/` (`html.escape` con `quote=True`, datos en un atributo `data-json`), divisiones y dominios en `calc/`, y ausencia de `eval`, `exec`, `pickle`, `shell=True`, `os.system` y `subprocess` en todo el núcleo. **No leído línea por línea:** `extract/facts.py`, `extract/ixbrl.py`, `report/html_report.py` (1840 líneas) y la lógica de `calc/fcf.py`. Por eso el punto 26 sigue **NO VERIFICADO**.
+
+**Comprobado y correcto**
+- Lista blanca de URL: se probaron 8 casos (esquema `http`, credenciales en la URL, otro dominio, subdominio parecido, puerto distinto, mayúsculas, barra invertida); solo pasan `https` y el host permitido. Las redirecciones se validan una por una.
+- Topes de tamaño y tiempo en todas las descargas, límite de tasa y reintentos con espera creciente.
+- El analizador de HTML es `html.parser` de la biblioteca estándar: no hay XML externo ni entidades externas.
+- El módulo `llm/` no se importa desde ninguna parte; la llave solo se lee del entorno y no se simula un resultado si falta.
+- Ticker validado (`[A-Z]{1,5}`) antes de construir rutas; `.env` está en `.gitignore`.
+
+| ID | Severidad | Dónde | Hallazgo | Corrección | Estado |
+|---|---|---|---|---|---|
+| F2-1 | Baja | `verify/verifier.py:39` (`_LAST_NUMBER`) | Retroceso cuadrático con espacios en blanco largos: 50 000 espacios tardan unos 14 s. En el flujo normal el texto ya viene con los espacios colapsados, pero una cita guardada en un JSON modificado sí podría llegar así | Colapsar espacios y limitar el largo de `frase_exacta` antes de aplicar la expresión, con una prueba | Abierto |
+| F2-2 | Media (latente: el módulo no está activo) | `llm/summarizer.py` (`enforce_citations`) | Descarta las líneas sin clave de cita válida, pero **no comprueba los números**: una línea con una cifra inventada y una clave real sobreviviría | Antes de activar el LLM, exigir que cada número de la línea coincida con el valor de la clave citada, con pruebas | Abierto; **bloquea activar el LLM** |
+| F2-3 | Baja | `report/report.py` (tabla de Markdown) | `frase_exacta` y `nota` se escriben en una celda sin escapar `\|` ni saltos de línea: una cita con `\|` rompe la tabla o puede inyectar formato al abrir el `.md` en un visor | Escapar `\|`, saltos de línea y corchetes en las celdas, con una prueba | Abierto |
+| F2-4 | Informativa | `ingest/edgar.py` | `EDGAR_CONTACT` va en el User-Agent que se envía a la SEC (lo exige la SEC) | Usar un contacto dedicado, no personal; no pegarlo en capturas ni registros | Aceptado |
+
