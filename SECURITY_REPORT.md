@@ -509,3 +509,8 @@ Probado con entradas hostiles (los tres casos se reprodujeron):
 
 **Limitación (F3-2):** `to_number` rechaza `.5`, `1.` y `+5` (también `-50`, porque en iXBRL el signo llega en el atributo `sign`). En esos casos la cifra queda "no verificado".
 
+## Capital de trabajo (FCF)
+
+| ID | Severidad | Dónde | Hallazgo | Corrección | Estado |
+|---|---|---|---|---|---|
+| F4-1 | Media | `extract/facts.py` | Tags parciales (`IncreaseDecreaseInOperatingAssets`, `…Liabilities`, `…OtherOperatingCapitalNet`) se aceptaban como variación total de capital de trabajo, y el de pasivos con el signo invertido: podía salir un FCF falso | Solo `IncreaseDecreaseInOperatingCapital` cuenta como línea agregada | Corregido |

@@ -93,12 +93,9 @@ _CAPEX_SECCION = "Estado de flujo de efectivo / nota de propiedad, planta y equi
 # Candidatos de "línea agregada" de capital de trabajo (SPEC.md 4.4, paso 1).
 # Si ninguno existe en el filing, el MVP marca ΔWK como "no verificado"
 # (SPEC.md 4.4, paso 3) en vez de sumar líneas individuales a ciegas.
-_WORKING_CAPITAL_AGGREGATE_CANDIDATES = (
-    "IncreaseDecreaseInOperatingCapital",
-    "IncreaseDecreaseInOperatingAssets",
-    "IncreaseDecreaseInOperatingLiabilities",
-    "IncreaseDecreaseInOtherOperatingCapitalNet",
-)
+# Solo un total de verdad. Los tags de "activos", "pasivos" u "otros" son parciales y
+# el de pasivos tiene el signo contrario (F4-1, SECURITY_REPORT.md).
+_WORKING_CAPITAL_AGGREGATE_CANDIDATES = ("IncreaseDecreaseInOperatingCapital",)
 
 # Cada empresa usa uno u otro tag de ingresos; se prueban en orden.
 _REVENUE_CANDIDATES = (
