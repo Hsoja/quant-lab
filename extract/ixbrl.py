@@ -22,6 +22,7 @@ problema; queda anotado para una fase futura.
 
 from __future__ import annotations
 
+import math
 import re
 from bisect import bisect_left
 from dataclasses import dataclass
@@ -35,6 +36,20 @@ _BOUNDARY_TAGS = {
     "h1", "h2", "h3", "h4", "h5", "h6",
 }
 _WS_RE = re.compile(r"\s+")
+_SCALE_RE = re.compile(r"\s*[+-]?[0-9]{1,3}\s*")
+MAX_SCALE = 12  # billones: ningún estado financiero usa más
+# Dígitos (con o sin comas de miles) y decimal opcional; paréntesis = negativo.
+_NUM = r"(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?"
+_NUMBER_RE = re.compile(rf"(?P<plain>{_NUM})|\(\s*(?P<negative>{_NUM})\s*\)")
+
+
+def _parse_scale(raw: str | None) -> int | None:
+    """El atributo `scale`: 0 si falta, None si no es un entero razonable."""
+    if not raw:
+        return 0
+    if _SCALE_RE.fullmatch(raw) is None or abs(int(raw)) > MAX_SCALE:
+        return None
+    return int(raw)
 
 
 @dataclass(frozen=True)
@@ -43,7 +58,7 @@ class IxFact:
     name: str  # ej. "us-gaap:OperatingIncomeLoss" (prefijo tal cual lo declaró el documento)
     context_ref: str
     sign: str | None
-    scale: int
+    scale: int | None  # None: atributo inválido, el hecho es ilegible
     decimals: str | None
     text_start: int  # offset en el texto plano devuelto por parse_ixbrl
     text_end: int
@@ -101,7 +116,7 @@ class _IxbrlToText(HTMLParser):
                     "name": attrs_d.get("name", ""),
                     "context_ref": attrs_d.get("contextref", ""),
                     "sign": attrs_d.get("sign"),
-                    "scale": int(attrs_d["scale"]) if attrs_d.get("scale") else 0,
+                    "scale": _parse_scale(attrs_d.get("scale")),
                     "decimals": attrs_d.get("decimals"),
                     "start": self._length,
                 }
@@ -208,27 +223,25 @@ def parse_ixbrl(html_text: str) -> tuple[str, list[IxFact]]:
     return parser.finalize()
 
 
-def to_number(raw_text: str, sign: str | None, scale: int) -> float | None:
+def to_number(raw_text: str, sign: str | None, scale: int | None) -> float | None:
     """Convierte el texto literal de un hecho iXBRL a número.
 
-    Devuelve None si el texto no se puede interpretar (no se inventa un
-    valor; quien llama debe tratarlo como "no verificado").
+    Devuelve None si el texto o la escala no se pueden interpretar (no se
+    inventa un valor; quien llama debe tratarlo como "no verificado").
     """
-    cleaned = raw_text.strip()
-    if cleaned in ("", "-", "—", "–"):
-        return 0.0
-    cleaned = cleaned.replace(",", "")
-    negative_paren = cleaned.startswith("(") and cleaned.endswith(")")
-    if negative_paren:
-        cleaned = cleaned[1:-1]
-    try:
-        value = float(cleaned)
-    except ValueError:
+    if scale is None:
         return None
-    if negative_paren:
+    cleaned = raw_text.strip()
+    if cleaned in ("-", "—", "–"):
+        return 0.0
+    match = _NUMBER_RE.fullmatch(cleaned)
+    if match is None:
+        return None
+    value = float((match["plain"] or match["negative"]).replace(",", ""))
+    if match["negative"]:
         value = -value
     if scale:
         value *= 10**scale
     if sign == "-":
         value = -value
-    return value
+    return value if math.isfinite(value) else None

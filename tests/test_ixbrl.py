@@ -1,3 +1,4 @@
+import pytest
 from extract import ixbrl
 
 
@@ -44,3 +45,26 @@ def test_boundary_tags_prevent_word_concatenation():
     text, _facts = ixbrl.parse_ixbrl(html)
     assert "Total6,478" not in text
     assert "Total" in text and "6,478" in text
+
+
+# --- F3-1: scale inválido ---------------------------------------------------------------
+
+@pytest.mark.parametrize("scale", ["abc", "400"])
+def test_f3_1_invalid_scale_makes_only_that_fact_unreadable(scale):
+    html = (f'<p><ix:nonFraction name="a:Malo" scale="{scale}">1,000</ix:nonFraction></p>'
+            '<p><ix:nonFraction name="a:Bueno" scale="3">2</ix:nonFraction></p>')
+    _text, facts = ixbrl.parse_ixbrl(html)
+    values = [ixbrl.to_number(f.raw_text, f.sign, f.scale) for f in facts]
+    assert values == [None, 2000.0]
+
+
+# --- F3-2: solo el formato numérico esperado --------------------------------------------
+
+@pytest.mark.parametrize("raw", ["nan", "inf", "1e500", "1_000", ""])
+def test_f3_2_unexpected_text_is_not_a_number(raw):
+    assert ixbrl.to_number(raw, None, 0) is None
+
+
+@pytest.mark.parametrize("raw", ["-", "—", "–"])
+def test_f3_2_zero_dashes_are_still_zero(raw):
+    assert ixbrl.to_number(raw, None, 0) == 0.0
