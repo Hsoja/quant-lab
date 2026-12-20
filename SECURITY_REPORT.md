@@ -523,3 +523,10 @@ Probado con entradas hostiles (los tres casos se reprodujeron):
 - `examples/companies.json` y los ejemplos del evaluador siguen sin FCF (se generan con red).
 - El ejemplo (`examples/spgi_report.json` y `reporte_ejemplo.*`) no se regeneró: se hará después con el documento exacto de la SEC.
 - FCF simplificado (SPEC.md 4.5). No es consejo financiero.
+
+**Comprobación con un 10-K real (2026-12-20).** Documento: 10-K de SPGI, ejercicio terminado el 2025-12-31 (accession 0000064040-26-000013), guardado desde el navegador en una carpeta fuera del repositorio. Sus bytes no coinciden con la huella del ejemplo publicado, así que **no se usó para regenerar `examples/`**; solo para comparar el comportamiento del código.
+
+- Versión anterior (`61bcc49`) frente a la actual: ninguna cifra cambió; solo cuatro hechos `xsi:nil` vacíos pasaron de 0.0 a "sin valor".
+- Con la actual: 9 cifras verificadas; EBITDA y EPS derivados; CAGR de ingresos 10.77 %.
+- ΔWK derivado = 432 millones (723 − 291, suma de 7 líneas citadas) y FCF = 5 623 millones (7 657 − 1 407 − 195 − 432), con la fórmula simplificada de SPEC.md 4.5.
+- No verificado: el mismo cálculo sobre el documento descargado de la SEC por la CLI. El intento del 2026-12-20 recibió HTTP 403 ("Request Rate Threshold Exceeded") dos veces; se reintentará más tarde.
