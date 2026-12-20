@@ -9,6 +9,7 @@ dice "compra" ni "vende" (regla 4): solo describe lo que dice el documento.
 from __future__ import annotations
 
 from calc.fcf import CagrResult, FcfResult
+from extract import working_capital
 from extract.facts import CitedValue
 from verify.verifier import NO_VERIFICADO, check_stored, gate_cagr, gate_fcf, official_url, seal
 
@@ -70,6 +71,8 @@ def _figures_section(verified: dict) -> str:
         cv: CitedValue = verified[key]
         if cv.no_verificado:
             cita = "no verificado" + (f" — {_cell(cv.nota)}" if cv.nota else "")
+        elif cv.derivado and key == "working_capital_change":
+            cita = "CALCULADO, derivado de cifras citadas (ver componentes abajo)"
         elif cv.derivado:
             cita = "CALCULADO, derivado (ver componentes de esta misma tabla)"
         else:
@@ -78,7 +81,26 @@ def _figures_section(verified: dict) -> str:
         if not cv.no_verificado and seal(key, verified)[0] == NO_VERIFICADO:
             cita = "NO VERIFICADO (sección sin confirmar): " + cita
         lines.append(f"| {label} | {_fmt_money(cv.value)} | {cita} |")
-    return "\n".join(lines)
+    return "\n".join(lines + _working_capital_lines(verified))
+
+
+def _working_capital_lines(verified: dict) -> list[str]:
+    """Cada línea sumada en ΔWK, con su cita. Vacío si no hay total derivado."""
+    total = verified.get("working_capital_change")
+    components = verified.get("working_capital_lines")
+    if not components or total is None or total.value is None or not total.derivado:
+        return []
+    lines = ["", "### Componentes de la variación de capital de trabajo (derivado de cifras citadas)", "",
+             "Un efecto positivo en ΔWK es efectivo consumido.", "",
+             "| Línea | Valor XBRL | Efecto en ΔWK | Cita |", "| --- | --- | --- | --- |"]
+    for cv in components:
+        cita = (f"[{_cell(cv.citation.doc_id)}]({official_url(cv.citation.doc_id)}), "
+                f"{_cell(cv.citation.seccion)}: “{_cell(cv.citation.frase_exacta)}”")
+        if not cv.citation.seccion_confirmada:
+            cita = "NO VERIFICADO (sección sin confirmar): " + cita
+        efecto = working_capital.contribution(cv.concept, cv.value)
+        lines.append(f"| {cv.label} | {_fmt_money(cv.value)} | {_fmt_money(efecto)} | {cita} |")
+    return lines
 
 
 def _calc_section(fcf: FcfResult, cagr: CagrResult) -> str:

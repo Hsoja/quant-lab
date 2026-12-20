@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 from ingest.edgar import FilingRef, company_concept_fy_value, company_concept_periods_for_filing
 
-from . import ixbrl
+from . import ixbrl, working_capital
 
 CONTEXT_WINDOW_CHARS = 160
 VALUE_MATCH_TOLERANCE = 1.0  # dólares; el escalado de iXBRL debería dar un match casi exacto
@@ -38,6 +38,7 @@ class CitedValue:
     derivado: bool = False
     nota: str = ""
     period_end: str | None = None  # para series de varios años (ver revenue_series)
+    completo: bool = False  # total sumado por líneas: solo lo pone en True verify/
 
     @property
     def no_verificado(self) -> bool:
@@ -93,12 +94,9 @@ _CAPEX_SECCION = "Estado de flujo de efectivo / nota de propiedad, planta y equi
 # Candidatos de "línea agregada" de capital de trabajo (SPEC.md 4.4, paso 1).
 # Si ninguno existe en el filing, el MVP marca ΔWK como "no verificado"
 # (SPEC.md 4.4, paso 3) en vez de sumar líneas individuales a ciegas.
-_WORKING_CAPITAL_AGGREGATE_CANDIDATES = (
-    "IncreaseDecreaseInOperatingCapital",
-    "IncreaseDecreaseInOperatingAssets",
-    "IncreaseDecreaseInOperatingLiabilities",
-    "IncreaseDecreaseInOtherOperatingCapitalNet",
-)
+# Solo un total de verdad. Los tags de "activos", "pasivos" u "otros" son parciales y
+# el de pasivos tiene el signo contrario (F4-1, SECURITY_REPORT.md).
+_WORKING_CAPITAL_AGGREGATE_CANDIDATES = ("IncreaseDecreaseInOperatingCapital",)
 
 # Cada empresa usa uno u otro tag de ingresos; se prueban en orden.
 _REVENUE_CANDIDATES = (
@@ -283,7 +281,8 @@ def extract_core_facts(
         nota="Ninguno de los tags de ingresos candidatos aparece en este filing (no verificado).",
     )
 
-    # Variación de capital de trabajo: solo línea agregada (SPEC.md 4.4).
+    # Variación de capital de trabajo (SPEC.md 4.4): línea agregada o, si no
+    # existe, la suma de todas las líneas del bloque.
     wk_value = None
     wk_local_name = None
     for local_name in _WORKING_CAPITAL_AGGREGATE_CANDIDATES:
@@ -299,16 +298,35 @@ def extract_core_facts(
             target_value=wk_value,
         )
     else:
-        results["working_capital_change"] = CitedValue(
-            concept="working_capital_change", label="Variación de capital de trabajo",
-            value=None, citation=None,
-            nota=(
-                "Este filing no reporta una línea agregada de capital de trabajo "
-                "(se probó: " + ", ".join(_WORKING_CAPITAL_AGGREGATE_CANDIDATES) + "). "
-                "El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): "
-                "queda como no verificado."
-            ),
-        )
+        block = working_capital.analyze(full_text, facts, filing.report_date)
+        if block.total is None:
+            results["working_capital_change"] = CitedValue(
+                concept="working_capital_change", label="Variación de capital de trabajo",
+                value=None, citation=None,
+                nota=(
+                    "Sin línea agregada de capital de trabajo, y la suma de líneas no está "
+                    f"completa: {block.motivo}. Queda como no verificado."
+                ),
+            )
+        else:
+            results["working_capital_lines"] = [
+                CitedValue(
+                    concept=tag, label=working_capital.LINES[tag][1], value=value,
+                    citation=_build_citation(
+                        full_text, fact, filing.doc_id, doc_hash, "Estado de flujo de efectivo"
+                    ),
+                    period_end=filing.report_date,
+                )
+                for tag, fact, value in block.lines
+            ]
+            results["working_capital_change"] = CitedValue(
+                concept="working_capital_change", label="Variación de capital de trabajo",
+                value=block.total, citation=None, derivado=True, period_end=filing.report_date,
+                nota=(
+                    "ΔWK derivado de cifras citadas: suma de todas las líneas de cambios en activos "
+                    "y pasivos operativos, conciliada con el flujo de efectivo operativo (SPEC.md 4.4)."
+                ),
+            )
 
     # EBITDA (derivado): nunca es una frase del documento, es la suma de dos
     # cifras ya citadas por separado (SPEC.md 4.1).

@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from calc.fcf import CagrResult, FcfResult
+from extract import working_capital
 from extract.facts import Citation, CitedValue
 from extract.ixbrl import find_section, parse_ixbrl, to_number
 from ingest.edgar import ARCHIVES_BASE, sha256_hex
@@ -167,12 +168,48 @@ def verify_cited_value(cited_value: CitedValue, document_bytes: bytes) -> CitedV
     return dataclasses.replace(cited_value, citation=citation)
 
 
+_WK, _WK_LINES = "working_capital_change", "working_capital_lines"
+
+
+def _lines_add_up(total: CitedValue, lines: list) -> bool:
+    """El total sumado vale solo si se comprobó completo y cada línea sigue citada."""
+    if not total.completo or not lines:
+        return False
+    if not all(
+        isinstance(p, CitedValue) and p.citation is not None and p.value is not None
+        and p.concept in working_capital.LINES for p in lines
+    ):
+        return False
+    suma = sum(working_capital.contribution(p.concept, p.value) for p in lines)
+    return math.isclose(suma, total.value, abs_tol=1.0)
+
+
+def _mark_completeness(facts: dict, verified: dict, document_bytes: bytes) -> None:
+    """Vuelve a buscar el bloque en el documento: no se fía de lo que trae extract/."""
+    total = verified.get(_WK)
+    if not isinstance(total, CitedValue) or not total.derivado or total.value is None:
+        return
+    text, ix_facts = parse_ixbrl(document_bytes.decode("utf-8", errors="replace"))
+    block = working_capital.analyze(text, ix_facts, total.period_end)
+    claimed = [(p.concept, p.value) for p in facts.get(_WK_LINES, [])]
+    completo = (
+        block.total is not None
+        and math.isclose(block.total, total.value, abs_tol=1.0)
+        and sorted(claimed) == sorted((tag, value) for tag, _fact, value in block.lines)
+    )
+    verified[_WK] = dataclasses.replace(total, completo=completo)
+
+
 def _check_derived(facts: dict) -> dict:
     """Una cifra calculada solo vale si TODOS sus componentes siguen verificados
     y la cuenta da lo mismo."""
     checked = dict(facts)
     for key, value in facts.items():
         if not isinstance(value, CitedValue) or not value.derivado or value.value is None:
+            continue
+        if key == _WK:
+            if not _lines_add_up(value, facts.get(_WK_LINES) or []):
+                checked[key] = _reject(value, "falta verificar alguna línea o el bloque no está completo.")
             continue
         components, operation = DERIVED.get(key, ((), None))
         parts = [facts.get(name) for name in components]
@@ -270,10 +307,13 @@ def seal(key: str, facts: dict) -> tuple[str, list[tuple[str, CitedValue, str]]]
     cv = facts.get(key)
     if not isinstance(cv, CitedValue) or cv.value is None:
         return NO_VERIFICADO, []
-    names = DERIVED.get(key, ((), None))[0] if cv.derivado else (key,)
+    if cv.derivado and key == _WK:
+        components = facts.get(_WK_LINES) or []
+    else:
+        names = DERIVED.get(key, ((), None))[0] if cv.derivado else (key,)
+        components = [facts.get(name) for name in names]
     parts = []
-    for name in names:
-        component = facts.get(name)
+    for component in components:
         if component is None or component.value is None or component.citation is None:
             return NO_VERIFICADO, []
         url = official_url(component.citation.doc_id)
@@ -301,4 +341,5 @@ def verify_all(facts: dict[str, object], document_bytes: bytes) -> dict[str, obj
             ]
         else:
             verified[key] = value
+    _mark_completeness(facts, verified, document_bytes)
     return _check_derived(verified)
