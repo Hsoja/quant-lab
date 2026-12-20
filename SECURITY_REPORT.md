@@ -374,7 +374,7 @@ Rama `feat/ml-fase-5-pulido`. No se publicó nada ni se tocó `gh-pages`. Se apl
 | 23 | Archivos expuestos (A) | **NO VERIFICADO** | `gh-pages` solo tiene 3 archivos, sin `.env`; no se pidió ninguna URL pública |
 | 24 | Historial de Git (C) | SÍ | `gitleaks git . --log-opts=--all`, sin hallazgos |
 | 25 | Llave comprometida (C) | **NO VERIFICADO** | No se conoce ningún incidente en este repo; no hay revocación que demostrar |
-| 26 | Revisión a fondo (A) | **NO VERIFICADO (avance parcial)** | ML Lab y el diff revisados. Núcleo de Quant Lab: revisión del 2026-12-19 (ver sección más abajo); quedan sin leer línea por línea `extract/facts.py`, `extract/ixbrl.py`, `report/html_report.py` y la lógica de `calc/fcf.py` |
+| 26 | Revisión a fondo (A) | **Propuesto: SÍ, con alcance declarado; pendiente de que Hsoja lo acepte** | Núcleo de Quant Lab leído línea por línea (`ingest/`, `extract/`, `verify/`, `calc/`, `llm/`, `cli.py`) y barrido de todas las interpolaciones de `report/html_report.py`; hallazgos F2-1..F2-4 y F3-1..F3-3. No leído línea por línea: el script y el CSS incrustados en `html_report.py`, cubiertos por CodeQL, `semgrep` y las pruebas que prohíben `innerHTML`, `eval` y `fetch` |
 | 27 | Pruebas e informe (A) | SÍ | Esta sección |
 
 **Conteo:** Probado SÍ: 9 · NO: 0 · NO VERIFICADO: 4 · N/A: 14 (total 27).
@@ -492,4 +492,18 @@ Estado: **Propuesto: cerrar con motivo; pendiente de que Hsoja las cierre en Git
 | F2-2 | Media (latente: el módulo no está activo) | `llm/summarizer.py` (`enforce_citations`) | Descarta las líneas sin clave de cita válida, pero **no comprueba los números**: una línea con una cifra inventada y una clave real sobreviviría | Antes de activar el LLM, exigir que cada número de la línea coincida con el valor de la clave citada, con pruebas | Abierto; **bloquea activar el LLM** |
 | F2-3 | Baja | `report/report.py` (tabla de Markdown) | `frase_exacta` y `nota` se escriben en una celda sin escapar `\|` ni saltos de línea: una cita con `\|` rompe la tabla o puede inyectar formato al abrir el `.md` en un visor | Escapar `\|`, saltos de línea y corchetes en las celdas, con una prueba | Corregido |
 | F2-4 | Informativa | `ingest/edgar.py` | `EDGAR_CONTACT` va en el User-Agent que se envía a la SEC (lo exige la SEC) | Usar un contacto dedicado, no personal; no pegarlo en capturas ni registros | Aceptado |
+
+### Segunda parte de la revisión del núcleo (2026-12-20)
+
+**Leído línea por línea:** `extract/ixbrl.py`, `extract/facts.py`, `calc/fcf.py` y las compuertas de `verify/verifier.py` (`check_stored`, `gate_cagr`, `gate_fcf`, `verify_all`). **Barrido sistemático:** cada interpolación `{...}` de `report/html_report.py` desde la línea 1030: todo texto que viene de un documento pasa por `_esc` o viaja como JSON dentro de un atributo escapado (`data-json`) que el navegador muestra con `textContent`. **No leído línea por línea:** el script y el CSS incrustados en `html_report.py`.
+
+**Comprobado y correcto:** las compuertas impiden mostrar una cifra sin frase, sección y número verificados; `FCF` y `CAGR` devuelven "no verificado" si falta un componente; el analizador usa `html.parser` (sin XML externo); las expresiones `_STATEMENT_RE` y `_NOTE_RE` tardan milisegundos con entradas hostiles.
+
+Probado con entradas hostiles (los tres casos se reprodujeron):
+
+| ID | Severidad | Dónde | Hallazgo | Corrección | Estado |
+|---|---|---|---|---|---|
+| F3-1 | Baja | `extract/ixbrl.py` (`scale`) | Un `scale` no numérico (`abc`) rompe todo el análisis con `ValueError`, y uno enorme (400) da `OverflowError`. El documento proviene de la SEC o de un archivo local elegido por la usuaria, así que el efecto es un fallo y no una cifra falsa | Validar `scale` en un rango razonable (por ejemplo −12 a 12) y tratar el hecho como ilegible | Abierto |
+| F3-2 | Baja | `extract/ixbrl.py` (`to_number`) | `float()` acepta `nan`, `inf`, `1e500` y `1_000`; un texto vacío devuelve `0.0`, lo que contradice la regla de no rellenar con 0. Lo atenúa el verificador, que exige que la frase termine en dígitos y que el número coincida | Aceptar solo el formato numérico esperado; texto vacío → `None`; solo los guiones de cero (`-`, `—`, `–`) → `0.0` | Abierto |
+| F3-3 | Baja | `calc/fcf.py` (`compute_revenue_cagr`) | Una fecha mal formada da `ValueError` y un intervalo de un día con crecimiento grande da `OverflowError`, sin capturar. Falla y no muestra una cifra falsa | Capturar los dos errores y devolver "no verificado" | Abierto |
 
