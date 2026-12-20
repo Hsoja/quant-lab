@@ -38,6 +38,7 @@ OFFICIAL_HOSTS = frozenset(
 _EDGAR_DOC_ID = re.compile(r"CIK(\d{1,10})-(\d{10}-\d{2}-\d{6})")
 _LAST_NUMBER = re.compile(r"(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*\)?\s*%?$")
 _SCALES = (1, 1e3, 1e6, 1e9)  # los estados dicen "en miles" o "en millones"
+_MAX_FRASE = 1_000  # caracteres, ya con los espacios colapsados
 
 # Cifras calculadas: (componentes citados, operación).
 DERIVED = {
@@ -104,7 +105,11 @@ def check_quote(value: float | None, citation: Citation | None) -> VerificationR
         return fail("La cita no tiene sección.")
     if not (citation.frase_exacta or "").strip():
         return fail("La cita no tiene frase_exacta.")
-    match = _LAST_NUMBER.search(citation.frase_exacta.strip())
+    # Sin colapsar, _LAST_NUMBER tarda un tiempo cuadrático con espacios largos.
+    frase = " ".join(citation.frase_exacta.split())
+    if len(frase) > _MAX_FRASE:
+        return fail("La frase es demasiado larga.")
+    match = _LAST_NUMBER.search(frase)
     if match is None:
         return fail("La frase no termina en un número.")
     quoted = float(match[1].replace(",", "") + (match[2] or ""))

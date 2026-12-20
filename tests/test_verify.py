@@ -1,9 +1,11 @@
+import time
 import pytest
 
 from calc.fcf import CagrResult
 from extract.facts import Citation, CitedValue
 from extract.ixbrl import find_section, parse_ixbrl
 from ingest.edgar import sha256_hex
+from verify.verifier import check_quote
 from verify.verifier import (
     CALCULADO, NO_VERIFICADO, check_stored, gate_cagr, official_url, sanitize_company, seal,
     verify_citation, verify_cited_value,
@@ -209,3 +211,25 @@ def test_long_note_needs_the_next_note_to_prove_the_figure_is_inside():
     assert find_section(note, len(note)) == ""
     full = note + " 13. Commitments  more"
     assert find_section(full, len(note)) == "12. Segment Information"
+
+
+# --- F2-1: espacios en blanco largos en frase_exacta -----------------------------------
+
+def test_f2_1_long_whitespace_is_rejected_quickly():
+    citation = _citation(frase="Operating income 600" + " " * 50_000 + "x")
+    start = time.perf_counter()
+    result = check_quote(600.0, citation)
+    elapsed = time.perf_counter() - start
+    assert not result.ok
+    assert elapsed < 1.0, f"tardó {elapsed:.1f} s"
+
+
+def test_f2_1_valid_phrase_with_extra_whitespace_is_still_accepted():
+    citation = _citation(frase="Operating income $ (600" + " \n\t" * 2_000 + ")")
+    assert check_quote(600.0, citation).ok
+
+
+def test_f2_1_overlong_phrase_is_rejected():
+    result = check_quote(600.0, _citation(frase="x" * 1_001 + " 600"))
+    assert not result.ok
+    assert "demasiado larga" in result.reason
