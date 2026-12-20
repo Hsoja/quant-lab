@@ -1,4 +1,6 @@
 pytest>=9.0.3
 python-dotenv>=1.2.4
 anthropic>=0.40
+# Piso de versión de una dependencia indirecta de anthropic (CVE-2026-63374 y
+# CVE-2026-64847, hallazgo QL-4). No se importa directamente; no quitar.
 anyio>=4.16.0
