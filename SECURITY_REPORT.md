@@ -374,7 +374,7 @@ Rama `feat/ml-fase-5-pulido`. No se publicó nada ni se tocó `gh-pages`. Se apl
 | 23 | Archivos expuestos (A) | **NO VERIFICADO** | `gh-pages` solo tiene 3 archivos, sin `.env`; no se pidió ninguna URL pública |
 | 24 | Historial de Git (C) | SÍ | `gitleaks git . --log-opts=--all`, sin hallazgos |
 | 25 | Llave comprometida (C) | **NO VERIFICADO** | No se conoce ningún incidente en este repo; no hay revocación que demostrar |
-| 26 | Revisión a fondo (A) | **Propuesto: SÍ, con alcance declarado; pendiente de que Hsoja lo acepte** | Núcleo de Quant Lab leído línea por línea (`ingest/`, `extract/`, `verify/`, `calc/`, `llm/`, `cli.py`) y barrido de todas las interpolaciones de `report/html_report.py`; hallazgos F2-1..F2-4 y F3-1..F3-3. No leído línea por línea: el script y el CSS incrustados en `html_report.py`, cubiertos por CodeQL, `semgrep` y las pruebas que prohíben `innerHTML`, `eval` y `fetch` |
+| 26 | Revisión a fondo (A) | **SÍ, con alcance declarado (aceptado por Hsoja el 2026-12-20)** | Núcleo de Quant Lab leído línea por línea (`ingest/`, `extract/`, `verify/`, `calc/`, `llm/`, `cli.py`) y barrido de todas las interpolaciones de `report/html_report.py`; hallazgos F2-1..F2-4 y F3-1..F3-3. No leído línea por línea: el script y el CSS incrustados en `html_report.py`, cubiertos por CodeQL, `semgrep` y las pruebas que prohíben `innerHTML`, `eval` y `fetch` |
 | 27 | Pruebas e informe (A) | SÍ | Esta sección |
 
 **Conteo:** Probado SÍ: 9 · NO: 0 · NO VERIFICADO: 4 · N/A: 14 (total 27).
