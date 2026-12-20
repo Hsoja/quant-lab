@@ -370,7 +370,7 @@ Rama `feat/ml-fase-5-pulido`. No se publicó nada ni se tocó `gh-pages`. Se apl
 | 19 | Precios en el servidor (C) | N/A | No hay pagos |
 | 20 | Debug apagado (A) | N/A | No hay servidor |
 | 21 | Dependencias vulnerables (M) | SÍ | `pip-audit` en ambos `requirements.txt` |
-| 22 | Paquetes sin uso (M) | SÍ | Todos se importan salvo `anyio`, que fija una versión mínima de una dependencia de `anthropic` |
+| 22 | Paquetes sin uso (M) | SÍ | `anyio` no se importa directamente: es un piso de versión de una dependencia de `anthropic`, justificado en QL-4 y comentado en `requirements.txt` |
 | 23 | Archivos expuestos (A) | **NO VERIFICADO** | `gh-pages` solo tiene 3 archivos, sin `.env`; no se pidió ninguna URL pública |
 | 24 | Historial de Git (C) | SÍ | `gitleaks git . --log-opts=--all`, sin hallazgos |
 | 25 | Llave comprometida (C) | **NO VERIFICADO** | No se conoce ningún incidente en este repo; no hay revocación que demostrar |
