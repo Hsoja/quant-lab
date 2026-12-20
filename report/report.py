@@ -32,6 +32,14 @@ def _fmt_money(value: float | None) -> str:
     return f"US$ {value:,.0f}"
 
 
+def _cell(text: str) -> str:
+    """Texto de un documento, seguro dentro de una celda de tabla de Markdown."""
+    text = " ".join(str(text).splitlines())
+    for char in "\\|[]":  # la barra invertida va primero
+        text = text.replace(char, "\\" + char)
+    return text
+
+
 def _risk_section(verified: dict, fcf: FcfResult) -> str:
     sin_cita = [label for key, label in _DISPLAY_ORDER if seal(key, verified)[0] == NO_VERIFICADO]
     lines = ["## ⚠️ Riesgo y limitaciones (léase primero)", ""]
@@ -61,12 +69,12 @@ def _figures_section(verified: dict) -> str:
     for key, label in _DISPLAY_ORDER:
         cv: CitedValue = verified[key]
         if cv.no_verificado:
-            cita = "no verificado" + (f" — {cv.nota}" if cv.nota else "")
+            cita = "no verificado" + (f" — {_cell(cv.nota)}" if cv.nota else "")
         elif cv.derivado:
             cita = "CALCULADO, derivado (ver componentes de esta misma tabla)"
         else:
-            cita = (f"[{cv.citation.doc_id}]({official_url(cv.citation.doc_id)}), {cv.citation.seccion}: "
-                    f"“{cv.citation.frase_exacta}”")
+            cita = (f"[{_cell(cv.citation.doc_id)}]({official_url(cv.citation.doc_id)}), "
+                    f"{_cell(cv.citation.seccion)}: “{_cell(cv.citation.frase_exacta)}”")
         if not cv.no_verificado and seal(key, verified)[0] == NO_VERIFICADO:
             cita = "NO VERIFICADO (sección sin confirmar): " + cita
         lines.append(f"| {label} | {_fmt_money(cv.value)} | {cita} |")

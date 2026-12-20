@@ -1,3 +1,4 @@
+import re
 from calc.fcf import CagrResult, FcfResult
 from extract.facts import Citation, CitedValue
 from report.report import DISCLAIMER, build_report
@@ -90,3 +91,41 @@ def test_report_never_recommends_buying_or_selling():
     )
     for forbidden in ("compra esta acción", "vende ahora", "recomendamos comprar"):
         assert forbidden not in report.lower()
+
+
+# --- F2-3: las celdas de la tabla de Markdown van escapadas ----------------------------
+
+def _ingresos_row(cv):
+    verified = {**_verified_fixture(), "revenue": cv}
+    report = build_report(
+        empresa_ejemplo="Empresa de Ejemplo", filing_doc_id="D", verified=verified,
+        fcf=FcfResult(value=None, componentes_no_verificados=[], nota="n"),
+        cagr=CagrResult(value=None, years=None, inicio=None, fin=None, nota="n"),
+    )
+    rows = [line for line in report.splitlines() if line.startswith("| Ingresos |")]
+    assert len(rows) == 1
+    return rows[0]
+
+
+def _cells(row):
+    return re.split(r"(?<!\\)\|", row)[1:-1]
+
+
+def test_f2_3_pipe_in_quote_does_not_add_columns():
+    row = _ingresos_row(_cv(1100.0, "Ingresos", "Revenue | total $ 1,100"))
+    assert len(_cells(row)) == 3
+    assert "Revenue \\| total" in row
+
+
+def test_f2_3_newlines_and_brackets_are_escaped_and_official_link_is_intact():
+    row = _ingresos_row(_cv(1100.0, "Ingresos", "[clic](https://example.com)\r\nRevenue $ 1,100"))
+    assert len(_cells(row)) == 3
+    assert "\\[clic\\](https://example.com) Revenue" in row
+    assert ("[CIK0000000001-0000000001-26-000001]"
+            "(https://www.sec.gov/Archives/edgar/data/1/000000000126000001/)") in row
+
+
+def test_f2_3_note_of_unverified_figure_is_escaped():
+    row = _ingresos_row(_cv(None, "Ingresos", nota="falta | [dato]\nsegunda línea \\| fin"))
+    assert len(_cells(row)) == 3
+    assert "falta \\| \\[dato\\] segunda línea \\\\\\| fin" in row
