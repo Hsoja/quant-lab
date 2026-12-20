@@ -38,6 +38,7 @@ class CitedValue:
     derivado: bool = False
     nota: str = ""
     period_end: str | None = None  # para series de varios años (ver revenue_series)
+    completo: bool = False  # total sumado por líneas: solo lo pone en True verify/
 
     @property
     def no_verificado(self) -> bool:
