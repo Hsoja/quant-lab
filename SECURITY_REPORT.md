@@ -514,3 +514,12 @@ Probado con entradas hostiles (los tres casos se reprodujeron):
 | ID | Severidad | Dónde | Hallazgo | Corrección | Estado |
 |---|---|---|---|---|---|
 | F4-1 | Media | `extract/facts.py` | Tags parciales (`IncreaseDecreaseInOperatingAssets`, `…Liabilities`, `…OtherOperatingCapitalNet`) se aceptaban como variación total de capital de trabajo, y el de pasivos con el signo invertido: podía salir un FCF falso | Solo `IncreaseDecreaseInOperatingCapital` cuenta como línea agregada | Corregido |
+
+**Limitaciones del ΔWK derivado y del FCF:**
+
+- Solo probado con un 10-K real (SPGI, ejercicio 2025). Otros formatos o tags dan "no verificado".
+- La línea de impuestos por pagar entra en ΔWK y mezcla efectivo con el gasto devengado de la fórmula.
+- Una línea del bloque impresa como "—" no se puede citar con número, así que el total sale "no verificado".
+- `examples/companies.json` y los ejemplos del evaluador siguen sin FCF (se generan con red).
+- El ejemplo (`examples/spgi_report.json` y `reporte_ejemplo.*`) no se regeneró: se hará después con el documento exacto de la SEC.
+- FCF simplificado (SPEC.md 4.5). No es consejo financiero.
