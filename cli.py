@@ -20,7 +20,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from calc.fcf import compute_fcf, compute_revenue_cagr
-from extract.facts import extract_core_facts
+from extract.facts import CitedValue, extract_core_facts
 from ingest.edgar import download_filing, get_cik, list_10k_filings, save_filing
 from ingest.local import LocalFilingError, open_filing, read_document
 from report.html_report import build_html_report
@@ -86,6 +86,11 @@ def write_example(path: Path, ticker: str, filing, verified: dict, fcf, cagr) ->
             {"period_end": cv.period_end, **_figure(cv)} for cv in verified["revenue_series"]
         ],
     }
+    if verified.get("working_capital_lines"):  # total derivado: se guardan sus líneas
+        data["figures"]["working_capital_change"]["completo"] = verified["working_capital_change"].completo
+        data["working_capital_lines"] = [
+            {"concept": cv.concept, **_figure(cv)} for cv in verified["working_capital_lines"]
+        ]
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
@@ -144,7 +149,7 @@ def run(ticker: str, out_dir: str, update_example: bool = False,
 
     unconfirmed = [
         cv.label for key, cv in verified.items()
-        if key != "revenue_series" and cv.value is not None and cv.citation is not None
+        if isinstance(cv, CitedValue) and cv.value is not None and cv.citation is not None
         and not cv.citation.seccion_confirmada
     ]
     if unconfirmed:

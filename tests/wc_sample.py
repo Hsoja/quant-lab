@@ -72,6 +72,7 @@ def document(changes=CHANGES, cfo="5,651"):
     return (
         '<html><body><xbrli:context id="FY"><xbrli:period><xbrli:startDate>2025-01-01</xbrli:startDate>'
         f"<xbrli:endDate>{REPORT_DATE}</xbrli:endDate></xbrli:period></xbrli:context>"
+        "<p>Consolidated Statements of Income (in millions)</p>"
         f"<table>{''.join(rows)}</table>"
         "<p>Consolidated Statements of Cash Flows (in millions)</p>"
         f"<table>{''.join(cash)}</table></body></html>"

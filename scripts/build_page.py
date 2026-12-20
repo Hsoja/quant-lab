@@ -38,7 +38,7 @@ def _cited(doc_id: str, key: str, item: dict) -> CitedValue:
     ) if quote else None
     return CitedValue(concept=key, label=item.get("label", key), value=item["value"], citation=citation,
                       derivado=bool(item.get("derivado")), nota=item.get("nota") or "",
-                      period_end=item.get("period_end"))
+                      period_end=item.get("period_end"), completo=item.get("completo") is True)
 
 
 def _inputs(data: dict) -> dict:
@@ -47,6 +47,10 @@ def _inputs(data: dict) -> dict:
     verified = {k: _cited(doc_id, k, v) for k, v in data["figures"].items()}
     verified["net_income"] = _cited(doc_id, "net_income", data["net_income"])
     verified["revenue_series"] = [_cited(doc_id, "revenue", p) for p in data["revenue_series"]]
+    if data.get("working_capital_lines"):
+        verified["working_capital_lines"] = [
+            _cited(doc_id, p["concept"], p) for p in data["working_capital_lines"]
+        ]
     return dict(
         empresa_ejemplo=data["ticker"], filing_doc_id=doc_id, verified=verified,
         fcf=FcfResult(
