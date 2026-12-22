@@ -36,6 +36,57 @@ var QL = (function () {
     return CHIPS.concat(rest).filter(function (t) { return own(examples, t) && t.indexOf(typed) === 0; });
   }
 
+  // EPS escrito por la persona: vacío = falta; texto raro o fuera de rango = inválido; <= 0 = no usable.
+  function parseEps(raw) {
+    var s = String(raw === undefined || raw === null ? "" : raw).trim();
+    if (s === "") return { status: "vacio", value: null };
+    if (!/^-?\d{1,6}(\.\d{1,4})?$/.test(s)) return { status: "invalido", value: null };
+    var n = Number(s);
+    if (!isFinite(n)) return { status: "invalido", value: null };
+    return n > 0 ? { status: "ok", value: n } : { status: "no-positivo", value: n };
+  }
+
+  // P/E trailing frente a P/E forward. El EPS forward lo escribe la persona: es ESTIMACIÓN, nunca VERIFICADO.
+  // exampleEps = EPS inventado del ejemplo (se usa solo si la persona no escribe el trailing).
+  function forwardPE(price, trailingRaw, exampleEps, forwardRaw) {
+    var tag = "ESTIMACIÓN";
+    var out = { tag: tag, state: "NO VERIFICADO", reasons: [], trailingEps: null, forwardEps: null, trailingPE: null, forwardPE: null,
+      growth: null, trailingSource: NV, forwardSource: "ESTIMACIÓN escrita por ti (no verificada)", explain: [], warnings: [] };
+    var t = parseEps(trailingRaw), f = parseEps(forwardRaw);
+    if (t.status === "vacio") {
+      if (typeof exampleEps === "number" && isFinite(exampleEps) && exampleEps > 0) { t = { status: "ok", value: exampleEps }; out.trailingSource = EJ; }
+      else t = { status: "vacio", value: null };
+    } else out.trailingSource = "Escrito por ti (no verificado)";
+    function why(name, p) {
+      if (p.status === "vacio") return name + ": falta el dato.";
+      if (p.status === "invalido") return name + ": valor no válido (usa solo números, hasta 6 enteros y 4 decimales).";
+      if (p.status === "no-positivo") return name + ": es 0 o negativo, el P/E no tiene sentido.";
+      return null;
+    }
+    var rt = why("EPS trailing", t), rf = why("EPS forward", f);
+    if (rt) out.reasons.push(rt);
+    if (rf) out.reasons.push(rf);
+    if (rt) out.trailingSource = NV;
+    if (rt || rf) {
+      out.explain.push("No verificado: falta un EPS positivo, así que no se calcula nada ni se rellena con 0.");
+      return out;
+    }
+    out.trailingEps = t.value; out.forwardEps = f.value;
+    out.trailingPE = price / t.value; out.forwardPE = price / f.value;
+    out.growth = (f.value / t.value - 1) * 100;
+    var pass = f.value > t.value;
+    out.state = pass ? "PASA" : "NO PASA";
+    out.explain.push(pass
+      ? "PASA = con tu estimación, la ganancia por acción sube: el P/E forward (" + out.forwardPE.toFixed(1) + ") es menor que el trailing (" + out.trailingPE.toFixed(1) + ")."
+      : "NO PASA = con tu estimación, la ganancia por acción no sube: el P/E forward (" + out.forwardPE.toFixed(1) + ") no es menor que el trailing (" + out.trailingPE.toFixed(1) + ").");
+    out.explain.push("Crecimiento implícito = EPS forward ÷ EPS trailing − 1 = " + out.growth.toFixed(1) + "%.");
+    out.warnings.push("Cuándo engaña: si tu EPS forward es optimista, el P/E forward se ve bajo sin que la empresa haya mejorado. Nadie verificó esa cifra.");
+    out.warnings.push("También engaña si el EPS trailing tuvo una ganancia o pérdida única: el crecimiento sale inflado o hundido.");
+    if (out.growth > 100) out.warnings.push("Un salto de más de 100% es poco común: revisa que no hayas escrito mal el EPS.");
+    if (out.trailingSource === EJ) out.warnings.push("El EPS trailing es un dato de EJEMPLO inventado; escribe el tuyo para una comparación propia.");
+    return out;
+  }
+
   function evaluate(input, examples, citedAll) {
     var ticker = parseTicker(input.ticker);
     var price = parseNumber(input.price);
@@ -105,6 +156,7 @@ var QL = (function () {
     ];
 
     return { ok: true, metrics: metrics, passed: passed, missing: missing, ticker: ticker, name: c.nombre, price: price, horizon: horizon, horizonLabel: HORIZONS[horizon],
+      forward: forwardPE(price, input.epsTrailing, c.eps_ejemplo, input.epsForward),
       filters: filters, verdict: verdict, detail: detail, fixes: failed.map(function (f) { return f.fix; }), thesis: thesis, against: against };
   }
 
@@ -201,7 +253,7 @@ var QL = (function () {
   }
 
   return { NV: NV, EJ: EJ, CHIPS: CHIPS, NOT_FOUND: NOT_FOUND, HORIZONS: HORIZONS, parseTicker: parseTicker, parseNumber: parseNumber,
-    cleanText: cleanText, suggest: suggest, own: own, money: money, pct: pct, figure: figure, evaluate: evaluate, redFlags: redFlags,
+    cleanText: cleanText, suggest: suggest, own: own, money: money, pct: pct, figure: figure, parseEps: parseEps, forwardPE: forwardPE, evaluate: evaluate, redFlags: redFlags,
     checkRows: checkRows, parseAllocation: parseAllocation, rebalance: rebalance, portfolio: portfolio, diaryMarkdown: diaryMarkdown };
 })();
 if (typeof module !== "undefined") module.exports = QL;

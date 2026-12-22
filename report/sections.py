@@ -48,6 +48,17 @@ def evaluator_section(flow: str) -> str:
             <option value="1" selected>1 año</option><option value="3">3 años</option></select></div>
         <button type="button" class="btn" id="evaluator-form-btn">Evaluar</button>
       </div>
+      <details class="modulo" id="forward-pe-inputs">
+        <summary>P/E trailing vs P/E forward (opcional)</summary>
+        <p class="section-intro">El EPS forward lo escribes tú: se muestra como <strong>ESTIMACIÓN</strong>, nunca como verificado.
+        Si dejas vacío el trailing se usa el EPS de ejemplo (<strong>EJEMPLO - NO VERIFICADO</strong>).</p>
+        <div class="row">
+          <div><label class="try-it-label" for="evaluator-eps-trailing">EPS trailing (US$, opcional)</label>
+            <input id="evaluator-eps-trailing" type="text" inputmode="decimal" maxlength="12" autocomplete="off"></div>
+          <div><label class="try-it-label" for="evaluator-eps-forward">EPS forward estimado (US$)</label>
+            <input id="evaluator-eps-forward" type="text" inputmode="decimal" maxlength="12" autocomplete="off"></div>
+        </div>
+      </details>
       <p id="evaluator-error" class="sin-fuente" role="alert" hidden></p>
       <div id="evaluator-result" aria-live="polite"></div>
     </section>"""

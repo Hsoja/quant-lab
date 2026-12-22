@@ -104,3 +104,46 @@ def test_verdict_is_never_pasa_with_missing_or_example_data():
     for ticker, price in (("SPGI", "500"), ("AAPL", "190"), ("BTC", "45000")):
         r = _run(f"QL.evaluate({{ticker:'{ticker}',price:'{price}',horizon:'1'}},ex,cited)")
         assert r["verdict"] != "PASA"
+
+
+# --- P/E trailing vs P/E forward (el EPS forward es ESTIMACIÓN escrita por la persona) ---
+
+def test_forward_pe_pass_and_implied_growth():
+    r = _run("QL.forwardPE(100,'4','',' 5')")
+    assert r["state"] == "PASA" and r["tag"] == "ESTIMACIÓN"
+    assert r["trailingPE"] == 25 and r["forwardPE"] == 20
+    assert r["growth"] == pytest.approx(25.0)  # 5 / 4 - 1
+    assert "VERIFICADO" not in json.dumps(r["forwardSource"]).replace("no verificada", "")
+
+
+def test_forward_pe_no_pass_when_eps_does_not_grow():
+    r = _run("QL.forwardPE(100,'5','','4')")
+    assert r["state"] == "NO PASA" and r["growth"] == pytest.approx(-20.0)
+    assert any("Cuándo engaña" in w for w in r["warnings"])
+
+
+@pytest.mark.parametrize("trailing,forward", [
+    ("", "5"), ("4", ""), ("0", "5"), ("4", "0"), ("-3", "5"), ("4", "-1"), ("abc", "5"), ("4", "NaN"),
+    ("4", "Infinity"), ("4", "1e9"), ("4", "9999999"), ("4", "<b>5</b>"),
+])
+def test_forward_pe_missing_or_not_positive_is_not_verified(trailing, forward):
+    r = _run(f"QL.forwardPE(100,{json.dumps(trailing)},'',{json.dumps(forward)})")
+    assert r["state"] == "NO VERIFICADO" and r["reasons"]
+    assert r["growth"] is None and r["forwardPE"] is None and r["trailingPE"] is None
+
+
+def test_forward_pe_uses_example_trailing_only_when_labelled():
+    r = _run("QL.forwardPE(100,'',4,'5')")
+    assert r["state"] == "PASA" and r["trailingSource"] == "EJEMPLO - NO VERIFICADO"
+    assert any("EJEMPLO" in w for w in r["warnings"])
+    r = _run("QL.forwardPE(100,'',null,'5')")
+    assert r["state"] == "NO VERIFICADO"
+
+
+def test_forward_pe_does_not_change_existing_evaluation():
+    base = _run("QL.evaluate({ticker:'AAPL',price:'190',horizon:'1'},ex,cited)")
+    withfw = _run("QL.evaluate({ticker:'AAPL',price:'190',horizon:'1',epsForward:'6'},ex,cited)")
+    for key in ("filters", "metrics", "verdict", "passed", "missing"):
+        assert base[key] == withfw[key]
+    assert base["forward"]["state"] == "NO VERIFICADO" and withfw["forward"]["state"] == "PASA"
+    assert withfw["forward"]["growth"] == pytest.approx((6 / 4.835 - 1) * 100)
