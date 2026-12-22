@@ -957,7 +957,9 @@ _FRAME_GUARD = """if (window.top !== window.self) {
 }"""
 
 _SCRIPT = "\n".join(
-    [_FRAME_GUARD, _SCRIPT, (_WEB / "logic.js").read_text(encoding="utf-8"), (_WEB / "app.js").read_text(encoding="utf-8")]
+    [_FRAME_GUARD, _SCRIPT, (_WEB / "logic.js").read_text(encoding="utf-8"),
+     (_WEB / "risk.js").read_text(encoding="utf-8"), (_WEB / "app.js").read_text(encoding="utf-8"),
+     (_WEB / "risk_ui.js").read_text(encoding="utf-8")]
 )
 
 _SCRIPT_HASH = page_kit.sha256_b64(_SCRIPT)
@@ -1243,6 +1245,7 @@ def _site_header() -> str:
         <a href="#simulacion">Monte Carlo</a>
         <a href="#modulos">Herramientas</a>
         <a href="#cartera">Cartera</a>
+        <a href="#riesgo">Riesgo</a>
         <a href="#diario">Diario</a>
         <a href="#como-funciona">Aprender</a>
       </nav>
@@ -1762,7 +1765,7 @@ def build_html_report(
     tools_top = tools_bottom = data_divs = ""
     if items:
         tools_top = sections.search_section() + sections.evaluator_section(_flow_stepper())
-        tools_bottom = sections.modules_section() + sections.portfolio_section()
+        tools_bottom = sections.modules_section() + sections.portfolio_section() + sections.risk_section()
         data_divs = _data_div("evaluator-data", items) + _data_div(
             "cited-data", _cited_data(empresa_ejemplo, filing_doc_id, report_date, verified, cagr, companies)
         )

@@ -128,6 +128,30 @@ def portfolio_section() -> str:
     </section>"""
 
 
+def risk_section() -> str:
+    return f"""
+    <section class="panel" id="riesgo" aria-labelledby="riesgo-title">
+      {NV_BOX}
+      <h2 id="riesgo-title">Riesgo y cartera con tus series</h2>
+      <p class="section-intro">Pega precios de cierre (una línea por activo, hasta 5) o usa las series de <strong>EJEMPLO inventadas</strong>.
+      Todo se calcula en tu navegador, nada se envía. Cada resultado dice si es <strong>ESTIMACIÓN</strong> o <strong>SIMULACIÓN</strong>.</p>
+      <label class="try-it-label" for="risk-series">Precios de cierre (NOMBRE: 100 101.5 ...)</label>
+      <textarea id="risk-series" class="corta" maxlength="60000" spellcheck="false" placeholder="ACT1: 100 101.2 99.8 ..."></textarea>
+      <details class="modulo"><summary>Opcional: máximos y mínimos diarios (para HAR) y tasa libre de riesgo</summary>
+        <label class="try-it-label" for="risk-band">Dos líneas del primer activo: MAX: ... y MIN: ...</label>
+        <textarea id="risk-band" class="corta" maxlength="60000" spellcheck="false"></textarea>
+        <label class="try-it-label" for="risk-rate">Tasa libre de riesgo anual (%)</label>
+        <input id="risk-rate" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="0">
+      </details>
+      <div class="chips-row">
+        <button type="button" class="btn" id="risk-run">Calcular</button>
+        <button type="button" class="btn btn-ghost" id="risk-example">Usar series de ejemplo</button>
+      </div>
+      <p id="risk-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="risk-result" aria-live="polite"></div>
+    </section>"""
+
+
 def diary_section() -> str:
     def line(key: str, label: str) -> str:
         return f'<div><label for="diary-{key}">{label}</label><input type="text" id="diary-{key}" maxlength="200"></div>'
