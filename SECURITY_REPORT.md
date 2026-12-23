@@ -696,3 +696,16 @@ N/A por no haber servidor: 01, 03, 05, 08, 09, 10, 12, 13, 15, 16, 17, 18, 19, 2
 | 27 | Pruebas e informe (A) | SÍ | este archivo |
 
 Conteo: Probado SÍ 10 · NO 2 · NO VERIFICADO 0 · N/A 15 (total 27). Ningún punto crítico o alto pendiente.
+
+## Rediseño en páginas separadas (2026-12-23, rama feat/redesign-pages)
+
+Solo presentación: la lógica sale del mismo `build()` y el script es el mismo, más `report/redesign/shell.js`
+(menú, enlaces, asistente; recuerda en `sessionStorage` la empresa elegida y los controles de Monte Carlo).
+
+- CSP más estricta para scripts (`script-src 'self'`, sin en línea); `style-src` conserva `'unsafe-inline'`.
+- `site/_headers` añade `frame-ancestors`, `X-Frame-Options`, `nosniff`, `Referrer-Policy` y `Permissions-Policy` en Cloudflare Pages.
+- Fuente Nunito (OFL) alojada en el propio sitio. Sin peticiones externas al cargar.
+- Comparación función por función contra la hoja original: 33 de 34 iguales. La restante (tocar «Buscar» en móvil con
+  las sugerencias abiertas) falla igual en la original; Enter funciona como antes.
+- Sin verificar: celular físico, Safari real, lector de pantalla, ZAP sobre las páginas nuevas.
+- pytest 320 (1 omitida) y 406; bandit y semgrep sin hallazgos.

@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self' data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'">
+<meta name="referrer" content="no-referrer">
+<title>Aprender · Quant Lab</title>
+<link rel="icon" href="logo.png" type="image/png">
+<link rel="stylesheet" href="quant.css">
+</head>
+<body data-page="aprender">
+<header class="q-top"><div class="q-bar"><a class="q-brand" href="index.html" aria-label="Quant Lab, ir a Inicio"><img src="logo.png" alt="" width="42" height="41"><span>Quant <b>Lab</b></span></a><button type="button" class="q-burger" id="q-burger" aria-expanded="false" aria-label="Abrir menú">☰</button><nav class="q-nav" aria-label="Apartados"><a href="index.html">Inicio</a><a href="evaluar.html">Evaluar</a><a href="tipos.html">Tipos</a><a href="monitor.html">Monitor</a><a href="monte-carlo.html">Monte Carlo</a><a href="cartera.html">Cartera</a><a href="riesgo.html">Riesgo</a><a href="bonos.html">Bonos</a><a href="diario.html">Diario</a><a href="aprender.html" aria-current="page">Aprender</a></nav></div></header>
+  
+  <div class="bg-fx" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <i class="orb orb-1"></i><i class="orb orb-2"></i><i class="orb orb-3"></i>
+    <canvas id="bg-canvas"></canvas>
+  </div>
+  <div id="scroll-progress"></div>
+  
+  <header class="site-header">
+    <div class="wrap">
+      <span class="brand">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/></svg></span>
+        Quant <span class="lab">Lab</span>
+      </span>
+      <nav class="nav" aria-label="Secciones">
+        <a href="#prueba">Evaluar</a><a href="#tipos">Tipos</a>
+        <a href="#reporte">Monitor</a>
+        <a href="#simulacion">Monte Carlo</a>
+        <a href="#modulos">Herramientas</a>
+        <a href="#cartera">Cartera</a>
+        <a href="#riesgo">Riesgo</a><a href="#bonos">Bonos</a>
+        <a href="#diario">Diario</a>
+        <a href="#aprender">Aprender</a>
+      </nav>
+      <span class="clock"><span class="dot-live" aria-hidden="true"></span><span id="clock">--:--:-- UTC</span></span>
+      <span class="pill">Solo investigación</span>
+    </div>
+  </header>
+  
+  
+  
+  <div class="q-pagehead"><span>Quant Lab</span><h1>Aprender</h1></div><div hidden><section class="panel" id="buscar" aria-labelledby="search-title">
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <h2 id="search-title"><label for="search-input">Escribe una empresa: SPGI, AAPL...</label></h2>
+      <div class="search-row">
+        <div class="combo">
+          <input id="search-input" type="text" maxlength="5" autocomplete="off" autocapitalize="characters"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggest"
+                 placeholder="Escribe una empresa: SPGI, AAPL...">
+          <ul id="search-suggest" role="listbox" aria-label="Sugerencias de ejemplo" hidden></ul>
+        </div>
+        <button type="button" class="btn" id="search-btn">Buscar</button>
+      </div>
+      <div class="chips-row"><button type="button" class="chip" data-ticker="SPGI">SPGI</button><button type="button" class="chip" data-ticker="AAPL">AAPL</button><button type="button" class="chip" data-ticker="MSFT">MSFT</button><button type="button" class="chip" data-ticker="SPY">SPY</button><button type="button" class="chip" data-ticker="BTC">BTC</button></div>
+      <p id="search-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="search-result" aria-live="polite"></div>
+    </section><div class="ticker" id="ticker" aria-label="Cinta de precios (TradingView, externa y sin verificar)">
+    <button type="button" class="ticker-load" id="ticker-load">Ver precios de TradingView (sitio externo, sin verificar)</button>
+  </div><div class="strip"><div class="wrap">Análisis informativo, no es asesoría financiera. Nunca dice "compra" ni "vende": la decisión es tuya.</div></div><aside class="wrap agent-card reveal" aria-label="Estado de la verificación">
+      <div class="agent-top"><span class="dot-live" aria-hidden="true"></span>EJEMPLO SPGI · VERIFICACIÓN COMPLETADA</div>
+      <div class="agent-metrics">
+        <div class="agent-metric"><small>Citadas</small><b>6</b></div>
+        <div class="agent-metric"><small>Derivadas</small><b>1</b></div>
+        <div class="agent-metric"><small>Sin verificar</small><b>1</b></div>
+      </div>
+      <ul class="agent-feed">
+        <li><span class="ico ico-ok">✓</span><span>6 cifras con sección y frase confirmadas en el documento original.</span></li>
+        <li><span class="ico ico-info">ƒ</span><span>1 derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
+        <li><span class="ico ico-warn">!</span><span>1 sin verificar: falta la cita o confirmar la sección.</span></li>
+      </ul>
+      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-23 17:26 UTC</p>
+    </aside><figure class="hero-card">
+        <figcaption><strong>Monte Carlo</strong><span class="hero-tag">SIMULADO · ILUSTRACIÓN</span></figcaption>
+        <svg class="hero-chart" viewBox="0 0 330 180" role="img" aria-label="Ilustración de una simulación Monte Carlo: muchas trayectorias y su promedio"><path class="hc-path" pathLength="1" style="animation-delay:0ms" d="M0,110.0 L11,110.8 L22,105.4 L33,105.9 L44,107.2 L55,113.3 L66,113.8 L77,103.6 L88,98.9 L99,89.3 L110,86.1 L121,81.6 L132,78.9 L143,90.9 L154,82.8 L165,77.5 L176,72.2 L187,84.4 L198,97.1 L209,102.9 L220,105.4 L231,101.7 L242,100.8 L253,95.3 L264,99.2 L275,95.4 L286,91.0 L297,95.0 L308,80.0 L319,74.3 L330,63.4"/><path class="hc-path" pathLength="1" style="animation-delay:70ms" d="M0,110.0 L11,113.7 L22,118.3 L33,119.8 L44,119.4 L55,113.0 L66,109.8 L77,112.1 L88,118.4 L99,121.3 L110,110.3 L121,115.5 L132,112.2 L143,107.5 L154,118.2 L165,116.5 L176,104.8 L187,119.6 L198,120.9 L209,120.5 L220,125.7 L231,120.5 L242,119.7 L253,130.1 L264,122.2 L275,115.6 L286,106.7 L297,93.9 L308,89.7 L319,87.5 L330,96.6"/><path class="hc-path" pathLength="1" style="animation-delay:140ms" d="M0,110.0 L11,103.8 L22,107.4 L33,109.8 L44,118.6 L55,125.1 L66,128.0 L77,116.4 L88,131.4 L99,141.8 L110,138.6 L121,125.8 L132,119.9 L143,133.8 L154,152.6 L165,148.5 L176,153.1 L187,160.8 L198,151.7 L209,141.6 L220,139.1 L231,135.8 L242,131.1 L253,117.0 L264,110.8 L275,105.4 L286,99.7 L297,111.0 L308,99.4 L319,90.5 L330,85.0"/><path class="hc-path" pathLength="1" style="animation-delay:210ms" d="M0,110.0 L11,124.5 L22,128.3 L33,120.3 L44,133.5 L55,133.7 L66,124.2 L77,133.5 L88,119.3 L99,113.6 L110,113.5 L121,109.6 L132,103.2 L143,100.9 L154,90.5 L165,94.5 L176,96.5 L187,86.9 L198,85.4 L209,91.2 L220,82.3 L231,69.3 L242,71.6 L253,81.4 L264,81.2 L275,81.1 L286,82.2 L297,69.7 L308,76.6 L319,65.2 L330,74.1"/><path class="hc-path" pathLength="1" style="animation-delay:280ms" d="M0,110.0 L11,115.0 L22,108.7 L33,98.4 L44,90.2 L55,86.2 L66,83.8 L77,81.3 L88,75.4 L99,75.5 L110,72.0 L121,66.1 L132,64.9 L143,57.5 L154,51.7 L165,34.3 L176,30.4 L187,32.6 L198,34.3 L209,33.1 L220,24.4 L231,25.8 L242,21.5 L253,5.5 L264,24.7 L275,32.4 L286,29.2 L297,24.7 L308,21.5 L319,23.7 L330,17.2"/><path class="hc-path" pathLength="1" style="animation-delay:350ms" d="M0,110.0 L11,106.5 L22,109.4 L33,88.6 L44,84.5 L55,87.7 L66,87.2 L77,87.7 L88,86.9 L99,107.5 L110,110.1 L121,100.7 L132,108.8 L143,108.1 L154,99.2 L165,91.0 L176,77.8 L187,90.2 L198,91.7 L209,93.1 L220,86.9 L231,76.9 L242,97.0 L253,87.1 L264,97.4 L275,90.6 L286,101.3 L297,98.6 L308,87.7 L319,87.7 L330,84.9"/><path class="hc-path" pathLength="1" style="animation-delay:420ms" d="M0,110.0 L11,102.3 L22,99.9 L33,99.4 L44,85.8 L55,76.1 L66,77.2 L77,54.0 L88,61.9 L99,53.3 L110,54.1 L121,51.8 L132,44.9 L143,41.8 L154,35.4 L165,46.4 L176,57.1 L187,50.9 L198,57.4 L209,64.3 L220,74.8 L231,63.4 L242,56.1 L253,43.1 L264,49.3 L275,48.0 L286,55.8 L297,48.4 L308,34.4 L319,40.3 L330,26.5"/><path class="hc-path" pathLength="1" style="animation-delay:490ms" d="M0,110.0 L11,100.8 L22,101.0 L33,115.5 L44,102.9 L55,102.4 L66,106.0 L77,101.5 L88,96.9 L99,83.7 L110,90.5 L121,80.2 L132,67.0 L143,54.1 L154,54.3 L165,58.9 L176,49.5 L187,47.3 L198,45.0 L209,32.3 L220,33.2 L231,50.3 L242,52.1 L253,65.6 L264,57.8 L275,54.0 L286,57.6 L297,56.4 L308,48.5 L319,46.5 L330,34.7"/><path class="hc-path" pathLength="1" style="animation-delay:560ms" d="M0,110.0 L11,109.2 L22,99.6 L33,86.4 L44,72.2 L55,76.3 L66,68.0 L77,81.7 L88,89.1 L99,103.5 L110,93.7 L121,102.3 L132,101.1 L143,101.4 L154,100.3 L165,103.8 L176,100.6 L187,85.0 L198,83.4 L209,77.9 L220,68.6 L231,68.9 L242,77.7 L253,80.8 L264,71.0 L275,82.9 L286,86.4 L297,77.0 L308,69.4 L319,68.1 L330,60.3"/><path class="hc-path" pathLength="1" style="animation-delay:630ms" d="M0,110.0 L11,107.4 L22,115.5 L33,126.8 L44,130.6 L55,121.9 L66,125.2 L77,131.1 L88,136.0 L99,147.0 L110,146.6 L121,154.8 L132,150.6 L143,168.2 L154,164.3 L165,168.2 L176,176.0 L187,175.3 L198,176.0 L209,176.0 L220,176.0 L231,176.0 L242,176.0 L253,176.0 L264,176.0 L275,175.9 L286,172.0 L297,160.1 L308,153.5 L319,148.6 L330,164.0"/><path class="hc-path" pathLength="1" style="animation-delay:700ms" d="M0,110.0 L11,101.5 L22,89.8 L33,90.9 L44,93.4 L55,76.6 L66,89.3 L77,84.3 L88,63.6 L99,69.8 L110,63.0 L121,46.6 L132,46.3 L143,40.5 L154,32.0 L165,38.0 L176,37.4 L187,33.8 L198,25.9 L209,24.9 L220,25.2 L231,32.1 L242,33.6 L253,25.2 L264,23.1 L275,28.7 L286,34.1 L297,11.5 L308,4.0 L319,4.0 L330,14.2"/><path class="hc-path" pathLength="1" style="animation-delay:770ms" d="M0,110.0 L11,103.7 L22,98.6 L33,83.9 L44,79.2 L55,78.4 L66,73.0 L77,87.2 L88,77.7 L99,73.8 L110,78.2 L121,66.3 L132,50.5 L143,60.5 L154,64.5 L165,60.9 L176,58.1 L187,60.1 L198,66.6 L209,48.3 L220,38.7 L231,47.0 L242,56.5 L253,41.6 L264,32.4 L275,16.6 L286,8.8 L297,14.5 L308,11.1 L319,27.1 L330,31.8"/><path class="hc-path" pathLength="1" style="animation-delay:840ms" d="M0,110.0 L11,109.2 L22,103.7 L33,108.3 L44,108.0 L55,103.0 L66,98.7 L77,92.4 L88,89.4 L99,90.7 L110,83.1 L121,81.4 L132,86.8 L143,90.5 L154,89.2 L165,88.8 L176,86.3 L187,85.0 L198,82.3 L209,82.1 L220,90.9 L231,86.3 L242,76.5 L253,71.8 L264,72.0 L275,67.2 L286,73.6 L297,87.5 L308,85.8 L319,91.9 L330,84.7"/><path class="hc-path" pathLength="1" style="animation-delay:910ms" d="M0,110.0 L11,117.4 L22,137.1 L33,144.2 L44,130.3 L55,132.0 L66,141.7 L77,146.5 L88,141.1 L99,135.8 L110,133.2 L121,120.0 L132,113.1 L143,112.0 L154,105.9 L165,91.4 L176,82.3 L187,72.9 L198,80.2 L209,80.2 L220,73.0 L231,74.1 L242,64.3 L253,58.2 L264,49.7 L275,50.1 L286,28.5 L297,17.3 L308,17.7 L319,15.7 L330,4.0"/><path class="hc-mean" pathLength="1" d="M0,110.0 L11,109.0 L22,108.8 L33,107.0 L44,104.0 L55,101.8 L66,101.8 L77,100.9 L88,99.0 L99,100.5 L110,98.1 L121,93.1 L132,89.1 L143,90.5 L154,88.6 L165,87.0 L176,84.9 L187,84.6 L198,85.6 L209,84.7 L220,83.3 L231,81.9 L242,82.6 L253,78.0 L264,76.7 L275,74.6 L286,73.4 L297,69.0 L308,62.6 L319,61.6 L330,59.4"/></svg>
+        <p>Muchos futuros posibles y su promedio. No es una predicción.</p>
+      </figure></div>
+  <main data-main class="q-wrapmain wrap">
+    
+    
+    <section class="panel" id="prueba" aria-labelledby="try-it-title" data-off>
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <nav class="flow-stepper" aria-label="Flujo del Evaluador (estilo Qlib)"><a class="flow-step" href="#prueba"><span class="flow-step-num">1</span> Señal</a><span class="flow-arrow" aria-hidden="true">→</span><a class="flow-step" href="#simulacion"><span class="flow-step-num">2</span> Riesgo</a><span class="flow-arrow" aria-hidden="true">→</span><a class="flow-step" href="#cartera"><span class="flow-step-num">3</span> Cartera</a><span class="flow-arrow" aria-hidden="true">→</span><span class="flow-step is-disabled"><span class="flow-step-num">4</span> Ejecución <em>(próximamente)</em></span><span class="flow-arrow" aria-hidden="true">→</span><a class="flow-step" href="#diario"><span class="flow-step-num">5</span> Journal</a></nav><p class="flow-stepper-caption">Flujo de referencia tipo <a href="https://github.com/microsoft/qlib" target="_blank" rel="noopener noreferrer">Microsoft Qlib</a> (Research, 2020, MIT) — ninguna librería se instala aquí, solo se muestran los pasos conectados en vez de sueltos.</p>
+      <h2 id="try-it-title">Evaluador: PASA / NO PASA</h2>
+      <p class="section-intro">Ticker, tu precio y tu horizonte. Los filtros con datos inventados dicen
+      <strong>EJEMPLO - NO VERIFICADO</strong>; solo lo citado de un 10-K se marca Capa A.</p>
+      <div id="evaluator-form" class="row">
+        <div><label class="try-it-label" for="evaluator-ticker">Ticker</label>
+          <input id="evaluator-ticker" type="text" maxlength="5" autocomplete="off" autocapitalize="characters"></div>
+        <div><label class="try-it-label" for="evaluator-price">Tu precio (US$)</label>
+          <input id="evaluator-price" type="text" inputmode="decimal" maxlength="20" autocomplete="off"></div>
+        <div><label class="try-it-label" for="evaluator-horizon">Horizonte</label>
+          <select id="evaluator-horizon"><option value="0.25">3 meses</option><option value="0.5">6 meses</option>
+            <option value="1" selected>1 año</option><option value="3">3 años</option></select></div>
+        <button type="button" class="btn" id="evaluator-form-btn">Evaluar</button>
+      </div>
+      <details class="modulo" id="forward-pe-inputs">
+        <summary>P/E trailing vs P/E forward (opcional)</summary>
+        <p class="section-intro">El EPS forward lo escribes tú: se muestra como <strong>ESTIMACIÓN</strong>, nunca como verificado.
+        Si dejas vacío el trailing se usa el EPS de ejemplo (<strong>EJEMPLO - NO VERIFICADO</strong>).</p>
+        <div class="row">
+          <div><label class="try-it-label" for="evaluator-eps-trailing">EPS trailing (US$, opcional)</label>
+            <input id="evaluator-eps-trailing" type="text" inputmode="decimal" maxlength="12" autocomplete="off"></div>
+          <div><label class="try-it-label" for="evaluator-eps-forward">EPS forward estimado (US$)</label>
+            <input id="evaluator-eps-forward" type="text" inputmode="decimal" maxlength="12" autocomplete="off"></div>
+        </div>
+      </details>
+      <p id="evaluator-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="evaluator-result" aria-live="polite"></div>
+    </section>
+    <section class="panel" id="tipos" aria-labelledby="tipos-title" data-off>
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <h2 id="tipos-title">Evaluar por tipo de activo</h2>
+      <p class="section-intro">Cada tipo tiene sus propias reglas. Lo que dejes vacío queda <strong>NO VERIFICADO</strong>. Nada se envía.</p>
+      <label class="try-it-label" for="kind-select">Tipo de activo</label>
+      <select id="kind-select"><option value="accion">Acción</option><option value="etf">ETF</option><option value="bono">Bono</option><option value="cripto">Cripto</option><option value="divisa">Divisa</option><option value="seguro">Seguro</option></select>
+      <p id="kind-note" class="section-intro"></p>
+      <div id="kind-fields" class="row"></div>
+      <label class="try-it-label" for="kind-source">Fuente y fecha de tus datos (no escribas datos personales)</label>
+      <input id="kind-source" type="text" maxlength="200" autocomplete="off" placeholder="Ej. reporte anual 2025">
+      <div class="chips-row"><button type="button" class="btn" id="kind-run">Evaluar</button></div>
+      <p id="kind-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="kind-result" aria-live="polite"></div>
+    </section>
+    <section class="layer layer-a" id="reporte" data-off>
+      <span class="layer-tag">CAPA A · HECHOS VERIFICADOS</span>
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <div id="monitor-dyn"></div>
+      <div id="monitor-static" data-company="SPGI">
+      <p class="card-note">SPGI · Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
+      
+    <section class="risk reveal" aria-labelledby="risk-title">
+      <h2 id="risk-title">⚠️ Riesgo y limitaciones (léase primero)</h2>
+      <p>Estas cifras <strong>no se pudieron verificar</strong> (falta la cita o confirmar su sección en el documento):</p><ul><li>Variación de capital de trabajo</li></ul>
+      <p class="risk-fcf"><strong>El FCF no se pudo calcular:</strong> FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto.</p>
+      <p class="risk-note">Este reporte describe lo que dice el documento oficial citado abajo;
+      no es una tesis de inversión completa y no sustituye leer el reporte completo.</p>
+    </section>
+      <h2>📊 Cifras con fuente</h2>
+      <p class="section-intro">Cada tarjeta dice si la cifra está citada, es derivada de otras, o no se pudo verificar.</p>
+      <p class="card-note">Resumen · Fuente: 10-K SEC EDGAR (CIK0000064040-0000064040-26-000013) · Fecha del reporte: 2025-12-31 · la frase exacta de cada cifra está abajo.</p><div class="kpi-row">
+      <article class="kpi t-vio reveal spot">
+        <div class="kpi-body">
+          <p class="kpi-label"><span aria-hidden="true">💰</span>Ingresos</p>
+          <p class="kpi-value" data-count="15336000000.0">US$ 15,336,000,000</p>
+          <div class="sello sello-si"><b>VERIFICADO</b><ul><li>Ingresos (2025-12-31): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>ts of Income (in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336</q>]</li></ul></div>
+        </div>
+        <div class="kpi-foot"><span>Consolidated Statements of Income</span><span class="tag tag-ok">citado</span></div>
+      </article>
+      <article class="kpi t-mint reveal spot">
+        <div class="kpi-body">
+          <p class="kpi-label"><span aria-hidden="true">⚡</span>EBITDA (derivado)</p>
+          <p class="kpi-value" data-count="7657000000.0">US$ 7,657,000,000</p>
+          <div class="sello sello-si"><b>CALCULADO</b><ul><li>Utilidad operativa: [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>n dispositions, net ( 273 ) ( 59 ) 70 Equity in income on unconsolidated subsidiaries ( 28 ) ( 43 ) ( 36 ) Operating profit 6,478</q>]</li><li>Depreciación y amortización: [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | 12. Segment and Geographic Information | <q>reportable segments 1,164 1,160 1,129 185 118 139 Corporate 15 13 14 10 6 4 Total $ 1,179</q>]</li></ul></div>
+        </div>
+        <div class="kpi-foot"><span>del mismo reporte</span><span class="tag tag-info">derivado</span></div>
+      </article>
+      <article class="kpi t-amb reveal spot">
+        <div class="kpi-body">
+          <p class="kpi-label"><span aria-hidden="true">🔎</span>Utilidad neta</p>
+          <p class="kpi-value" data-count="4471000000.0">US$ 4,471,000,000</p>
+          <div class="sello sello-si"><b>VERIFICADO</b><ul><li>Utilidad neta: [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>Less: net income attributable to noncontrolling interests ( 349 ) ( 315 ) ( 267 ) Net income attributable to S&amp;P Global Inc. $ 4,471</q>]</li></ul></div>
+        </div>
+        <div class="kpi-foot"><span>Consolidated Statements of Income</span><span class="tag tag-ok">citado</span></div>
+      </article>
+      <article class="kpi t-cor reveal spot">
+        <div class="kpi-body">
+          <p class="kpi-label"><span aria-hidden="true">📈</span>CAGR de ingresos</p>
+          <p class="kpi-value" data-count="10.770153950216987" data-suffix="%">+10.77%</p>
+          <div class="sello sello-si"><b>CALCULADO</b><ul><li>Ingresos (2023-12-31): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>(in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336 $ 14,208 $ 12,497</q>]</li><li>Ingresos (2024-12-31): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>(in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336 $ 14,208</q>]</li><li>Ingresos (2025-12-31): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>ts of Income (in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336</q>]</li></ul></div>
+        </div>
+        <div class="kpi-foot"><span>en código, no por IA</span><span class="tag tag-info">calculado</span></div>
+      </article></div>
+      <div class="card chart-card reveal spot"><h3>📈 Ingresos por año (mismo documento citado arriba)</h3>
+      <svg viewBox="0 0 560 180" class="line-chart" role="img" aria-label="Ingresos por año">
+        <defs>
+          <linearGradient id="chartFade1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" class="chart-fade-start" />
+            <stop offset="100%" class="chart-fade-end" />
+          </linearGradient>
+        </defs>
+        <path d="M28.0,156.0 L28.0,156.0 L280.0,78.9 L532.0,28.0 L532.0,156.0 Z" fill="url(#chartFade1)" stroke="none" />
+        <polyline points="28.0,156.0 280.0,78.9 532.0,28.0" class="chart-line" fill="none" />
+        <circle cx="28.0" cy="156.0" r="4" class="chart-dot" /><circle cx="280.0" cy="78.9" r="4" class="chart-dot" /><circle cx="532.0" cy="28.0" r="4" class="chart-dot" />
+        <text x="28.0" y="146.0" class="chart-value-label" text-anchor="middle">US$ 12.5B</text><text x="280.0" y="68.9" class="chart-value-label" text-anchor="middle">US$ 14.2B</text><text x="532.0" y="18.0" class="chart-value-label" text-anchor="middle">US$ 15.3B</text>
+        <text x="28.0" y="174.0" class="chart-year-label" text-anchor="middle">2023</text><text x="280.0" y="174.0" class="chart-year-label" text-anchor="middle">2024</text><text x="532.0" y="174.0" class="chart-year-label" text-anchor="middle">2025</text>
+      </svg><div class="sello sello-si"><b>VERIFICADO</b><ul><li>Ingresos (2023-12-31): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>(in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336 $ 14,208 $ 12,497</q>]</li><li>Ingresos (2024-12-31): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>(in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336 $ 14,208</q>]</li><li>Ingresos (2025-12-31): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>ts of Income (in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336</q>]</li></ul></div></div>
+      <div class="grid">
+      <article class="card reveal spot" style="transition-delay:0ms" data-key="revenue" data-figure-label="Ingresos">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true">💰</span>
+          <h3>Ingresos</h3>
+          <span class="badge badge-ok">citado</span>
+        </header>
+        <p class="card-value" data-count="15336000000.0">US$ 15,336,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
+        <div class="sello sello-si"><b>VERIFICADO</b><ul><li>Ingresos (2025-12-31): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>ts of Income (in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336</q>]</li></ul></div>
+        
+      </article>
+      <article class="card reveal spot" style="transition-delay:60ms" data-key="operating_income" data-figure-label="Utilidad operativa">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true">⚙️</span>
+          <h3>Utilidad operativa</h3>
+          <span class="badge badge-ok">citado</span>
+        </header>
+        <p class="card-value" data-count="6478000000.0">US$ 6,478,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
+        <div class="sello sello-si"><b>VERIFICADO</b><ul><li>Utilidad operativa: [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>n dispositions, net ( 273 ) ( 59 ) 70 Equity in income on unconsolidated subsidiaries ( 28 ) ( 43 ) ( 36 ) Operating profit 6,478</q>]</li></ul></div>
+        
+      </article>
+      <article class="card reveal spot" style="transition-delay:120ms" data-key="depreciation_amortization" data-figure-label="Depreciación y amortización">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true">📉</span>
+          <h3>Depreciación y amortización</h3>
+          <span class="badge badge-ok">citado</span>
+        </header>
+        <p class="card-value" data-count="1179000000.0">US$ 1,179,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
+        <div class="sello sello-si"><b>VERIFICADO</b><ul><li>Depreciación y amortización: [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | 12. Segment and Geographic Information | <q>reportable segments 1,164 1,160 1,129 185 118 139 Corporate 15 13 14 10 6 4 Total $ 1,179</q>]</li></ul></div>
+        
+      </article>
+      <article class="card reveal spot" style="transition-delay:180ms" data-key="ebitda" data-figure-label="EBITDA (derivado)">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true">⚡</span>
+          <h3>EBITDA (derivado)</h3>
+          <span class="badge badge-info">derivado</span>
+        </header>
+        <p class="card-value" data-count="7657000000.0">US$ 7,657,000,000</p>
+        <p class="card-note">Fuente: derivado del 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
+        <div class="sello sello-si"><b>CALCULADO</b><ul><li>Utilidad operativa: [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>n dispositions, net ( 273 ) ( 59 ) 70 Equity in income on unconsolidated subsidiaries ( 28 ) ( 43 ) ( 36 ) Operating profit 6,478</q>]</li><li>Depreciación y amortización: [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | 12. Segment and Geographic Information | <q>reportable segments 1,164 1,160 1,129 185 118 139 Corporate 15 13 14 10 6 4 Total $ 1,179</q>]</li></ul></div>
+        <p class="card-note">EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).</p>
+      </article>
+      <article class="card reveal spot" style="transition-delay:240ms" data-key="income_tax_expense" data-figure-label="Gasto por impuestos (devengado)">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true">🏛️</span>
+          <h3>Gasto por impuestos (devengado)</h3>
+          <span class="badge badge-ok">citado</span>
+        </header>
+        <p class="card-value" data-count="1407000000.0">US$ 1,407,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
+        <div class="sello sello-si"><b>VERIFICADO</b><ul><li>Gasto por impuestos (devengado): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>est expense, net 287 297 334 Income before taxes on income 6,227 5,308 3,671 Provision for taxes on income 1,407</q>]</li></ul></div>
+        
+      </article>
+      <article class="card reveal spot" style="transition-delay:300ms" data-key="income_tax_paid" data-figure-label="Impuestos pagados en efectivo (referencia)">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true">🧾</span>
+          <h3>Impuestos pagados en efectivo (referencia)</h3>
+          <span class="badge badge-ok">citado</span>
+        </header>
+        <p class="card-value" data-count="1502000000.0">US$ 1,502,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
+        <div class="sello sello-si"><b>VERIFICADO</b><ul><li>Impuestos pagados en efectivo (solo referencia): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Cash Flows | <q>ear $ 1,745 $ 1,666 $ 1,291 Cash paid during the year for: Interest $ 390 $ 391 $ 369 Income taxes $ 1,502</q>]</li></ul></div>
+        
+      </article>
+      <article class="card reveal spot" style="transition-delay:360ms" data-key="capex" data-figure-label="CAPEX">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true">🏗️</span>
+          <h3>CAPEX</h3>
+          <span class="badge badge-ok">citado</span>
+        </header>
+        <p class="card-value" data-count="195000000.0">US$ 195,000,000</p>
+        <p class="card-note">Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
+        <div class="sello sello-si"><b>VERIFICADO</b><ul><li>CAPEX (compra de propiedad, planta y equipo): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | 12. Segment and Geographic Information | <q>1,129 185 118 139 Corporate 15 13 14 10 6 4 Total $ 1,179 $ 1,173 $ 1,143 $ 195</q>]</li></ul></div>
+        
+      </article>
+      <article class="card reveal spot" style="transition-delay:360ms" data-key="working_capital_change" data-figure-label="Variación de capital de trabajo">
+        <header class="card-head">
+          <span class="card-icon" aria-hidden="true">🔄</span>
+          <h3>Variación de capital de trabajo</h3>
+          <span class="badge badge-warn">no verificado</span>
+        </header>
+        <p class="card-value">no verificado</p>
+        <p class="card-note">Fuente: no verificado · Fecha del reporte: no verificado</p>
+        <div class="sello sello-no"><b>NO VERIFICADO</b></div>
+        <p class="card-note">Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado.</p>
+      </article>
+      </div>
+      <h2>🧮 Cálculos</h2>
+      
+    <section class="calc-grid" aria-label="Cálculos">
+      <article class="card reveal spot">
+        <header class="card-head"><span class="card-icon" aria-hidden="true">🧮</span><h3>FCF</h3></header>
+        <p class="card-value">no verificado</p>
+        <div class="sello sello-no"><b>NO VERIFICADO</b><ul><li>Utilidad operativa: [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>n dispositions, net ( 273 ) ( 59 ) 70 Equity in income on unconsolidated subsidiaries ( 28 ) ( 43 ) ( 36 ) Operating profit 6,478</q>]</li><li>Depreciación y amortización: [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | 12. Segment and Geographic Information | <q>reportable segments 1,164 1,160 1,129 185 118 139 Corporate 15 13 14 10 6 4 Total $ 1,179</q>]</li><li>Gasto por impuestos (devengado): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>est expense, net 287 297 334 Income before taxes on income 6,227 5,308 3,671 Provision for taxes on income 1,407</q>]</li><li>CAPEX (compra de propiedad, planta y equipo): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | 12. Segment and Geographic Information | <q>1,129 185 118 139 Corporate 15 13 14 10 6 4 Total $ 1,179 $ 1,173 $ 1,143 $ 195</q>]</li></ul><small>Hay cita guardada, pero falta confirmar la sección en el documento.</small></div>
+        <p class="card-note">FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto.</p>
+        <p class="card-note">Fórmula: EBITDA − impuestos − CAPEX − ΔWK · Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
+      </article>
+      <article class="card reveal spot">
+        <header class="card-head"><span class="card-icon" aria-hidden="true">📈</span><h3>CAGR de ingresos</h3></header>
+        <p class="card-value" data-count="10.770153950216987" data-suffix="%">+10.77%</p>
+        <div class="sello sello-si"><b>CALCULADO</b><ul><li>Ingresos (2023-12-31): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>(in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336 $ 14,208 $ 12,497</q>]</li><li>Ingresos (2024-12-31): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>(in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336 $ 14,208</q>]</li><li>Ingresos (2025-12-31): [<a href="https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/" target="_blank" rel="noopener noreferrer">10-K SEC EDGAR CIK0000064040-0000064040-26-000013</a> | Consolidated Statements of Income | <q>ts of Income (in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336</q>]</li></ul></div>
+        <p class="card-note">CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años).</p>
+        <p class="card-note">Fórmula: (final / inicial)^(1/años) − 1 · Fuente: 10-K SEC EDGAR · Fecha del reporte: 2025-12-31</p>
+      </article>
+    </section>
+      
+      </div>
+    </section>
+    
+    <div class="frontier" role="separator">
+      ▲ <strong>HECHOS CON CITA</strong> &nbsp;·&nbsp; frontera: nada simulado cruza hacia arriba &nbsp;·&nbsp; <strong>ESCENARIOS SIMULADOS</strong> ▼
+    </div>
+    
+    <section class="layer layer-b" id="simulacion" aria-labelledby="mc-title" data-off>
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <p class="capa-b-tag">SIMULADO - NO ES UN DATO REAL</p>
+      <span class="layer-tag">CAPA B · SIMULADO · SIN VALIDAR</span>
+      <h2 id="mc-title">Simulación Monte Carlo</h2>
+      <div class="notice-b">
+        <p><strong>Esto es una simulación, no un hecho ni una predicción.</strong> Aquí no hay citas del documento:
+        los resultados salen de los supuestos que ves abajo. Las probabilidades no están validadas con un
+        backtest, así que no las uses para decidir por sí solas.</p>
+      </div>
+      <div class="mc-controls">
+        <div class="field"><label for="mc-s0">Precio (US$)</label><input id="mc-s0" type="number" step="any" min="0" value="100"></div>
+        <div class="field"><label for="mc-horizon">Horizonte</label><select id="mc-horizon"><option value="63">3 meses</option><option value="126">6 meses</option><option value="252" selected>1 año</option><option value="756">3 años</option></select></div>
+        <div class="field"><label>&nbsp;</label><button type="button" id="mc-run" class="btn">Simular</button></div>
+        <div class="field"><label>&nbsp;</label><button type="button" id="mc-advanced-btn" class="btn btn-ghost" aria-expanded="false" aria-controls="mc-advanced">Ver avanzado</button></div>
+        <div id="mc-advanced" class="mc-adv" hidden>
+          <div class="field wide"><label for="mc-source">Origen de μ y σ</label>
+            <select id="mc-source"><option value="">Supuestos manuales (no verificados)</option></select></div>
+          <div class="field"><label for="mc-mu">μ, retorno anual (%)</label><input id="mc-mu" type="number" step="any" value="8"></div>
+          <div class="field"><label for="mc-sigma">σ, volatilidad anual (%)</label><input id="mc-sigma" type="number" step="any" min="0" value="25"></div>
+          <div class="field"><label for="mc-days">Días de mercado</label><input id="mc-days" type="number" step="1" min="1" max="756" value="252"></div>
+          <div class="field"><label for="mc-paths">Simulaciones</label><input id="mc-paths" type="number" step="100" min="100" max="5000" value="2000"></div>
+          <div class="field"><label for="mc-capital">Capital simulado (US$)</label><input id="mc-capital" type="number" step="any" min="0" value="1000"></div>
+          <div class="field"><label for="mc-contrib">Aportación mensual (US$)</label><input id="mc-contrib" type="number" step="any" min="0" value="0"></div>
+          <div class="field"><label for="mc-seed">Semilla (reproducible)</label><input id="mc-seed" type="number" step="1" value="42"></div>
+        </div>
+      </div>
+      <p id="mc-meta" class="mc-meta"></p>
+      <p id="mc-error" class="mc-error" role="alert"></p>
+      <div id="mc-results" aria-live="polite"></div>
+      <div class="limits">
+        <strong>Límites de este modelo</strong>
+        <ul>
+          <li>Supone que el futuro se parece al pasado reciente; los mercados cambian de régimen.</li>
+          <li>Retornos con forma de campana: subestima caídas extremas (colas gordas, saltos, gaps).</li>
+          <li>No incluye comisiones, impuestos, dividendos ni noticias del reporte.</li>
+          <li>Mismo conjunto de supuestos + misma semilla = mismo resultado; otra semilla cambia los números.</li>
+        </ul>
+      </div>
+    </section>
+    
+    <section class="panel" id="modulos" aria-labelledby="mod-title" data-off>
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <h2 id="mod-title">Tres herramientas: tú + datos</h2>
+      <details class="modulo" id="rebalancer" name="modulos" open>
+        <summary>1 · Rebalanceador: tengo esto, quiero esto</summary>
+        <div class="row">
+          <div><label class="try-it-label" for="reb-have">Lo que tengo hoy</label>
+            <input id="reb-have" type="text" maxlength="200" value="60% SPY, 30% AAPL, 10% BTC"></div>
+          <div><label class="try-it-label" for="reb-want">Lo que quiero</label>
+            <input id="reb-want" type="text" maxlength="200" value="50% SPY, 30% AAPL, 20% BTC"></div>
+          <div><label class="try-it-label" for="reb-total">Total de ejemplo (US$)</label>
+            <input id="reb-total" type="text" inputmode="decimal" maxlength="12" value="10000"></div>
+          <button type="button" class="btn" id="reb-run">Calcular</button>
+        </div>
+        <div id="reb-result" aria-live="polite"></div>
+      </details>
+      <details class="modulo" id="fraude" name="modulos">
+        <summary>2 · Banderas rojas para revisar</summary>
+        <p class="section-intro">Usa el mismo ticker del Evaluador. Esto es una señal para revisar, no una acusación.</p>
+        <button type="button" class="btn" id="fraud-btn">Revisar banderas</button>
+        <div id="fraud-result" aria-live="polite"></div>
+      </details>
+      <details class="modulo" id="contexto" name="modulos">
+        <summary>3 · Contexto humano: ¿qué viste tú?</summary>
+        <label class="try-it-label" for="ctx-text">¿Qué viste tú en la calle que el gráfico no ve?</label>
+        <textarea id="ctx-text" maxlength="500" rows="3" placeholder="Ej. La tienda de X siempre llena / La tienda de Y vacía / Mucha gente usando Z"></textarea>
+        <p class="section-intro">Se queda en tu navegador, no se envía a ningún servidor. No escribas datos personales.</p>
+        <div class="chips-row">
+          <button type="button" class="btn" id="ctx-run">Comparar con el gráfico</button>
+          <button type="button" class="btn btn-ghost" id="ctx-save">Guardar en mi Diario</button>
+          <button type="button" class="btn btn-ghost" id="ctx-clear">Borrar</button>
+        </div>
+        <p id="ctx-status" role="status"></p>
+        <div id="ctx-result" aria-live="polite"></div>
+      </details>
+    </section>
+    <section class="panel" id="cartera" aria-labelledby="cartera-title" data-off>
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <h2 id="cartera-title">Tu cartera de ejemplo - EJEMPLO - NO VERIFICADO</h2>
+      <p class="section-intro">Sin cartera real, sin broker, sin banco. Solo se guarda en este navegador si tú lo pides.</p>
+      <div class="row">
+        <div><label class="try-it-label" for="cartera-ticker">Ticker</label>
+          <input id="cartera-ticker" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="SPY"></div>
+        <div><label class="try-it-label" for="cartera-pct">% que tienes</label>
+          <input id="cartera-pct" type="text" inputmode="decimal" maxlength="6" placeholder="50"></div>
+        <button type="button" class="btn" id="cartera-add">Añadir</button>
+      </div>
+      <p id="cartera-status" class="nv" role="status"></p>
+      <div id="cartera-list"></div>
+      <div id="cartera-result" aria-live="polite"></div>
+      <div class="chips-row">
+        <button type="button" class="btn" id="cartera-rebalance">¿Qué debería cambiar?</button>
+        <button type="button" class="btn btn-ghost" id="cartera-save">Guardar en navegador</button>
+        <button type="button" class="btn btn-ghost" id="cartera-clear">Borrar cartera</button>
+      </div>
+    </section>
+    <section class="panel" id="riesgo" aria-labelledby="riesgo-title" data-off>
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <h2 id="riesgo-title">Riesgo y cartera con tus series</h2>
+      <p class="section-intro">Pega precios de cierre (una línea por activo, hasta 5) o usa las series de <strong>EJEMPLO inventadas</strong>.
+      Todo se calcula en tu navegador, nada se envía. Cada resultado dice si es <strong>ESTIMACIÓN</strong> o <strong>SIMULACIÓN</strong>.</p>
+      <label class="try-it-label" for="risk-series">Precios de cierre (NOMBRE: 100 101.5 ...)</label>
+      <textarea id="risk-series" class="corta" maxlength="60000" spellcheck="false" placeholder="ACT1: 100 101.2 99.8 ..."></textarea>
+      <details class="modulo"><summary>Opcional: máximos y mínimos diarios (para HAR) y tasa libre de riesgo</summary>
+        <label class="try-it-label" for="risk-band">Dos líneas del primer activo: MAX: ... y MIN: ...</label>
+        <textarea id="risk-band" class="corta" maxlength="60000" spellcheck="false"></textarea>
+        <label class="try-it-label" for="risk-rate">Tasa libre de riesgo anual (%)</label>
+        <input id="risk-rate" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="0">
+      </details>
+      <div class="chips-row">
+        <button type="button" class="btn" id="risk-run">Calcular</button>
+        <button type="button" class="btn btn-ghost" id="risk-example">Usar series de ejemplo</button>
+      </div>
+      <p id="risk-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="risk-result" aria-live="polite"></div>
+    </section>
+    <section class="panel" id="bonos" aria-labelledby="bonos-title" data-off>
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <h2 id="bonos-title">Bonos: rendimiento y duración</h2>
+      <p class="section-intro">Escribe los datos del bono. Se calculan en tu navegador, nada se envía. Resultado: <strong>ESTIMACIÓN</strong>.</p>
+      <div class="row">
+        <div><label class="try-it-label" for="bond-price">Precio (US$)</label><input id="bond-price" type="text" inputmode="decimal" maxlength="16" autocomplete="off" placeholder="950"></div>
+        <div><label class="try-it-label" for="bond-face">Valor nominal (US$)</label><input id="bond-face" type="text" inputmode="decimal" maxlength="16" autocomplete="off" placeholder="1000"></div>
+        <div><label class="try-it-label" for="bond-coupon">Cupón anual (%)</label><input id="bond-coupon" type="text" inputmode="decimal" maxlength="16" autocomplete="off" placeholder="5"></div>
+        <div><label class="try-it-label" for="bond-years">Años al vencimiento</label><input id="bond-years" type="text" inputmode="decimal" maxlength="16" autocomplete="off" placeholder="10"></div>
+        <div><label class="try-it-label" for="bond-freq">Pagos por año</label>
+          <select id="bond-freq"><option value="1">1</option><option value="2" selected>2</option>
+            <option value="4">4</option><option value="12">12</option></select></div>
+        <button type="button" class="btn" id="bond-run">Calcular bono</button>
+      </div>
+      <details class="modulo"><summary>Ver fórmula y ejemplo</summary>
+        <p>Fórmula: precio = suma de cada pago / (1 + r)^t. El rendimiento es r × pagos por año.
+        Duración modificada = duración de Macaulay / (1 + r).</p>
+        <p>Ejemplo: un bono de 1000 que se compra a 1000, con cupón de 5% anual, rinde 5%.</p>
+        <p>Cuándo engaña: si el emisor no paga o puede recomprar el bono antes, el rendimiento real es otro.</p>
+      </details>
+      <p id="bond-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="bond-result" aria-live="polite"></div>
+    </section>
+    <section class="panel" id="aprender" aria-labelledby="aprender-title">
+      <h2 id="aprender-title">Aprender: cada fórmula en simple</h2>
+      <p class="section-intro">Los números de los ejemplos son inventados para explicar.</p>
+      <h3>Riesgo</h3><details class="modulo"><summary>Sharpe</summary><p>Cuánto rindió por cada unidad de vaivén.</p><p><strong>Fórmula:</strong> (rendimiento − tasa libre de riesgo) / volatilidad</p><p><strong>Ejemplo:</strong> rinde 10%, la tasa es 4% y la volatilidad 12%: (10 − 4) / 12 = 0.5.</p><p class="risk-engana">Cuándo engaña: castiga igual las subidas y las bajadas.</p></details><details class="modulo"><summary>Sortino</summary><p>Como Sharpe, pero solo cuenta los vaivenes hacia abajo.</p><p><strong>Fórmula:</strong> (rendimiento − tasa libre de riesgo) / desviación de las bajadas</p><p><strong>Ejemplo:</strong> (10 − 4) / 8 = 0.75.</p><p class="risk-engana">Cuándo engaña: con pocos días malos la cifra sale muy alta.</p></details><details class="modulo"><summary>Caída máxima</summary><p>La peor bajada desde un máximo.</p><p><strong>Fórmula:</strong> 1 − valle / máximo anterior</p><p><strong>Ejemplo:</strong> 100 → 120 → 90 → 110: la peor caída es 1 − 90/120 = 25%.</p><p class="risk-engana">Cuándo engaña: solo mide lo que ya pasó.</p></details><details class="modulo"><summary>Volatilidad</summary><p>Cuánto se mueve el precio en un año.</p><p><strong>Fórmula:</strong> desviación de los retornos diarios × √252</p><p><strong>Ejemplo:</strong> 1% diario × √252 ≈ 15.9% al año.</p><p class="risk-engana">Cuándo engaña: en periodos tranquilos sale baja y luego sube de golpe.</p></details><details class="modulo"><summary>VaR y CVaR</summary><p>VaR: el borde del 5% de días peores. CVaR: el promedio de esos días.</p><p><strong>Fórmula:</strong> VaR = pérdida del último día del 5% peor; CVaR = promedio de ese 5%</p><p><strong>Ejemplo:</strong> en 100 días, los 5 peores son −6, −5, −4, −3 y −3%: VaR 3%, CVaR 4.2%.</p><p class="risk-engana">Cuándo engaña: una crisis puede ser peor que todo lo visto en la ventana.</p></details><details class="modulo"><summary>Beta</summary><p>Cuánto se mueve el activo cuando se mueve la referencia.</p><p><strong>Fórmula:</strong> covarianza(activo, referencia) / varianza(referencia)</p><p><strong>Ejemplo:</strong> 0.00012 / 0.0001 = 1.2.</p><p class="risk-engana">Cuándo engaña: cambia con la referencia y con la ventana.</p></details><details class="modulo"><summary>HAR</summary><p>El vaivén de mañana se parece al de ayer, la semana y el mes.</p><p><strong>Fórmula:</strong> RV(t+1) = c + b_d·día + b_w·semana + b_m·mes</p><p><strong>Ejemplo:</strong> c = 0, b_d = 0.4, b_w = 0.3, b_m = 0.2 con 2, 1.5 y 1%: 0.8 + 0.45 + 0.2 = 1.45%.</p><p class="risk-engana">Cuándo engaña: no anticipa noticias ni saltos.</p></details><details class="modulo"><summary>GARCH(1,1)</summary><p>Un día movido sube el vaivén esperado y luego se calma.</p><p><strong>Fórmula:</strong> var(mañana) = ω + α·retorno² + β·var(hoy)</p><p><strong>Ejemplo:</strong> ω = 0.00001, α = 0.10, β = 0.80, retorno 2%, var(hoy) 0.0001: 0.00013.</p><p class="risk-engana">Cuándo engaña: aquí se ajusta con una rejilla aproximada.</p></details><details class="modulo"><summary>Cópula y dependencia de cola</summary><p>Mira si dos activos caen juntos en los días malos.</p><p><strong>Fórmula:</strong> λ_L = 2 · t_{ν+1}( −√((ν+1)(1−ρ)/(1+ρ)) )</p><p><strong>Ejemplo:</strong> ρ = 0.8 y ν = 4 dan λ_L cerca de 49%.</p><p class="risk-engana">Cuándo engaña: hay muy pocos días malos para medirlo con precisión.</p></details><h3>Cartera y simulación</h3><details class="modulo"><summary>Correlación y dendrograma</summary><p>Agrupa los activos que se mueven parecido.</p><p><strong>Fórmula:</strong> distancia = √((1 − correlación) / 2)</p><p><strong>Ejemplo:</strong> correlación 0.5 da distancia 0.5.</p><p class="risk-engana">Cuándo engaña: las correlaciones suben en las crisis.</p></details><details class="modulo"><summary>HRP</summary><p>Reparte entre familias de activos según su riesgo, sin invertir la matriz.</p><p><strong>Fórmula:</strong> peso de un grupo = 1 − su varianza / (suma de varianzas de los dos grupos)</p><p><strong>Ejemplo:</strong> vaivén 10% y 20% (varianzas 0.01 y 0.04): 80% y 20%.</p><p class="risk-engana">Cuándo engaña: depende del periodo usado para medir.</p></details><details class="modulo"><summary>Markowitz (mínima varianza)</summary><p>El reparto que menos se habría movido.</p><p><strong>Fórmula:</strong> minimizar wᵀ·Σ·w con pesos ≥ 0 que suman 1</p><p><strong>Ejemplo:</strong> dos activos sin relación con varianzas 0.01 y 0.04: 80% y 20%.</p><p class="risk-engana">Cuándo engaña: es muy sensible a errores en las covarianzas.</p></details><details class="modulo"><summary>Peso igual</summary><p>La línea base: repartir parejo.</p><p><strong>Fórmula:</strong> peso = 1 / número de activos</p><p><strong>Ejemplo:</strong> 4 activos: 25% cada uno.</p><p class="risk-engana">Cuándo engaña: ignora el riesgo de cada uno.</p></details><details class="modulo"><summary>Monte Carlo</summary><p>Miles de caminos posibles: P5, P50 y P95.</p><p><strong>Fórmula:</strong> S(t+1) = S(t)·exp((μ − σ²/2)·dt + σ·√dt·Z)</p><p><strong>Ejemplo:</strong> con 1000 caminos, P5 es el resultado que solo 50 no alcanzan.</p><p class="risk-engana">Cuándo engaña: son escenarios, no predicción; subestima caídas extremas.</p></details><h3>Evaluar</h3><details class="modulo"><summary>P/E trailing y forward</summary><p>Años de ganancia que pagas: con lo ya ganado o con lo que se espera ganar.</p><p><strong>Fórmula:</strong> precio / EPS</p><p><strong>Ejemplo:</strong> precio 100 y EPS 5: 20. Con EPS esperado 6: 16.7.</p><p class="risk-engana">Cuándo engaña: el forward depende de una predicción que puede fallar.</p></details><details class="modulo"><summary>Crecimiento implícito</summary><p>Cuánto espera la estimación que crezca la ganancia.</p><p><strong>Fórmula:</strong> EPS forward / EPS trailing − 1</p><p><strong>Ejemplo:</strong> 6 / 5 − 1 = 20%.</p><p class="risk-engana">Cuándo engaña: una ganancia única en el año pasado lo distorsiona.</p></details><details class="modulo"><summary>Deuda / EBITDA</summary><p>Años de ganancia operativa para pagar la deuda.</p><p><strong>Fórmula:</strong> deuda total / EBITDA</p><p><strong>Ejemplo:</strong> 600 / 200 = 3.</p><p class="risk-engana">Cuándo engaña: EBITDA no es efectivo.</p></details><details class="modulo"><summary>ROE</summary><p>Ganancia sobre el dinero de los dueños.</p><p><strong>Fórmula:</strong> utilidad neta / patrimonio</p><p><strong>Ejemplo:</strong> 50 / 400 = 12.5%.</p><p class="risk-engana">Cuándo engaña: mucha deuda puede inflarlo.</p></details><details class="modulo"><summary>Margen neto</summary><p>Lo que queda de cada dólar vendido.</p><p><strong>Fórmula:</strong> utilidad neta / ingresos</p><p><strong>Ejemplo:</strong> 50 / 500 = 10%.</p><p class="risk-engana">Cuándo engaña: cambia mucho entre sectores.</p></details><details class="modulo"><summary>Flujo de caja libre</summary><p>Efectivo que sobra después de invertir.</p><p><strong>Fórmula:</strong> flujo operativo − capex</p><p><strong>Ejemplo:</strong> 90 − 30 = 60.</p><p class="risk-engana">Cuándo engaña: se puede subir un año recortando inversión.</p></details><details class="modulo"><summary>Crecimiento de ingresos</summary><p>Si vende más que antes.</p><p><strong>Fórmula:</strong> ingresos / ingresos anteriores − 1</p><p><strong>Ejemplo:</strong> 550 / 500 − 1 = 10%.</p><p class="risk-engana">Cuándo engaña: puede venir de compras de otras empresas.</p></details><details class="modulo"><summary>Bonos: rendimiento y duración</summary><p>Lo que rinde y cuánto se mueve si cambian las tasas.</p><p><strong>Fórmula:</strong> precio = suma de pagos / (1 + r)^t; duración modificada = Macaulay / (1 + r)</p><p><strong>Ejemplo:</strong> comprado a su valor nominal con cupón 5%, rinde 5%.</p><p class="risk-engana">Cuándo engaña: si el emisor no paga, el rendimiento real es otro.</p></details><details class="modulo"><summary>Calidad crediticia</summary><p>La nota que una agencia da a quien debe el dinero.</p><p><strong>Fórmula:</strong> BBB- o mejor se llama grado de inversión</p><p><strong>Ejemplo:</strong> A pasa; BB no pasa.</p><p class="risk-engana">Cuándo engaña: las agencias pueden llegar tarde.</p></details><details class="modulo"><summary>Cripto: liquidez</summary><p>Si podrías salir sin mover el precio.</p><p><strong>Fórmula:</strong> tu monto / volumen diario</p><p><strong>Ejemplo:</strong> 1 000 sobre 500 000 al día = 0.2%.</p><p class="risk-engana">Cuándo engaña: el volumen puede estar inflado o desaparecer.</p></details><details class="modulo"><summary>Divisas: diferencial</summary><p>La diferencia de interés entre las dos monedas.</p><p><strong>Fórmula:</strong> tasa que compras − tasa que vendes</p><p><strong>Ejemplo:</strong> 5% − 3% = 2 puntos.</p><p class="risk-engana">Cuándo engaña: un movimiento del tipo de cambio puede borrar ese interés.</p></details><details class="modulo"><summary>Seguros: costo frente a cobertura</summary><p>Cuánto pagas por la protección.</p><p><strong>Fórmula:</strong> prima anual / cobertura</p><p><strong>Ejemplo:</strong> 600 / 100 000 = 0.6%.</p><p class="risk-engana">Cuándo engaña: no dice nada de las exclusiones; hay que leerlas.</p></details>
+    </section>
+    <section class="layer" id="diario" aria-labelledby="diary-title" data-off>
+      <div class="diary">
+        <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+        <h2 id="diary-title">Diario de decisiones</h2>
+        <p class="section-intro">Se rellena desde el Evaluador. Edítalo y llévatelo con un clic.</p>
+        <div class="grid2"><div><label for="diary-empresa">Empresa</label><input type="text" id="diary-empresa" maxlength="200"></div><div><label for="diary-ticker">Ticker</label><input type="text" id="diary-ticker" maxlength="200"></div><div><label for="diary-fecha">Fecha</label><input type="text" id="diary-fecha" maxlength="200"></div><div><label for="diary-precio">Precio</label><input type="text" id="diary-precio" maxlength="200"></div></div>
+        <div><label for="diary-tesis">Tesis en 3 frases</label><textarea class="corta" id="diary-tesis" maxlength="1500" placeholder=""></textarea></div>
+        <div><label for="diary-contra">Argumento en contra</label><textarea class="corta" id="diary-contra" maxlength="1500" placeholder=""></textarea></div>
+        <div><label for="diary-caida">Qué haría si cae 10%</label><textarea class="corta" id="diary-caida" maxlength="1500" placeholder="Escríbelo antes de que pase"></textarea></div>
+        <div class="capa capa-a"><span class="capa-tag">CAPA A - VERIFICADO</span><div><label for="diary-capaA">Dato citado (o no verificado)</label><textarea class="corta" id="diary-capaA" maxlength="1500" placeholder=""></textarea></div></div>
+        <div class="capa capa-b"><p class="capa-b-tag">SIMULADO - NO ES UN DATO REAL</p><div><label for="diary-capaB">Escenario de la simulación</label><textarea class="corta" id="diary-capaB" maxlength="1500" placeholder=""></textarea></div></div>
+        <div><label for="diary-veredicto">Veredicto</label><input type="text" id="diary-veredicto" maxlength="200"></div>
+        <fieldset><legend>Mi postura</legend>
+          <label><input type="radio" name="diary-posture" value="Seguir investigando" checked> Seguir investigando</label>
+          <label><input type="radio" name="diary-posture" value="Esperar más información"> Esperar más información</label>
+          <label><input type="radio" name="diary-posture" value="Descartar por ahora"> Descartar por ahora</label>
+        </fieldset>
+        <div class="actions">
+          <button type="button" id="diary-download" class="btn">Descargar .md</button>
+          <button type="button" id="diary-copy" class="btn btn-ghost">Copiar</button>
+        </div>
+        <p id="diary-status" class="hint" role="status"></p>
+        <details><summary>Ver el texto (Markdown)</summary>
+          <label for="diary-preview">Vista previa</label><textarea id="diary-preview" class="preview" readonly></textarea></details>
+      </div>
+    </section>
+    <section class="layer" aria-label="Cómo se verifica">
+      
+    <section class="pipeline" id="como-funciona" aria-labelledby="pipeline-title">
+      <h2 id="pipeline-title">🔬 Cómo se verifica cada cifra</h2>
+      <p class="section-intro">Cinco pasos, en este orden a propósito, antes de que algo llegue a esta
+      página:</p>
+      <div class="pipeline-track">
+        <div class="step reveal spot" style="transition-delay:0ms">
+          <div class="step-icon" aria-hidden="true">📥</div>
+          <h3>Ingesta</h3>
+          <p>Se descarga el documento oficial y se guarda con su huella digital (hash). Esa huella es la identidad del documento para todo lo que sigue: si cambia un solo carácter, la huella cambia y se nota.</p>
+        </div>
+        <span class="step-arrow" aria-hidden="true">→</span>
+        <div class="step reveal spot" style="transition-delay:90ms">
+          <div class="step-icon" aria-hidden="true">🔍</div>
+          <h3>Extracción</h3>
+          <p>Cada cifra se busca en los datos estructurados del propio documento (XBRL en línea) y se localiza su frase exacta ahí mismo — nunca se copia de un resumen ni se inventa.</p>
+        </div>
+        <span class="step-arrow" aria-hidden="true">→</span>
+        <div class="step reveal spot" style="transition-delay:180ms">
+          <div class="step-icon" aria-hidden="true">🛡️</div>
+          <h3>Verificación</h3>
+          <p>Un verificador independiente vuelve a abrir el documento guardado y confirma que cada frase exista ahí, literal. Si no existe, se descarta — esto pasa antes de que cualquier modelo de lenguaje intervenga.</p>
+        </div>
+        <span class="step-arrow" aria-hidden="true">→</span>
+        <div class="step reveal spot" style="transition-delay:270ms">
+          <div class="step-icon" aria-hidden="true">🤖</div>
+          <h3>Resumen (IA)</h3>
+          <p>El modelo redacta a partir de las cifras YA verificadas — nunca lee el documento original. Así, nada escondido en el documento puede influir en lo que escribe.</p>
+        </div>
+        <span class="step-arrow" aria-hidden="true">→</span>
+        <div class="step reveal spot" style="transition-delay:360ms">
+          <div class="step-icon" aria-hidden="true">📄</div>
+          <h3>Reporte</h3>
+          <p>El riesgo y las limitaciones se muestran primero, luego cada cifra con su fuente. Nunca una recomendación de compra o venta.</p>
+        </div>
+        
+      </div>
+    </section>
+    </section>
+  </main>
+  <footer class="q-foot"><div><a class="q-brand" href="index.html" aria-label="Quant Lab, ir a Inicio"><img src="logo.png" alt="" width="42" height="41"><span>Quant <b>Lab</b></span></a><span>Análisis informativo, no asesoría financiera</span><a href="privacidad.html">Privacidad</a><a href="terminos.html">Términos</a><a href="https://github.com/Hsoja/quant-lab" target="_blank" rel="noopener noreferrer">Código fuente ↗</a><nav aria-label="Todos los apartados"><a href="index.html">Inicio</a><a href="evaluar.html">Evaluar</a><a href="tipos.html">Tipos</a><a href="monitor.html">Monitor</a><a href="monte-carlo.html">Monte Carlo</a><a href="cartera.html">Cartera</a><a href="riesgo.html">Riesgo</a><a href="bonos.html">Bonos</a><a href="diario.html">Diario</a><a href="aprender.html">Aprender</a></nav></div></footer>
+  
+  <div class="bot-fab">
+    <div class="bot-greet">¿Te ayudo a leer el reporte? Pregúntame lo que quieras.</div>
+    <button type="button" class="bot-btn" id="bot-open" aria-label="Abrir el asistente Quant" aria-expanded="false" aria-controls="bot-drawer"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none"><line x1="20" y1="3" x2="20" y2="9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="3.2" r="2.2" fill="#fff"/><rect x="6" y="9" width="28" height="23" rx="9" fill="#1D4ED8" stroke="#fff" stroke-opacity=".85" stroke-width="2"/><ellipse class="bot-eye" cx="14.5" cy="20" rx="3" ry="3.6" fill="#fff"/><ellipse class="bot-eye" cx="25.5" cy="20" rx="3" ry="3.6" fill="#fff"/><path d="M15 27.2q5 3 10 0" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="bot-scrim" id="bot-scrim"></div>
+  <aside class="bot-drawer" id="bot-drawer" role="dialog" aria-label="Asistente Quant" aria-hidden="true">
+    <div class="bot-drawer-head">
+      <span class="bot-avatar" aria-hidden="true">🤖</span>
+      <div class="who"><b>Quant</b><small><span class="dot-live" style="display:inline-block;margin-right:6px"></span>asistente del pipeline · respuestas preparadas</small></div>
+      <button type="button" class="icon-btn" id="bot-reset" aria-label="Reiniciar conversación" title="Reiniciar">↺</button>
+      <button type="button" class="icon-btn" id="bot-close" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="bot-scroll" id="bot-scroll">
+      <canvas id="bot-orb" width="320" height="320" aria-hidden="true"></canvas>
+      <div class="bot-log" id="bot-log" aria-live="polite"></div>
+      <div class="chip-row" id="bot-chips"></div>
+    </div>
+    <div class="bot-input-row">
+      <input type="text" id="bot-input" maxlength="200" placeholder="Pregúntale a Quant…" aria-label="Tu pregunta" autocomplete="off">
+      <button type="button" class="bot-send" id="bot-send" aria-label="Enviar">➤</button>
+    </div>
+    <p class="bot-fine">Respuestas ya preparadas con las cifras verificadas; no es un chat en vivo y no es asesoría financiera. No escribas datos personales.</p>
+  </aside>
+  <div id="evaluator-data" hidden data-json="{&quot;AAPL&quot;:{&quot;ticker&quot;:&quot;AAPL&quot;,&quot;nombre&quot;:&quot;Apple Inc.&quot;,&quot;sector&quot;:&quot;Tecnología&quot;,&quot;tipo_activo&quot;:&quot;Acción&quot;,&quot;banda_valor_justo_baja&quot;:150.0,&quot;banda_valor_justo_alta&quot;:220.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:190,&quot;eps_ejemplo&quot;:4.835,&quot;mu_ejemplo&quot;:0.1,&quot;sigma_ejemplo&quot;:0.28,&quot;banderas&quot;:{&quot;crec_cxc&quot;:9,&quot;crec_ingresos&quot;:7,&quot;crec_deuda&quot;:4,&quot;flujo_operativo&quot;:118,&quot;utilidad_neta&quot;:100}},&quot;MSFT&quot;:{&quot;ticker&quot;:&quot;MSFT&quot;,&quot;nombre&quot;:&quot;Microsoft Corporation&quot;,&quot;sector&quot;:&quot;Tecnología&quot;,&quot;tipo_activo&quot;:&quot;Acción&quot;,&quot;banda_valor_justo_baja&quot;:280.0,&quot;banda_valor_justo_alta&quot;:380.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:350,&quot;eps_ejemplo&quot;:11.0,&quot;mu_ejemplo&quot;:0.11,&quot;sigma_ejemplo&quot;:0.26,&quot;banderas&quot;:{&quot;crec_cxc&quot;:17,&quot;crec_ingresos&quot;:12,&quot;crec_deuda&quot;:14,&quot;flujo_operativo&quot;:125,&quot;utilidad_neta&quot;:100}},&quot;NVDA&quot;:{&quot;ticker&quot;:&quot;NVDA&quot;,&quot;nombre&quot;:&quot;NVIDIA Corporation&quot;,&quot;sector&quot;:&quot;Tecnología / Semiconductores&quot;,&quot;tipo_activo&quot;:&quot;Acción&quot;,&quot;banda_valor_justo_baja&quot;:60.0,&quot;banda_valor_justo_alta&quot;:110.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:95,&quot;eps_ejemplo&quot;:2.2,&quot;mu_ejemplo&quot;:0.18,&quot;sigma_ejemplo&quot;:0.5,&quot;banderas&quot;:{&quot;crec_cxc&quot;:60,&quot;crec_ingresos&quot;:48,&quot;crec_deuda&quot;:5,&quot;flujo_operativo&quot;:70,&quot;utilidad_neta&quot;:100}},&quot;SPY&quot;:{&quot;ticker&quot;:&quot;SPY&quot;,&quot;nombre&quot;:&quot;SPDR S&amp;P 500 ETF Trust&quot;,&quot;sector&quot;:&quot;Fondo indexado (S&amp;P 500)&quot;,&quot;tipo_activo&quot;:&quot;ETF&quot;,&quot;banda_valor_justo_baja&quot;:400.0,&quot;banda_valor_justo_alta&quot;:520.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:480,&quot;mu_ejemplo&quot;:0.08,&quot;sigma_ejemplo&quot;:0.16,&quot;banderas&quot;:null},&quot;BTC&quot;:{&quot;ticker&quot;:&quot;BTC&quot;,&quot;nombre&quot;:&quot;Bitcoin&quot;,&quot;sector&quot;:&quot;Activo digital / Cripto&quot;,&quot;tipo_activo&quot;:&quot;Cripto&quot;,&quot;banda_valor_justo_baja&quot;:30000.0,&quot;banda_valor_justo_alta&quot;:60000.0,&quot;horizonte_minimo_anios&quot;:0.5,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:45000,&quot;mu_ejemplo&quot;:0.15,&quot;sigma_ejemplo&quot;:0.7,&quot;banderas&quot;:null},&quot;SPGI&quot;:{&quot;ticker&quot;:&quot;SPGI&quot;,&quot;nombre&quot;:&quot;S&amp;P Global Inc.&quot;,&quot;sector&quot;:&quot;Información financiera&quot;,&quot;tipo_activo&quot;:&quot;Acción&quot;,&quot;banda_valor_justo_baja&quot;:420.0,&quot;banda_valor_justo_alta&quot;:540.0,&quot;horizonte_minimo_anios&quot;:1,&quot;fuente&quot;:&quot;EJEMPLO - NO VERIFICADO&quot;,&quot;precio_ejemplo&quot;:500,&quot;eps_ejemplo&quot;:15.0,&quot;mu_ejemplo&quot;:0.09,&quot;sigma_ejemplo&quot;:0.22,&quot;banderas&quot;:{&quot;crec_cxc&quot;:24,&quot;crec_ingresos&quot;:8,&quot;crec_deuda&quot;:31,&quot;flujo_operativo&quot;:110,&quot;utilidad_neta&quot;:100}}}"></div><div id="cited-data" hidden data-json="{&quot;SPGI&quot;:{&quot;fuente&quot;:&quot;10-K SEC EDGAR&quot;,&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;fecha&quot;:&quot;2025-12-31&quot;,&quot;url&quot;:&quot;https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;value&quot;:15336000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Consolidated Statements of Income&quot;,&quot;frase_exacta&quot;:&quot;ts of Income                                            (in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336&quot;}},&quot;operating_income&quot;:{&quot;value&quot;:6478000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Consolidated Statements of Income&quot;,&quot;frase_exacta&quot;:&quot;n dispositions, net   ( 273 )      ( 59 )      70       Equity in income on unconsolidated subsidiaries   ( 28 )      ( 43 )      ( 36 )      Operating profit  6,478&quot;}},&quot;depreciation_amortization&quot;:{&quot;value&quot;:1179000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;12. Segment and Geographic Information&quot;,&quot;frase_exacta&quot;:&quot;reportable segments  1,164       1,160       1,129       185       118       139       Corporate  15       13       14       10       6       4       Total  $  1,179&quot;}},&quot;income_tax_expense&quot;:{&quot;value&quot;:1407000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Consolidated Statements of Income&quot;,&quot;frase_exacta&quot;:&quot;est expense, net  287       297       334                     Income before taxes on income  6,227       5,308       3,671       Provision for taxes on income  1,407&quot;}},&quot;income_tax_paid&quot;:{&quot;value&quot;:1502000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Consolidated Statements of Cash Flows&quot;,&quot;frase_exacta&quot;:&quot;ear  $  1,745       $  1,666       $  1,291       Cash paid during the year for:              Interest  $  390       $  391       $  369       Income taxes  $  1,502&quot;}},&quot;capex&quot;:{&quot;value&quot;:195000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;12. Segment and Geographic Information&quot;,&quot;frase_exacta&quot;:&quot;1,129       185       118       139       Corporate  15       13       14       10       6       4       Total  $  1,179       $  1,173       $  1,143       $  195&quot;}},&quot;net_income&quot;:{&quot;value&quot;:4471000000.0,&quot;citation&quot;:{&quot;seccion&quot;:&quot;Consolidated Statements of Income&quot;,&quot;frase_exacta&quot;:&quot;Less: net income attributable to noncontrolling interests   ( 349 )      ( 315 )      ( 267 )                    Net income attributable to S&amp;P Global Inc.  $  4,471&quot;}}},&quot;cagr&quot;:{&quot;value&quot;:0.10770153950216987,&quot;quotes&quot;:[{&quot;seccion&quot;:&quot;Consolidated Statements of Income&quot;,&quot;frase_exacta&quot;:&quot;(in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336       $  14,208       $  12,497&quot;},{&quot;seccion&quot;:&quot;Consolidated Statements of Income&quot;,&quot;frase_exacta&quot;:&quot;(in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336       $  14,208&quot;},{&quot;seccion&quot;:&quot;Consolidated Statements of Income&quot;,&quot;frase_exacta&quot;:&quot;ts of Income                                            (in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336&quot;}]}}}"></div><div id="companies-data" hidden data-json="{&quot;SPGI&quot;:{&quot;ticker&quot;:&quot;SPGI&quot;,&quot;tradingview_symbol&quot;:&quot;NYSE:SPGI&quot;,&quot;filing_doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;report_date&quot;:&quot;2025-12-31&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2025-12-31)&quot;,&quot;value&quot;:15336000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;ts of Income                                            (in millions, except per share data)  Year Ended December 31,       2025    2024    2023    Revenue  $  15,336&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:6478000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;n dispositions, net   ( 273 )      ( 59 )      70       Equity in income on unconsolidated subsidiaries   ( 28 )      ( 43 )      ( 36 )      Operating profit  6,478&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:null,&quot;derivado&quot;:true,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Cita rechazada por el verificador: falta verificar alguno de sus componentes.&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:4471000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;Less: net income attributable to noncontrolling interests   ( 349 )      ( 315 )      ( 267 )                    Net income attributable to S&amp;P Global Inc.  $  4,471&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:195000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000064040-0000064040-26-000013&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;1,129       185       118       139       Corporate  15       13       14       10       6       4       Total  $  1,179       $  1,173       $  1,143       $  195&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:null,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado.&quot;,&quot;citation&quot;:null}},&quot;revenue_series&quot;:[],&quot;cagr&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;No verificado.&quot;},&quot;fcf&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;No verificado.&quot;}},&quot;COST&quot;:{&quot;ticker&quot;:&quot;COST&quot;,&quot;tradingview_symbol&quot;:&quot;NASDAQ:COST&quot;,&quot;filing_doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;report_date&quot;:&quot;2026-08-30&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2026-08-30)&quot;,&quot;value&quot;:303154000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;2024    REVENUE              Net sales  $  297,247       $  269,912       $  249,625       Membership fees  5,907       5,323       4,828       Total revenue  303,154&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:11685000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;Merchandise costs  264,279       239,886       222,358       Selling, general and administrative  27,190       24,966       22,810       Operating income  11,685&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:null,&quot;derivado&quot;:true,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Cita rechazada por el verificador: falta verificar alguno de sus componentes.&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:9226000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;INCOME TAXES  12,251       10,818       9,740       Provision for income taxes  3,025       2,719       2,373                                   NET INCOME  $  9,226&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:6435000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;rovided by operating activities  15,817       13,335       11,339       CASH FLOWS FROM INVESTING ACTIVITIES              Additions to property and equipment  ( 6,435&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:-718000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000909832-0000909832-26-000093&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo&quot;,&quot;frase_exacta&quot;:&quot;rchandise inventories  ( 1,153 )      559       ( 2,068 )      Accounts payable  2,755       404       1,938       Other operating assets and liabilities, net  718&quot;}}},&quot;revenue_series&quot;:[],&quot;cagr&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;No verificado.&quot;},&quot;fcf&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;No verificado.&quot;}},&quot;AAPL&quot;:{&quot;ticker&quot;:&quot;AAPL&quot;,&quot;tradingview_symbol&quot;:&quot;NASDAQ:AAPL&quot;,&quot;filing_doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;report_date&quot;:&quot;2026-09-26&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2026-09-26)&quot;,&quot;value&quot;:478834000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;4    Net sales:               Products  $  355,533       $  307,003       $  294,866        Services  123,301       109,158       96,169       Total net sales  478,834&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:158063000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;ral and administrative  29,774       27,601       26,097       Total operating expenses  75,539       62,151       57,467                     Operating income  158,063&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:null,&quot;derivado&quot;:true,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Cita rechazada por el verificador: falta verificar alguno de sus componentes.&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:132175000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;before provision for income taxes  159,237       132,729       123,485       Provision for income taxes  27,062       20,719       29,749       Net income  $  132,175&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:9041000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0000320193-0000320193-26-000026&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;51,211       Proceeds from sales of marketable securities  14,280       12,890       11,135       Payments for acquisition of property, plant and equipment  ( 9,041&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:null,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado.&quot;,&quot;citation&quot;:null}},&quot;revenue_series&quot;:[],&quot;cagr&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;No verificado.&quot;},&quot;fcf&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;No verificado.&quot;}},&quot;UBER&quot;:{&quot;ticker&quot;:&quot;UBER&quot;,&quot;tradingview_symbol&quot;:&quot;NYSE:UBER&quot;,&quot;filing_doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;report_date&quot;:&quot;2025-12-31&quot;,&quot;figures&quot;:{&quot;revenue&quot;:{&quot;label&quot;:&quot;Ingresos (2025-12-31)&quot;,&quot;value&quot;:52017000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;amounts)                                                   Year Ended December 31,        2023    2024    2025    Revenue    $  37,281       $  43,978       $  52,017&quot;}},&quot;operating_income&quot;:{&quot;label&quot;:&quot;Utilidad operativa&quot;,&quot;value&quot;:5565000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;rtization    823       711       719       Total costs and expenses    36,171       41,179       46,452       Income from operations    1,110       2,799       5,565&quot;}},&quot;ebitda&quot;:{&quot;label&quot;:&quot;EBITDA (derivado)&quot;,&quot;value&quot;:null,&quot;derivado&quot;:true,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Cita rechazada por el verificador: falta verificar alguno de sus componentes.&quot;,&quot;citation&quot;:null},&quot;net_income&quot;:{&quot;label&quot;:&quot;Utilidad neta&quot;,&quot;value&quot;:10053000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de resultados&quot;,&quot;frase_exacta&quot;:&quot;non-controlling interests, net of tax    269       ( 11 )      40       Net income attributable to Uber Technologies, Inc.    $  1,887       $  9,856       $  10,053&quot;}},&quot;capex&quot;:{&quot;label&quot;:&quot;CAPEX (compra de propiedad, planta y equipo)&quot;,&quot;value&quot;:336000000.0,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:null,&quot;citation&quot;:{&quot;doc_id&quot;:&quot;CIK0001543151-0001543151-26-000015&quot;,&quot;seccion&quot;:&quot;Estado de flujo de efectivo / nota de propiedad, planta y equipo&quot;,&quot;frase_exacta&quot;:&quot;s    3,585       7,137       10,099       Cash flows from investing activities                Purchases of property and equipment    ( 223 )      ( 242 )      ( 336&quot;}},&quot;working_capital_change&quot;:{&quot;label&quot;:&quot;Variación de capital de trabajo&quot;,&quot;value&quot;:null,&quot;derivado&quot;:false,&quot;no_verificado&quot;:true,&quot;nota&quot;:&quot;Este filing no reporta una línea agregada de capital de trabajo (se probó: IncreaseDecreaseInOperatingCapital, IncreaseDecreaseInOperatingAssets, IncreaseDecreaseInOperatingLiabilities, IncreaseDecreaseInOtherOperatingCapitalNet). El MVP no suma líneas individuales a ciegas (SPEC.md 4.4, paso 3): queda como no verificado.&quot;,&quot;citation&quot;:null}},&quot;revenue_series&quot;:[],&quot;cagr&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;No verificado.&quot;},&quot;fcf&quot;:{&quot;value&quot;:null,&quot;nota&quot;:&quot;No verificado.&quot;}}}"></div>
+  
+  <nav class="bottom-nav" aria-label="Menú">
+    <a href="#prueba"><span aria-hidden="true">🔎</span>Evaluar</a>
+    <a href="#aprender"><span aria-hidden="true">🎓</span>Aprender</a>
+    <a href="#cartera"><span aria-hidden="true">💼</span>Cartera</a>
+    <a href="#diario"><span aria-hidden="true">📓</span>Diario</a>
+  </nav>
+  <div class="legal-bar" role="note">No es asesoría financiera. Herramienta para investigar y justificar. La decisión es tuya.</div>
+  <div id="bot-data" hidden data-kb="[{&quot;pregunta&quot;:&quot;¿Cuánto fueron los ingresos?&quot;,&quot;respuesta&quot;:&quot;En el reporte de ejemplo (SPGI, CIK0000064040-0000064040-26-000013) los ingresos son US$ 15,336,000,000 (VERIFICADO). Está citado en «Consolidated Statements of Income» (CIK0000064040-0000064040-26-000013); Frase exacta: «ts of Income (in millions, except per share data) Year Ended December 31, 2025 2024 2023 Revenue $ 15,336».&quot;,&quot;keywords&quot;:[&quot;ingresos&quot;,&quot;ventas&quot;,&quot;revenue&quot;,&quot;facturacion&quot;,&quot;cuanto&quot;]},{&quot;pregunta&quot;:&quot;¿Qué cifras no se pudieron verificar?&quot;,&quot;respuesta&quot;:&quot;En este reporte quedaron sin verificar: Variación de capital de trabajo.&quot;,&quot;keywords&quot;:[&quot;verificar&quot;,&quot;verificado&quot;,&quot;verificadas&quot;,&quot;faltan&quot;,&quot;falta&quot;,&quot;cifras&quot;,&quot;sin&quot;]},{&quot;pregunta&quot;:&quot;¿Cuál es el CAGR de ingresos?&quot;,&quot;respuesta&quot;:&quot;El CAGR de ingresos de este reporte es +10.77%. CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años). Lo calcula el código con cifras ya citadas, no la IA.&quot;,&quot;keywords&quot;:[&quot;cagr&quot;,&quot;crecimiento&quot;,&quot;crecio&quot;,&quot;tasa&quot;,&quot;anual&quot;]},{&quot;pregunta&quot;:&quot;¿Por qué no hay flujo de caja libre (FCF)?&quot;,&quot;respuesta&quot;:&quot;El FCF no se pudo calcular: FCF no se calcula: falta(n) Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto. Es una limitación de los datos disponibles, no un juicio sobre la empresa.&quot;,&quot;keywords&quot;:[&quot;fcf&quot;,&quot;flujo&quot;,&quot;caja&quot;,&quot;libre&quot;,&quot;free&quot;,&quot;cash&quot;]},{&quot;pregunta&quot;:&quot;¿Cómo se verifica cada cifra?&quot;,&quot;respuesta&quot;:&quot;El código extrae la cifra de los datos estructurados del documento oficial y guarda la frase exacta. Un verificador vuelve a abrir el documento descargado (con su huella hash) y comprueba que la frase exista literal. Si no existe, la cifra se descarta y se marca «no verificado». La IA nunca ve el documento crudo.&quot;,&quot;keywords&quot;:[&quot;verifica&quot;,&quot;verificar&quot;,&quot;verificacion&quot;,&quot;cita&quot;,&quot;citas&quot;,&quot;hash&quot;,&quot;huella&quot;,&quot;fuente&quot;,&quot;como&quot;,&quot;funciona&quot;,&quot;pipeline&quot;]},{&quot;pregunta&quot;:&quot;¿Qué significa «no verificado»?&quot;,&quot;respuesta&quot;:&quot;Que no se encontró una fuente que respalde la cifra. En ese caso el sistema lo dice en lugar de inventar, y esa cifra no entra en ningún cálculo.&quot;,&quot;keywords&quot;:[&quot;verificado&quot;,&quot;significa&quot;,&quot;inventar&quot;,&quot;fuente&quot;,&quot;falta&quot;]},{&quot;pregunta&quot;:&quot;¿Qué diferencia hay entre Capa A y Capa B?&quot;,&quot;respuesta&quot;:&quot;La Capa A son hechos con cita exacta del documento oficial. La Capa B son escenarios simulados con supuestos que tú ves y cambias: muestran probabilidades, no predicciones. Nunca se mezclan: nada simulado cruza hacia los hechos, y una cita nunca justifica un precio simulado.&quot;,&quot;keywords&quot;:[&quot;capa&quot;,&quot;diferencia&quot;,&quot;hechos&quot;,&quot;simulado&quot;,&quot;simulacion&quot;,&quot;escenarios&quot;,&quot;separadas&quot;,&quot;mezclan&quot;]},{&quot;pregunta&quot;:&quot;¿Qué es el Monte Carlo y qué no es?&quot;,&quot;respuesta&quot;:&quot;Simula miles de caminos posibles del precio con un modelo (movimiento browniano geométrico) usando μ y σ. Estima probabilidades y riesgo; no predice el futuro, supone que el pasado reciente se parece al futuro y subestima caídas extremas. Sus probabilidades no están validadas con un backtest.&quot;,&quot;keywords&quot;:[&quot;monte&quot;,&quot;carlo&quot;,&quot;simulacion&quot;,&quot;simular&quot;,&quot;probabilidad&quot;,&quot;probabilidades&quot;,&quot;var&quot;,&quot;percentil&quot;,&quot;gbm&quot;,&quot;riesgo&quot;,&quot;prediccion&quot;]},{&quot;pregunta&quot;:&quot;¿De dónde salen los gráficos en vivo?&quot;,&quot;respuesta&quot;:&quot;De widgets externos de TradingView, cargados en un marco aislado (sandbox). Este proyecto no los verifica: sirven solo como referencia visual y sus datos pueden ir con retraso.&quot;,&quot;keywords&quot;:[&quot;tradingview&quot;,&quot;grafico&quot;,&quot;graficos&quot;,&quot;grafica&quot;,&quot;vivo&quot;,&quot;noticias&quot;,&quot;widget&quot;,&quot;precio&quot;,&quot;precios&quot;]},{&quot;pregunta&quot;:&quot;¿Esto es asesoría financiera?&quot;,&quot;respuesta&quot;:&quot;No. Es una herramienta para investigar y justificar. Nunca dice «compra» ni «vende»: la decisión y el riesgo que aceptas son tuyos.&quot;,&quot;keywords&quot;:[&quot;asesoria&quot;,&quot;financiera&quot;,&quot;consejo&quot;,&quot;recomendacion&quot;,&quot;recomiendas&quot;,&quot;invertir&quot;,&quot;comprar&quot;,&quot;vender&quot;,&quot;debo&quot;]},{&quot;pregunta&quot;:&quot;¿Qué es el Diario de decisiones?&quot;,&quot;respuesta&quot;:&quot;Un formulario para anotar qué hecho verificado y qué escenario simulado miraste, tu postura y tu razonamiento, en campos separados. El Diario no se envía a ningún lado: copias el texto o descargas un .md.&quot;,&quot;keywords&quot;:[&quot;diario&quot;,&quot;decisiones&quot;,&quot;decision&quot;,&quot;notion&quot;,&quot;guardar&quot;,&quot;anotar&quot;]}]"></div><script src="quant.js"></script>
+</body>
+</html>
