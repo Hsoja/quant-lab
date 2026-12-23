@@ -614,3 +614,10 @@ La alerta solo miraba λ_L (modelo). Un par podía caer junto el 25% de los peor
 λ_L **o** "caen juntos" llega a 25%, dice cuál de los dos y muestra cuántos días malos hay. Cambio de cálculo en
 `calc/copula.py`, `report/web/risk.js` y `risk_ui.js`; sin red, dependencias ni entradas nuevas.
 Riesgo residual: con pocos días malos puede haber avisos por casualidad. No verificado con datos reales.
+
+## Gráficas de riesgo en la página (2026-12-22)
+
+Mapa de correlación antes y después de ordenar, dendrograma, HAR contra lo ocurrido y puntos de la cópula (primer par).
+SVG creado con `createElementNS`/`textContent`: sin `innerHTML`, estilos en línea nuevos, red ni dependencias; CSP sin cambios.
+El árbol se calcula con el mismo código que ordena HRP (paridad Python/JS probada). Probado en Chromium a 375 y 1280 px.
+No verificado: datos reales, celular físico, Safari, Firefox, ZAP, lector de pantalla.

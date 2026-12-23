@@ -94,10 +94,10 @@ var QR = (function () {
     }
     return w;
   }
-  function clusterOrder(corr) {
+  function clusterTree(corr) {
     var size = corr.length;
     var dist = corr.map(function (row, i) { return row.map(function (_v, j) { return Math.sqrt(Math.max(0, (1 - corr[i][j]) / 2)); }); });
-    var clusters = []; for (var i = 0; i < size; i++) clusters.push([i]);
+    var clusters = [], merges = []; for (var i = 0; i < size; i++) clusters.push([i]);
     while (clusters.length > 1) {
       var best = Infinity, ba = 0, bb = 1;
       for (var x = 0; x < clusters.length; x++) {
@@ -107,11 +107,13 @@ var QR = (function () {
           if (m < best) { best = m; ba = x; bb = y; }
         }
       }
+      merges.push({ a: clusters[ba], b: clusters[bb], distancia: best });
       var merged = clusters[ba].concat(clusters[bb]);
       clusters = clusters.filter(function (_c, k) { return k !== ba && k !== bb; }).concat([merged]);
     }
-    return clusters[0];
+    return { orden: clusters[0], uniones: merges };
   }
+  function clusterOrder(corr) { return clusterTree(corr).orden; }
   function clusterVariance(cov, items) {
     var inv = items.map(function (i) { return 1 / cov[i][i]; });
     var total = sum(inv);
@@ -584,7 +586,7 @@ var QR = (function () {
     var band = parseBand(bandText);
     if (!band.ok) return band;
     var names = Object.keys(ps.series);
-    var out = { ok: true, assets: [], portfolio: null, har: null, copula: null, alert: null, notes: [] };
+    var out = { ok: true, assets: [], portfolio: null, har: null, copula: null, alert: null, cluster: null, scatter: null, notes: [] };
     names.forEach(function (n) {
       var r = simpleReturns(ps.series[n]);
       out.assets.push({ name: n, points: ps.series[n].length,
@@ -595,10 +597,18 @@ var QR = (function () {
       var a = simpleReturns(ps.series[names[0]]), b = simpleReturns(ps.series[names[1]]);
       out.copula = a && b ? tailDependence(a, b) : null;
       out.copulaPair = [names[0], names[1]];
+      if (out.copula) out.scatter = { u: pseudoObservations(a), v: pseudoObservations(b) };
       var all = {};
       names.forEach(function (n) { all[n] = simpleReturns(ps.series[n]); });
       var sameLength = names.every(function (n) { return ps.series[n].length === ps.series[names[0]].length; });
       out.alert = sameLength ? diversificationAlert(all) : null;
+      if (sameLength && names.every(function (n) { return all[n] !== null; })) {
+        var cov = covariance(names.map(function (n) { return all[n]; }));
+        if (cov.every(function (row, i) { return row[i] >= 1e-12; })) {
+          var corr = correlation(cov), tree = clusterTree(corr);
+          out.cluster = { nombres: names, corr: corr, orden: tree.orden, uniones: tree.uniones };
+        }
+      }
     }
     var rv = null;
     if (!band.empty) { rv = parkinson(band.highs, band.lows); out.harSource = "Máximos y mínimos (Parkinson)"; }
@@ -619,7 +629,7 @@ var QR = (function () {
 
   return { NV: NV, simpleReturns: simpleReturns, sharpe: sharpe, sortino: sortino, maxDrawdown: maxDrawdown,
     covariance: covariance, hrpWeights: hrpWeights, minVarianceWeights: minVarianceWeights, equalWeights: equalWeights, compare: compare,
-    parkinson: parkinson, evaluateHar: evaluateHar, fitGarch: fitGarch, compareWithHar: compareWithHar,
+    clusterTree: clusterTree, correlation: correlation, parkinson: parkinson, evaluateHar: evaluateHar, fitGarch: fitGarch, compareWithHar: compareWithHar,
     evaluateBond: evaluateBond, analyzeBond: analyzeBond, diversificationAlert: diversificationAlert, tCdf: tCdf, tPpf: tPpf, tailDependence: tailDependence,
     parseSeries: parseSeries, parseBand: parseBand, parseRate: parseRate, exampleData: exampleData, exampleText: exampleText, analyze: analyze };
 })();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-n5Wq+nlokhiFg+7AHsBXz8bi48EtbvQLYC1FZFGATxA='; img-src 'none'; require-trusted-types-for 'script'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-zYT69VcHkeXoxwlLs/EIpbHFVN35pX2VLcIdRe2T2I4='; img-src 'none'; require-trusted-types-for 'script'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0B1A33">
 <title>SPGI — Reporte Quant Lab</title>
@@ -641,6 +641,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
 .origen-sim { background: #fffbe6; color: #c2410c; border: 2px solid #ea580c; }
 .origen-est { border: 2px dashed #64748b; color: #334155; }
 .risk-block { border-top: 1px solid var(--line); padding-top: 12px; }
+.grafica { margin: 12px 0; max-width: 460px; } .grafica svg { display: block; width: 100%; height: auto; } .grafica figcaption { font-weight: 700; margin-bottom: 4px; }
 .risk-engana { color: #7c2d12; font-size: .88rem; }
 #risk-series { min-height: 120px; width: 100%; font-family: var(--mono); font-size: .8rem; }
 #risk-band { min-height: 70px; width: 100%; font-family: var(--mono); font-size: .8rem; }
@@ -716,7 +717,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
         <li><span class="ico ico-info">ƒ</span><span>1 derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
         <li><span class="ico ico-warn">!</span><span>1 sin verificar: falta la cita o confirmar la sección.</span></li>
       </ul>
-      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-23 03:47 UTC</p>
+      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-23 03:54 UTC</p>
     </aside>
   </section>
   <main class="wrap">
@@ -2446,10 +2447,10 @@ var QR = (function () {
     }
     return w;
   }
-  function clusterOrder(corr) {
+  function clusterTree(corr) {
     var size = corr.length;
     var dist = corr.map(function (row, i) { return row.map(function (_v, j) { return Math.sqrt(Math.max(0, (1 - corr[i][j]) / 2)); }); });
-    var clusters = []; for (var i = 0; i < size; i++) clusters.push([i]);
+    var clusters = [], merges = []; for (var i = 0; i < size; i++) clusters.push([i]);
     while (clusters.length > 1) {
       var best = Infinity, ba = 0, bb = 1;
       for (var x = 0; x < clusters.length; x++) {
@@ -2459,11 +2460,13 @@ var QR = (function () {
           if (m < best) { best = m; ba = x; bb = y; }
         }
       }
+      merges.push({ a: clusters[ba], b: clusters[bb], distancia: best });
       var merged = clusters[ba].concat(clusters[bb]);
       clusters = clusters.filter(function (_c, k) { return k !== ba && k !== bb; }).concat([merged]);
     }
-    return clusters[0];
+    return { orden: clusters[0], uniones: merges };
   }
+  function clusterOrder(corr) { return clusterTree(corr).orden; }
   function clusterVariance(cov, items) {
     var inv = items.map(function (i) { return 1 / cov[i][i]; });
     var total = sum(inv);
@@ -2936,7 +2939,7 @@ var QR = (function () {
     var band = parseBand(bandText);
     if (!band.ok) return band;
     var names = Object.keys(ps.series);
-    var out = { ok: true, assets: [], portfolio: null, har: null, copula: null, alert: null, notes: [] };
+    var out = { ok: true, assets: [], portfolio: null, har: null, copula: null, alert: null, cluster: null, scatter: null, notes: [] };
     names.forEach(function (n) {
       var r = simpleReturns(ps.series[n]);
       out.assets.push({ name: n, points: ps.series[n].length,
@@ -2947,10 +2950,18 @@ var QR = (function () {
       var a = simpleReturns(ps.series[names[0]]), b = simpleReturns(ps.series[names[1]]);
       out.copula = a && b ? tailDependence(a, b) : null;
       out.copulaPair = [names[0], names[1]];
+      if (out.copula) out.scatter = { u: pseudoObservations(a), v: pseudoObservations(b) };
       var all = {};
       names.forEach(function (n) { all[n] = simpleReturns(ps.series[n]); });
       var sameLength = names.every(function (n) { return ps.series[n].length === ps.series[names[0]].length; });
       out.alert = sameLength ? diversificationAlert(all) : null;
+      if (sameLength && names.every(function (n) { return all[n] !== null; })) {
+        var cov = covariance(names.map(function (n) { return all[n]; }));
+        if (cov.every(function (row, i) { return row[i] >= 1e-12; })) {
+          var corr = correlation(cov), tree = clusterTree(corr);
+          out.cluster = { nombres: names, corr: corr, orden: tree.orden, uniones: tree.uniones };
+        }
+      }
     }
     var rv = null;
     if (!band.empty) { rv = parkinson(band.highs, band.lows); out.harSource = "Máximos y mínimos (Parkinson)"; }
@@ -2971,7 +2982,7 @@ var QR = (function () {
 
   return { NV: NV, simpleReturns: simpleReturns, sharpe: sharpe, sortino: sortino, maxDrawdown: maxDrawdown,
     covariance: covariance, hrpWeights: hrpWeights, minVarianceWeights: minVarianceWeights, equalWeights: equalWeights, compare: compare,
-    parkinson: parkinson, evaluateHar: evaluateHar, fitGarch: fitGarch, compareWithHar: compareWithHar,
+    clusterTree: clusterTree, correlation: correlation, parkinson: parkinson, evaluateHar: evaluateHar, fitGarch: fitGarch, compareWithHar: compareWithHar,
     evaluateBond: evaluateBond, analyzeBond: analyzeBond, diversificationAlert: diversificationAlert, tCdf: tCdf, tPpf: tPpf, tailDependence: tailDependence,
     parseSeries: parseSeries, parseBand: parseBand, parseRate: parseRate, exampleData: exampleData, exampleText: exampleText, analyze: analyze };
 })();
@@ -3580,6 +3591,92 @@ if (typeof module !== "undefined") module.exports = QR;
     add(d, el("summary", "", "Ver fórmula y ejemplo"), el("p", "", "Fórmula: " + text), el("p", "", "Ejemplo: " + example));
     return d;
   }
+  var SVG = "http://www.w3.org/2000/svg", INK = "#0f172a", SOFT = "#64748b", BLUE = "#1d4ed8", ORANGE = "#c2410c";
+  function sv(tag, attrs, text) {
+    var n = document.createElementNS(SVG, tag);
+    Object.keys(attrs).forEach(function (k) { n.setAttribute(k, String(attrs[k])); });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function label(x, y, text, anchor, color, size) {
+    return sv("text", { x: x, y: y, "text-anchor": anchor || "start", fill: color || INK, "font-size": size || 11 }, text);
+  }
+  function figure(title, w, h, description, note) {
+    var f = el("figure", "grafica"), s = sv("svg", { viewBox: "0 0 " + w + " " + h, role: "img", "aria-label": title + ". " + description });
+    add(f, el("figcaption", "", title), s, el("small", "", note));
+    return { box: f, svg: s };
+  }
+  // Azul = se mueven juntos, naranja = en sentido contrario, blanco = sin relación.
+  function heat(v) {
+    var end = v >= 0 ? [29, 78, 216] : [194, 65, 12], t = Math.min(1, Math.abs(v));
+    return "rgb(" + end.map(function (c) { return Math.round(255 + (c - 255) * t); }).join(",") + ")";
+  }
+  function heatmap(c, order, title, note) {
+    var n = order.length, left = 80, size = (340 - left) / n;
+    var f = figure(title, 340, left + size * n, "Correlación entre cada par; los valores están dentro de cada cuadro.", note);
+    order.forEach(function (i, row) {
+      add(f.svg, label(left - 4, left + size * (row + 0.5) + 4, c.nombres[i], "end"));
+      var top = label(0, 0, c.nombres[i]);
+      top.setAttribute("transform", "translate(" + (left + size * (row + 0.5) + 4) + "," + (left - 4) + ") rotate(-90)");
+      add(f.svg, top);
+      order.forEach(function (j, col) {
+        var v = c.corr[i][j];
+        add(f.svg, sv("rect", { x: left + size * col, y: left + size * row, width: size, height: size, fill: heat(v), stroke: "#cbd5e1" }),
+          label(left + size * (col + 0.5), left + size * (row + 0.5) + 4, v.toFixed(2), "middle", Math.abs(v) > 0.55 ? "#ffffff" : INK));
+      });
+    });
+    return f.box;
+  }
+  function dendrogram(c) {
+    var n = c.orden.length, left = 90, width = 230, gap = 26, h = n * gap + 24;
+    var top = Math.max(c.uniones[c.uniones.length - 1].distancia, 0.01);
+    var f = figure("Árbol de grupos (dendrograma)", 340, h, "Muestra qué activos se unen primero.",
+      "Cuanto más a la izquierda se unen dos ramas, más parecidos se mueven.");
+    var nodes = {};
+    c.orden.forEach(function (i, row) {
+      nodes[String(i)] = { x: left, y: gap * (row + 0.5) };
+      add(f.svg, label(left - 6, gap * (row + 0.5) + 4, c.nombres[i], "end"));
+    });
+    c.uniones.forEach(function (u) {
+      var a = nodes[u.a.join(",")], b = nodes[u.b.join(",")], x = left + width * u.distancia / top;
+      add(f.svg, sv("path", { d: "M" + a.x + " " + a.y + "H" + x + "V" + b.y + "H" + b.x, fill: "none", stroke: BLUE, "stroke-width": 2 }));
+      nodes[u.a.concat(u.b).join(",")] = { x: x, y: (a.y + b.y) / 2 };
+    });
+    add(f.svg, label(left, h - 6, "distancia 0", "start", SOFT, 10), label(left + width, h - 6, top.toFixed(2), "end", SOFT, 10));
+    return f.box;
+  }
+  function harChart(har) {
+    var real = har.real.map(function (v) { return Math.sqrt(v) * 100; }), pred = har.predicho.map(function (v) { return Math.sqrt(v) * 100; });
+    var max = Math.max.apply(null, real.concat(pred)) || 1, n = real.length;
+    var f = figure("Pronóstico HAR contra lo que pasó", 340, 180, "Volatilidad diaria en el periodo de prueba, " + n + " días.",
+      "Gris: lo que pasó. Naranja: pronóstico HAR. Solo días de prueba.");
+    function line(values, color, width) {
+      return sv("polyline", { fill: "none", stroke: color, "stroke-width": width, points: values.map(function (v, i) {
+        return (36 + 298 * (n > 1 ? i / (n - 1) : 0)).toFixed(1) + "," + (150 - 135 * v / max).toFixed(1);
+      }).join(" ") });
+    }
+    add(f.svg, sv("path", { d: "M36 15V150H334", fill: "none", stroke: "#cbd5e1" }), line(real, "#94a3b8", 1), line(pred, ORANGE, 2),
+      label(32, 19, max.toFixed(1) + "%", "end", SOFT, 10), label(32, 153, "0%", "end", SOFT, 10),
+      label(36, 168, "inicio de la prueba", "start", SOFT, 10), label(334, 168, "último día", "end", SOFT, 10));
+    return f.box;
+  }
+  function scatter(points, pair) {
+    var f = figure("Cómo se ordenan juntos " + pair[0] + " y " + pair[1], 340, 340,
+      "Cada punto es un día. La esquina inferior izquierda marcada son los peores días de ambos.",
+      "Cada punto es un día (0 = su peor día, 1 = el mejor). Cuadro rojo: el 5% peor de los dos a la vez.");
+    var x0 = 30, y0 = 310, side = 300;
+    add(f.svg, sv("rect", { x: x0, y: y0 - side, width: side, height: side, fill: "none", stroke: "#cbd5e1" }),
+      sv("rect", { x: x0, y: y0 - side * 0.05, width: side * 0.05, height: side * 0.05, fill: "#fee2e2", stroke: "#b91c1c" }));
+    points.u.forEach(function (u, i) {
+      var v = points.v[i], both = u <= 0.05 && v <= 0.05;
+      add(f.svg, sv("circle", { cx: (x0 + side * u).toFixed(1), cy: (y0 - side * v).toFixed(1), r: both ? 3 : 1.8, fill: both ? "#b91c1c" : BLUE }));
+    });
+    add(f.svg, label(x0 + side / 2, 332, pair[0] + " →", "middle", SOFT));
+    var up = label(0, 0, pair[1] + " →", "middle", SOFT);
+    up.setAttribute("transform", "translate(18," + (y0 - side / 2) + ") rotate(-90)");
+    add(f.svg, up);
+    return f.box;
+  }
   function render(res) {
     var out = $("risk-result");
     clear(out);
@@ -3609,6 +3706,12 @@ if (typeof module !== "undefined") module.exports = QR;
         return labels[k] + ": " + Object.keys(w).map(function (n) { return n + " " + pct(w[n], 1); }).join(", ");
       }).join(" · ")));
     }
+    if (res.cluster) {
+      var c = res.cluster;
+      add(pb, el("p", "", "Mapa de correlación: 1.00 = se mueven igual, 0 = sin relación, negativo = al revés. HRP primero reordena los activos para juntar los parecidos."),
+        heatmap(c, c.nombres.map(function (_n, i) { return i; }), "Antes de ordenar", "En el orden en que los pegaste."),
+        heatmap(c, c.orden, "Después de ordenar", "Los parecidos quedan juntos."), dendrogram(c));
+    }
     add(out, pb);
     var hb = block("ESTIMACIÓN", "HAR y GARCH: pronóstico de volatilidad",
       "Predice cuánto se moverá el precio mañana usando cuánto se movió ayer, esta semana y este mes. Se ajusta con el 70% inicial de los datos y se prueba en el resto, contra GARCH y contra la regla simple «mañana = hoy». Gana el que tiene menor error RMSE.",
@@ -3627,6 +3730,7 @@ if (typeof module !== "undefined") module.exports = QR;
         el("p", res.har.garch ? "" : "nv", res.har.garch ? "Menor error en este periodo: " + winners[res.har.mejor] + " (α = " + num(res.har.alpha, 2) + ", β = " + num(res.har.beta, 2) + ")."
           : "GARCH no verificado: los máximos y mínimos deben tener el mismo número de días que los precios."));
     }
+    if (res.har) add(hb, harChart(res.har));
     add(out, hb);
     var cb = block("ESTIMACIÓN", "Cópula: ¿se estrellan juntos?" + (res.copulaPair ? " (" + res.copulaPair[0] + " y " + res.copulaPair[1] + ")" : ""),
       "Mira si dos activos tienden a caer a la vez en sus peores días. La cópula gaussiana dice que casi nunca; la t-cópula deja que sí pase. «Caen juntos» es la fracción de los peores días del primero en que el segundo también estuvo entre sus peores.",
@@ -3638,6 +3742,7 @@ if (typeof module !== "undefined") module.exports = QR;
         ["Dependencia de cola, t-cópula", pct(c.lambda_l_t, 1)], ["Dependencia de cola, gaussiana", pct(c.lambda_l_gauss, 1)],
         ["Mejor ajuste", c.mejor === "t" ? "t-cópula" : "gaussiana"], ["Caen juntos (peores días)", pct(c.caen_juntos, 1) + " de " + c.dias_malos + " días"]]));
     }
+    if (res.scatter) add(cb, scatter(res.scatter, res.copulaPair));
     add(out, cb);
     var ab = block("ESTIMACIÓN", "Alerta de diversificación falsa",
       "Revisa todos los pares. Si el modelo (λ_L) o lo que pasó en tus datos (caen juntos) llega a " + pct(0.25, 0) + ", tener los dos puede protegerte menos de lo que parece. Trata todas las series que pegaste como posiciones grandes.",

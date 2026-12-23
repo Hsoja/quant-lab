@@ -108,7 +108,7 @@ class N{constructor(t){this.tag=t;this.children=[];this.textContent='';this.clas
  addEventListener(e,f){this.l[e]=f}get offsetWidth(){return 1}
  set innerHTML(v){throw new Error('innerHTML')}}
 const ids={};['risk-run','risk-example','risk-series','risk-band','risk-rate','risk-error','risk-result','bond-run','bond-price','bond-face','bond-coupon','bond-years','bond-freq','bond-error','bond-result'].forEach(i=>ids[i]=new N('x'));
-global.document={getElementById:i=>ids[i],createElement:t=>new N(t)};
+global.document={getElementById:i=>ids[i],createElement:t=>new N(t),createElementNS:(_s,t)=>new N(t)};
 require(%s);
 ids['risk-example'].l.click();
 const all=[];(function w(n){all.push(n);n.children.forEach(w)})(ids['risk-result']);
@@ -178,3 +178,19 @@ def test_diversification_alert_fires_on_observed_crashes_the_model_misses():
     assert pair["lambda_l_t"] < copula.ALERT_LAMBDA <= pair["caen_juntos"]
     assert pair["alerta"] and pair["motivo"] == "datos" and expected["alerta"]
     _close(_node(f"QR.diversificationAlert({json.dumps(rets)})"), expected)
+
+
+def test_cluster_tree_matches_python():
+    corr = [[1, 0.1, 0.9, 0.2], [0.1, 1, 0.15, 0.8], [0.9, 0.15, 1, 0.1], [0.2, 0.8, 0.1, 1]]
+    order, merges = portfolio.cluster_tree(corr)
+    got = _node(f"QR.clusterTree({json.dumps(corr)})")
+    assert got["orden"] == order == portfolio.cluster_order(corr)
+    _close(got["uniones"], merges)
+    assert [sorted(m["a"] + m["b"]) for m in merges] == [[0, 2], [1, 3], [0, 1, 2, 3]]
+
+
+def test_analyze_gives_chart_data():
+    out = _node("(function(){var t=QR.exampleText();var r=QR.analyze(t.series,t.band,'2');"
+                "return {n:r.cluster.nombres.length,o:r.cluster.orden.length,u:r.scatter.u.length,"
+                "p:r.har.predicho.length,q:r.har.real.length};})()")
+    assert out["n"] == out["o"] == 3 and out["u"] == 400 and out["p"] == out["q"] > 50
