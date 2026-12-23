@@ -640,3 +640,26 @@ No verificado: que los umbrales sirvan para decidir; datos reales; celular físi
 Monte Carlo admite aportación mensual (cada 21 días de mercado), validada de 0 a 100 millones; las probabilidades y el
 VaR se miden contra todo lo puesto. Sin aportación el resultado es el mismo de antes. Los resultados de "Evaluar por
 tipo" llevan la etiqueta ESTIMACIÓN. Sin red ni dependencias nuevas.
+
+## Lista de 27 puntos, rama feat/manual-gaps (2026-12-22, MODO A)
+
+01, 03, 05, 08, 09, 10, 12, 13, 15, 16, 17, 18, 19, 20: N/A (MODO A, sin servidor).
+
+| # | Control | Estado | Evidencia |
+| --- | --- | --- | --- |
+| 02 | Llaves fuera del navegador | SÍ | búsqueda de patrones en la página: 0 |
+| 04 | HTTPS | SÍ | el sitio publicado redirige http a https; los únicos `http://` son el nombre XML de SVG |
+| 06 | Validación de entradas | SÍ | `tests/test_evaluate.py`, `tests/test_risk_parity.py` |
+| 07 | XSS | SÍ | texto con HTML en el navegador: 0 elementos inyectados |
+| 11 | Variables de entorno | SÍ | la página no usa ninguna |
+| 14 | Cabeceras | NO | CSP por meta y HSTS; GitHub Pages no envía `X-Frame-Options` ni `nosniff` (riesgo residual) |
+| 21 | Dependencias | SÍ | pip-audit `requirements.txt` sin hallazgos; wcmatch en desarrollo sigue abierto (bajo) |
+| 22 | Paquetes sin uso | NO VERIFICADO | `anthropic` está declarado y el módulo `llm/` sigue inactivo |
+| 23 | Archivos expuestos | SÍ | `.env`, `.env.backup`, `db.sql`, `.git/config` dan 404 en el sitio publicado |
+| 24 | Historial de Git | SÍ | gitleaks sobre todo el historial sin hallazgos |
+| 25 | Llave comprometida | NO VERIFICADO | no hay llaves conocidas comprometidas que probar |
+| 26 | Revisión a fondo | SÍ | diff contra `main` sin APIs prohibidas, hecho por el mismo autor (no independiente) |
+| 27 | Pruebas e informe | SÍ | este archivo; CI en verde en los PR #44 a #47 |
+
+Conteo de los 27: SÍ 10, NO 1, NO VERIFICADO 2, N/A 14. Sin puntos críticos o altos pendientes.
+Sin verificar además: DAST (ZAP) sobre esta página, celular físico, Safari, Firefox y datos reales.
