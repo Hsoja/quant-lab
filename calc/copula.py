@@ -145,7 +145,8 @@ ALERT_LAMBDA = 0.25  # umbral elegido para este proyecto; no es una norma
 
 
 def diversification_alert(returns: dict[str, list[float]], threshold: float = ALERT_LAMBDA) -> dict | None:
-    """Todos los pares. None si alguno no se puede medir (no se asume que está bien)."""
+    """Alerta si el modelo (lambda_L) o lo observado (caen_juntos) llega al umbral.
+    Todos los pares. None si alguno no se puede medir (no se asume que está bien)."""
     names = list(returns)
     if len(names) < 2:
         return None
@@ -155,6 +156,9 @@ def diversification_alert(returns: dict[str, list[float]], threshold: float = AL
             d = tail_dependence(returns[a], returns[b])
             if d is None:
                 return None
+            modelo = d["lambda_l_t"] >= threshold
+            datos = d["caen_juntos"] is not None and d["caen_juntos"] >= threshold
+            motivo = "modelo y datos" if modelo and datos else "modelo" if modelo else "datos" if datos else None
             pairs.append({"a": a, "b": b, "lambda_l_t": d["lambda_l_t"], "caen_juntos": d["caen_juntos"],
-                          "alerta": d["lambda_l_t"] >= threshold})
+                          "dias_malos": d["dias_malos"], "alerta": modelo or datos, "motivo": motivo})
     return {"umbral": threshold, "pares": pairs, "alerta": any(p["alerta"] for p in pairs)}
