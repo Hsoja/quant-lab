@@ -217,3 +217,18 @@ def test_var_and_beta_known_values_and_rejected_input():
     assert risk.beta([0.01] * 40, [0.0] * 40) is None
     assert risk.volatility([float("nan")] * 40) is None
     assert _node("[QR.varCvar([0.1]),QR.beta([1],[1]),QR.volatility([])]") == [None, None, None]
+
+
+def test_har_message_admits_when_the_two_errors_disagree():
+    source = (ROOT / "report/web/risk_ui.js").read_text(encoding="utf-8")
+    body = source[source.index("function harVerdict"):source.index("function harChart")]
+    program = body + """
+const h = (win, hm, nm) => harVerdict({le_gana_al_ingenuo: win, har: {mae: hm}, ingenuo: {mae: nm}});
+console.log(JSON.stringify([h(true, 1, 2), h(true, 2, 1), h(false, 2, 1)]));
+"""
+    out = subprocess.run(["node", "-"], input=program, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert out.returncode == 0, out.stderr
+    both, mixed, neither = json.loads(out.stdout)
+    assert "coinciden" in both and "mixto" not in both
+    assert mixed.startswith("Resultado mixto") and "NO le ganó a" not in mixed and "NO le ganó en MAE" in mixed
+    assert "NO le ganó" in neither and "coinciden" in neither

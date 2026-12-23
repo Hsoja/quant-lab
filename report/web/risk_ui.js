@@ -88,6 +88,13 @@
     add(f.svg, label(left, h - 6, "distancia 0", "start", SOFT, 10), label(left + width, h - 6, top.toFixed(2), "end", SOFT, 10));
     return f.box;
   }
+  // RMSE castiga más los errores grandes y MAE mide el error típico: si no coinciden, se dice.
+  function harVerdict(h) {
+    var rmse = h.le_gana_al_ingenuo, mae = h.har.mae < h.ingenuo.mae;
+    if (rmse === mae) return "HAR " + (rmse ? "le ganó" : "NO le ganó") + " a «mañana = hoy» en este periodo de prueba (RMSE y MAE coinciden).";
+    return "Resultado mixto: HAR " + (rmse ? "le ganó" : "NO le ganó") + " a «mañana = hoy» en RMSE (errores grandes), pero " +
+      (mae ? "le ganó" : "NO le ganó") + " en MAE (error típico).";
+  }
   function harChart(har) {
     var real = har.real.map(function (v) { return Math.sqrt(v) * 100; }), pred = har.predicho.map(function (v) { return Math.sqrt(v) * 100; });
     var max = Math.max.apply(null, real.concat(pred)) || 1, n = real.length;
@@ -176,7 +183,7 @@
       var winners = { har: "HAR", garch: "GARCH(1,1)", ingenuo: "«mañana = hoy»" };
       add(hb, el("p", "", "Fuente de la volatilidad: " + res.harSource),
         table(["Modelo", "Error RMSE", "Error MAE"], rows),
-        el("p", "", res.har.le_gana_al_ingenuo ? "HAR le ganó a «mañana = hoy» en este periodo de prueba." : "HAR NO le ganó a «mañana = hoy» en este periodo de prueba."),
+        el("p", "", harVerdict(res.har)),
         el("p", res.har.garch ? "" : "nv", res.har.garch ? "Menor error en este periodo: " + winners[res.har.mejor] + " (α = " + num(res.har.alpha, 2) + ", β = " + num(res.har.beta, 2) + ")."
           : "GARCH no verificado: los máximos y mínimos deben tener el mismo número de días que los precios."));
     }

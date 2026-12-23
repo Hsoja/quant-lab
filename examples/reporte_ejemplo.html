@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-5lLcoUwIjgqz41mXHlQUofS30Mub+oly99MdtQ+aLNQ='; img-src 'none'; require-trusted-types-for 'script'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-EE1apbtVo3mla27QnAMRry/UV48QFmcwrowu4cz45/4='; img-src 'none'; require-trusted-types-for 'script'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0B1A33">
 <title>SPGI — Reporte Quant Lab</title>
@@ -717,7 +717,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
         <li><span class="ico ico-info">ƒ</span><span>1 derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
         <li><span class="ico ico-warn">!</span><span>1 sin verificar: falta la cita o confirmar la sección.</span></li>
       </ul>
-      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-23 04:03 UTC</p>
+      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-23 14:16 UTC</p>
     </aside>
   </section>
   <main class="wrap">
@@ -3827,6 +3827,13 @@ if (typeof module !== "undefined") module.exports = QE;
     add(f.svg, label(left, h - 6, "distancia 0", "start", SOFT, 10), label(left + width, h - 6, top.toFixed(2), "end", SOFT, 10));
     return f.box;
   }
+  // RMSE castiga más los errores grandes y MAE mide el error típico: si no coinciden, se dice.
+  function harVerdict(h) {
+    var rmse = h.le_gana_al_ingenuo, mae = h.har.mae < h.ingenuo.mae;
+    if (rmse === mae) return "HAR " + (rmse ? "le ganó" : "NO le ganó") + " a «mañana = hoy» en este periodo de prueba (RMSE y MAE coinciden).";
+    return "Resultado mixto: HAR " + (rmse ? "le ganó" : "NO le ganó") + " a «mañana = hoy» en RMSE (errores grandes), pero " +
+      (mae ? "le ganó" : "NO le ganó") + " en MAE (error típico).";
+  }
   function harChart(har) {
     var real = har.real.map(function (v) { return Math.sqrt(v) * 100; }), pred = har.predicho.map(function (v) { return Math.sqrt(v) * 100; });
     var max = Math.max.apply(null, real.concat(pred)) || 1, n = real.length;
@@ -3915,7 +3922,7 @@ if (typeof module !== "undefined") module.exports = QE;
       var winners = { har: "HAR", garch: "GARCH(1,1)", ingenuo: "«mañana = hoy»" };
       add(hb, el("p", "", "Fuente de la volatilidad: " + res.harSource),
         table(["Modelo", "Error RMSE", "Error MAE"], rows),
-        el("p", "", res.har.le_gana_al_ingenuo ? "HAR le ganó a «mañana = hoy» en este periodo de prueba." : "HAR NO le ganó a «mañana = hoy» en este periodo de prueba."),
+        el("p", "", harVerdict(res.har)),
         el("p", res.har.garch ? "" : "nv", res.har.garch ? "Menor error en este periodo: " + winners[res.har.mejor] + " (α = " + num(res.har.alpha, 2) + ", β = " + num(res.har.beta, 2) + ")."
           : "GARCH no verificado: los máximos y mínimos deben tener el mismo número de días que los precios."));
     }
