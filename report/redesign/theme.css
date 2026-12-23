@@ -58,12 +58,24 @@ body[data-page] footer.q-foot{margin-top:40px;background:rgba(255,255,255,.8);bo
 .q-foot .q-brand{font-size:1.15rem}.q-foot .q-brand img{width:32px}
 .q-foot nav{display:flex;flex-wrap:wrap;gap:6px 14px;width:100%}
 body[data-page] .legal-bar{position:static;text-align:center}
-/* Asistente */
-body[data-page] .bot-fab{position:fixed;right:18px;bottom:18px;z-index:50;left:auto}
-body[data-page] .bot-btn{width:76px;height:76px;border-radius:50%!important;background:rgba(255,255,255,.82)!important;border:1px solid var(--q-line);box-shadow:var(--q-shadow);padding:0;display:grid;place-items:center;animation:none;overflow:visible}
+/* Asistente: aro de vidrio, puntos que giran, burbuja y etiqueta */
+body[data-page] .bot-fab{position:fixed;right:18px;bottom:14px;left:auto;z-index:50;width:116px;display:flex;flex-direction:column;align-items:center;gap:8px}
+body[data-page] .bot-btn{position:relative;width:116px;height:116px;border-radius:50%!important;border:1px solid rgba(150,185,255,.45);padding:0;display:grid;place-items:center;overflow:visible;animation:none;
+ background:radial-gradient(circle,#fff 0 46%,rgba(214,229,255,.85) 47% 55%,rgba(255,255,255,.9) 56% 63%,rgba(205,222,255,.55) 64% 100%)!important;box-shadow:0 12px 34px rgba(30,80,200,.20),inset 0 0 18px #fff}
 body[data-page] .bot-btn::before,body[data-page] .bot-btn::after{display:none}
-body[data-page] .bot-greet{opacity:0;pointer-events:none;background:#fff;color:var(--q-navy);border-radius:14px;box-shadow:var(--q-shadow);animation:none;transition:opacity .3s;font-weight:800;white-space:nowrap;width:auto}
+.q-ring{position:absolute;inset:0;border-radius:50%;animation:q-spin 16s linear infinite;pointer-events:none}
+.q-ring i{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6ea4ff,#0a4fe0)}
+.q-ring i:nth-child(1){width:15px;height:15px;right:7px;top:13px}.q-ring i:nth-child(2){width:8px;height:8px;right:5px;bottom:27px}.q-ring i:nth-child(3){width:12px;height:12px;left:3px;top:52%}
+@keyframes q-spin{to{transform:rotate(360deg)}}
+.q-fab{width:62px}
+.q-label{background:rgba(255,255,255,.95);border:1px solid var(--q-line);border-radius:12px;padding:3px 16px;font-weight:800;font-size:.85rem;color:var(--q-navy);box-shadow:var(--q-shadow);pointer-events:none}
+body[data-page] .bot-greet{position:absolute;right:92px;bottom:128px;margin:0;width:auto;max-width:none;white-space:nowrap;background:#fff;color:var(--q-navy);border:1px solid var(--q-line);border-radius:14px;padding:10px 16px 14px;font-weight:800;box-shadow:var(--q-shadow);opacity:0;pointer-events:none;transition:opacity .3s;animation:none}
+body[data-page] .bot-greet::after{content:"";position:absolute;right:14px;bottom:-7px;width:14px;height:14px;background:#fff;transform:rotate(45deg);border-right:1px solid var(--q-line);border-bottom:1px solid var(--q-line)}
+body[data-page] .bot-greet::before{content:"";position:absolute;left:18px;right:28px;bottom:8px;height:3px;border-radius:3px;background:var(--q-blue);transform:rotate(-2deg)}
 body[data-page].q-hello .bot-greet{opacity:1}
+body[data-page] footer.q-foot{padding-bottom:180px}
+.q-flash{animation:q-flash .9s ease!important}
+@keyframes q-flash{30%{box-shadow:0 0 0 4px rgba(10,92,240,.45)}}
 .q-mascot{position:relative;display:inline-block;width:52px;animation:q-float 4s ease-in-out infinite}
 .q-mascot img{display:block;width:100%;height:auto}
 .q-head{width:38px}
@@ -89,5 +101,12 @@ body[data-page] .bot-drawer-head{background:#eef4ff;color:var(--q-navy)}
 body[data-page] .bot-drawer-head :is(b,small,.icon-btn){color:var(--q-navy)}
 body[data-page] .bot-avatar{background:#fff;border-radius:50%;display:grid;place-items:center;width:52px;height:52px}
 #bot-orb{opacity:.15}
-@media(max-width:620px){body[data-page] .bot-btn{width:62px;height:62px}.q-fab{width:42px}body[data-page] .bot-fab{right:10px;bottom:10px}}
+@media(max-width:700px){body[data-page] .bot-fab{right:8px;bottom:8px;width:72px}body[data-page] .bot-btn{width:72px;height:72px}.q-fab{width:40px}.q-label{display:none}body[data-page] .bot-greet{right:50px;bottom:84px}.q-ring i{transform:scale(.7)}body[data-page] footer.q-foot{padding-bottom:100px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.q-eye{opacity:0}}
+
+/* El asistente solo captura el clic en su círculo, para no tapar botones */
+body[data-page] .bot-fab{pointer-events:none}
+body[data-page] .bot-btn{pointer-events:auto}
+@media(min-width:701px) and (max-width:1399px){body[data-page] .bot-fab{width:92px;right:10px}body[data-page] .bot-btn{width:92px;height:92px}.q-fab{width:50px}body[data-page] .bot-greet{right:70px;bottom:108px}}
+/* En celular el botón va junto al campo, para que las sugerencias no lo tapen */
+@media(max-width:700px){body[data-page] #buscar .search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}body[data-page] #search-btn{width:auto;margin:0;height:56px}body[data-page] #search-input{width:100%;min-width:0}}

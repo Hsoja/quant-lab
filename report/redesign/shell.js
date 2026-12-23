@@ -52,6 +52,14 @@
   });
   if (location.hash && $(location.hash.slice(1))) setTimeout(function () { $(location.hash.slice(1)).scrollIntoView(); }, 60);
 
+  // Que se note cada pulsación, aunque el resultado salga igual que antes.
+  doc.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("main button, .q-hero button");
+    var sec = b && b.closest("section");
+    if (!sec) return;
+    sec.classList.remove("q-flash"); void sec.offsetWidth; sec.classList.add("q-flash");
+  });
+
   // ---------- asistente: mismo logo, solo cambia la animación ----------
   function mascot(cls) {
     var m = doc.createElement("span"); m.className = "q-mascot " + cls; m.setAttribute("aria-hidden", "true");
@@ -67,8 +75,14 @@
   if (!btn) return;
   var fab = mascot("q-fab"), head = mascot("q-head");
   btn.textContent = ""; btn.appendChild(fab);
+  function deco(tag, cls, text) { var e = doc.createElement(tag); e.className = cls; e.setAttribute("aria-hidden", "true"); if (text) e.textContent = text; return e; }
+  var ring = deco("span", "q-ring");
+  for (var k = 0; k < 3; k++) ring.appendChild(doc.createElement("i"));
+  btn.insertBefore(ring, fab);
+  btn.parentNode.appendChild(deco("span", "q-label", "Asistente"));
   if (avatar) { avatar.textContent = ""; avatar.appendChild(head); }
-  if (greet) { greet.textContent = "¿Te ayudo?"; body.classList.add("q-hello"); setTimeout(function () { body.classList.remove("q-hello"); }, 5000); }
+  if (greet) { greet.textContent = "¿Te ayudo?"; body.classList.add("q-hello"); // en pantallas angostas la burbuja se oculta sola para no tapar contenido
+    if (window.matchMedia("(max-width: 700px)").matches) setTimeout(function () { body.classList.remove("q-hello"); }, 5000); }
   var timers = [];
   function state(name, ms) {
     [fab, head].forEach(function (m) { if (name) m.setAttribute("data-state", name); else m.removeAttribute("data-state"); });
