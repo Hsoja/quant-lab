@@ -958,8 +958,8 @@ _FRAME_GUARD = """if (window.top !== window.self) {
 
 _SCRIPT = "\n".join(
     [_FRAME_GUARD, _SCRIPT, (_WEB / "logic.js").read_text(encoding="utf-8"),
-     (_WEB / "risk.js").read_text(encoding="utf-8"), (_WEB / "app.js").read_text(encoding="utf-8"),
-     (_WEB / "risk_ui.js").read_text(encoding="utf-8")]
+     (_WEB / "risk.js").read_text(encoding="utf-8"), (_WEB / "eval.js").read_text(encoding="utf-8"), (_WEB / "app.js").read_text(encoding="utf-8"),
+     (_WEB / "risk_ui.js").read_text(encoding="utf-8"), (_WEB / "eval_ui.js").read_text(encoding="utf-8")]
 )
 
 _SCRIPT_HASH = page_kit.sha256_b64(_SCRIPT)
@@ -1240,7 +1240,7 @@ def _site_header() -> str:
         Quant <span class="lab">Lab</span>
       </span>
       <nav class="nav" aria-label="Secciones">
-        <a href="#prueba">Evaluar</a>
+        <a href="#prueba">Evaluar</a><a href="#tipos">Tipos</a>
         <a href="#reporte">Monitor</a>
         <a href="#simulacion">Monte Carlo</a>
         <a href="#modulos">Herramientas</a>
@@ -1764,7 +1764,7 @@ def build_html_report(
     items = {k: v for k, v in (evaluator_examples or {}).items() if not k.startswith("_")}
     tools_top = tools_bottom = data_divs = ""
     if items:
-        tools_top = sections.search_section() + sections.evaluator_section(_flow_stepper())
+        tools_top = sections.search_section() + sections.evaluator_section(_flow_stepper()) + sections.kind_section()
         tools_bottom = sections.modules_section() + sections.portfolio_section() + sections.risk_section() + sections.bond_section() + sections.learn_section()
         data_divs = _data_div("evaluator-data", items) + _data_div(
             "cited-data", _cited_data(empresa_ejemplo, filing_doc_id, report_date, verified, cagr, companies)

@@ -183,6 +183,26 @@ def bond_section() -> str:
     </section>"""
 
 
+def kind_section() -> str:
+    kinds = (("accion", "Acción"), ("etf", "ETF"), ("bono", "Bono"), ("cripto", "Cripto"), ("divisa", "Divisa"), ("seguro", "Seguro"))
+    options = "".join(f'<option value="{value}">{label}</option>' for value, label in kinds)
+    return f"""
+    <section class="panel" id="tipos" aria-labelledby="tipos-title">
+      {NV_BOX}
+      <h2 id="tipos-title">Evaluar por tipo de activo</h2>
+      <p class="section-intro">Cada tipo tiene sus propias reglas. Lo que dejes vacío queda <strong>NO VERIFICADO</strong>. Nada se envía.</p>
+      <label class="try-it-label" for="kind-select">Tipo de activo</label>
+      <select id="kind-select">{options}</select>
+      <p id="kind-note" class="section-intro"></p>
+      <div id="kind-fields" class="row"></div>
+      <label class="try-it-label" for="kind-source">Fuente y fecha de tus datos (no escribas datos personales)</label>
+      <input id="kind-source" type="text" maxlength="200" autocomplete="off" placeholder="Ej. reporte anual 2025">
+      <div class="chips-row"><button type="button" class="btn" id="kind-run">Evaluar</button></div>
+      <p id="kind-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="kind-result" aria-live="polite"></div>
+    </section>"""
+
+
 def diary_section() -> str:
     def line(key: str, label: str) -> str:
         return f'<div><label for="diary-{key}">{label}</label><input type="text" id="diary-{key}" maxlength="200"></div>'
@@ -226,7 +246,7 @@ def fixed_bars() -> str:
     return """
   <nav class="bottom-nav" aria-label="Menú">
     <a href="#prueba"><span aria-hidden="true">🔎</span>Evaluar</a>
-    <a href="#como-funciona"><span aria-hidden="true">🎓</span>Aprender</a>
+    <a href="#aprender"><span aria-hidden="true">🎓</span>Aprender</a>
     <a href="#cartera"><span aria-hidden="true">💼</span>Cartera</a>
     <a href="#diario"><span aria-hidden="true">📓</span>Diario</a>
   </nav>
@@ -266,6 +286,28 @@ LEARN = (
         ("Peso igual", "La línea base: repartir parejo.", "peso = 1 / número de activos", "4 activos: 25% cada uno.", "ignora el riesgo de cada uno."),
         ("Monte Carlo", "Miles de caminos posibles: P5, P50 y P95.", "S(t+1) = S(t)·exp((μ − σ²/2)·dt + σ·√dt·Z)",
          "con 1000 caminos, P5 es el resultado que solo 50 no alcanzan.", "son escenarios, no predicción; subestima caídas extremas."),
+    )),
+    ("Evaluar", (
+        ("P/E trailing y forward", "Años de ganancia que pagas: con lo ya ganado o con lo que se espera ganar.", "precio / EPS",
+         "precio 100 y EPS 5: 20. Con EPS esperado 6: 16.7.", "el forward depende de una predicción que puede fallar."),
+        ("Crecimiento implícito", "Cuánto espera la estimación que crezca la ganancia.", "EPS forward / EPS trailing − 1",
+         "6 / 5 − 1 = 20%.", "una ganancia única en el año pasado lo distorsiona."),
+        ("Deuda / EBITDA", "Años de ganancia operativa para pagar la deuda.", "deuda total / EBITDA", "600 / 200 = 3.", "EBITDA no es efectivo."),
+        ("ROE", "Ganancia sobre el dinero de los dueños.", "utilidad neta / patrimonio", "50 / 400 = 12.5%.", "mucha deuda puede inflarlo."),
+        ("Margen neto", "Lo que queda de cada dólar vendido.", "utilidad neta / ingresos", "50 / 500 = 10%.", "cambia mucho entre sectores."),
+        ("Flujo de caja libre", "Efectivo que sobra después de invertir.", "flujo operativo − capex", "90 − 30 = 60.", "se puede subir un año recortando inversión."),
+        ("Crecimiento de ingresos", "Si vende más que antes.", "ingresos / ingresos anteriores − 1", "550 / 500 − 1 = 10%.", "puede venir de compras de otras empresas."),
+        ("Bonos: rendimiento y duración", "Lo que rinde y cuánto se mueve si cambian las tasas.",
+         "precio = suma de pagos / (1 + r)^t; duración modificada = Macaulay / (1 + r)",
+         "comprado a su valor nominal con cupón 5%, rinde 5%.", "si el emisor no paga, el rendimiento real es otro."),
+        ("Calidad crediticia", "La nota que una agencia da a quien debe el dinero.", "BBB- o mejor se llama grado de inversión",
+         "A pasa; BB no pasa.", "las agencias pueden llegar tarde."),
+        ("Cripto: liquidez", "Si podrías salir sin mover el precio.", "tu monto / volumen diario",
+         "1 000 sobre 500 000 al día = 0.2%.", "el volumen puede estar inflado o desaparecer."),
+        ("Divisas: diferencial", "La diferencia de interés entre las dos monedas.", "tasa que compras − tasa que vendes",
+         "5% − 3% = 2 puntos.", "un movimiento del tipo de cambio puede borrar ese interés."),
+        ("Seguros: costo frente a cobertura", "Cuánto pagas por la protección.", "prima anual / cobertura",
+         "600 / 100 000 = 0.6%.", "no dice nada de las exclusiones; hay que leerlas."),
     )),
 )
 

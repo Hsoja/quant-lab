@@ -627,3 +627,10 @@ No verificado: datos reales, celular físico, Safari, Firefox, ZAP, lector de pa
 Cálculos nuevos en `calc/risk.py` y su copia en `risk.js` (paridad probada). VaR/CVaR históricos al 95% de un día,
 mínimo 100 retornos; Beta contra la primera serie pegada. La sección Aprender es HTML fijo, sin entradas. El
 rebalanceador dice "Subir/Bajar" en vez de "Comprar/Vender". Sin red ni dependencias nuevas.
+
+## Evaluar por tipo de activo (2026-12-22)
+
+`calc/evaluate.py`, `report/web/eval.js` (paridad probada) y `eval_ui.js`. Seis tipos: acción, ETF, bono, cripto, divisa y seguro.
+Entradas: número con formato estricto, listas de precios con el mismo lector de Riesgo, opciones cerradas; la fuente es texto
+libre que solo se muestra con `textContent`. Nada se guarda ni se envía. Umbrales elegidos para el proyecto, no normas.
+No verificado: que los umbrales sirvan para decidir; datos reales; celular físico, Safari, Firefox, ZAP.
