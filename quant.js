@@ -2933,6 +2933,18 @@ if (typeof module !== "undefined") module.exports = QE;
   });
   if (location.hash && $(location.hash.slice(1))) setTimeout(function () { $(location.hash.slice(1)).scrollIntoView(); }, 60);
 
+  // Inicio: las sugerencias, el aviso y el resultado aparecen al usar el buscador.
+  var finder = doc.querySelector(".q-hero-copy #buscar");
+  if (finder) {
+    ["focusin", "click"].forEach(function (ev) {
+      finder.addEventListener(ev, function () { finder.classList.add("q-open"); });
+    });
+    var box = doc.getElementById("search-input");
+    if (box) box.setAttribute("placeholder", "Escribe una empresa: SPGI, AAPL…");
+    var go = doc.getElementById("search-btn");
+    if (go) go.textContent = "Analizar →";
+  }
+
   // Que se note cada pulsación, aunque el resultado salga igual que antes.
   doc.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("main button, .q-hero button");
