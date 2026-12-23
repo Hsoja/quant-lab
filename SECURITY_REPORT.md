@@ -530,3 +530,17 @@ Probado con entradas hostiles (los tres casos se reprodujeron):
 - Con la actual: 9 cifras verificadas; EBITDA y EPS derivados; CAGR de ingresos 10.77 %.
 - ΔWK derivado = 432 millones (723 − 291, suma de 7 líneas citadas) y FCF = 5 623 millones (7 657 − 1 407 − 195 − 432), con la fórmula simplificada de SPEC.md 4.5.
 - No verificado: el mismo cálculo sobre el documento descargado de la SEC por la CLI. El intento del 2026-12-20 recibió HTTP 403 ("Request Rate Threshold Exceeded") dos veces; se reintentará más tarde.
+
+## Núcleo de riesgo y cartera (2026-12-22)
+
+Alcance: `calc/risk.py`, `calc/portfolio.py`, `calc/har.py`, `calc/copula.py` y
+`tests/test_risk_portfolio.py`. Solo cálculo en Python: sin red, sin archivos, sin
+dependencias nuevas y sin cambios en la página.
+
+Entradas acotadas (cantidad de puntos y de activos, NaN, infinitos, precios <= 0).
+
+No implementado o no verificado:
+- HAR contra GARCH: hecho en `calc/garch.py` (rejilla aproximada, solo Python; la página no lo muestra). También se añadió `calc/bonds.py`.
+- Ningún cálculo se probó con datos reales de mercado, solo con series sintéticas.
+- La comparación de carteras no incluye comisiones, impuestos ni deslizamiento.
+- Falta la versión de la página (JavaScript), la alerta de la copula y la sección educativa.
