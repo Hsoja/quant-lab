@@ -23,18 +23,27 @@ OUT = ROOT / "site"
 REPO = "https://github.com/Hsoja/quant-lab"
 PAGES = [  # archivo, nombre, secciones propias, línea del cuadro de Inicio
     ("index", "Inicio", ["buscar"], ""),
-    ("evaluar", "Evaluar", ["prueba"], "Revisa si una empresa pasa las reglas."),
-    ("tipos", "Tipos", ["tipos"], "Acciones, ETF, bonos, cripto, divisas y seguros."),
-    ("monitor", "Monitor", ["reporte"], "Cifras verificadas con su fuente exacta."),
-    ("monte-carlo", "Monte Carlo", ["simulacion"], "Escenarios simulados, no datos reales."),
-    ("cartera", "Cartera", ["cartera", "modulos"], "Tus activos, pesos y rebalanceo."),
-    ("riesgo", "Riesgo", ["riesgo"], "Cuánto puede subir o bajar."),
-    ("bonos", "Bonos", ["bonos"], "Rendimiento y duración."),
-    ("diario", "Diario", ["diario"], "Anota por qué decides."),
-    ("aprender", "Aprender", ["aprender", "como-funciona"], "Cada fórmula en simple."),
+    ("evaluar", "Evaluar", ["prueba"], "Revisa si una empresa pasa las reglas y está bien fundamentada."),
+    ("tipos", "Tipos", ["tipos"], "Conoce los diferentes tipos de activos y su uso."),
+    ("monitor", "Monitor", ["reporte"], "Sigue indicadores y evolución en el tiempo."),
+    ("monte-carlo", "Monte Carlo", ["simulacion"], "Simula escenarios y estima probabilidades."),
+    ("cartera", "Cartera", ["cartera", "modulos"], "Visualiza la composición y el peso de tus activos."),
+    ("riesgo", "Riesgo", ["riesgo"], "Mide la incertidumbre y el impacto de escenarios."),
+    ("bonos", "Bonos", ["bonos"], "Entiende el funcionamiento y valoración de bonos."),
+    ("diario", "Diario", ["diario"], "Registra tus análisis y sigue tu aprendizaje."),
+    ("aprender", "Aprender", ["aprender", "como-funciona"], "Recursos y conceptos para mejorar cada día."),
 ]
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self' data:; "
        "frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'")
+
+
+ICONS = {
+    "Análisis informativo": '<path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.600-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',
+    "Datos y escenarios": '<path d="M5 20v-6M12 20V9M19 20V4" stroke-width="3.500"/>',
+    "Aprendizaje continuo": '<path d="M12 3c1 5.500 3.500 8 9 9-5.500 1-8 3.500-9 9-1-5.500-3.500-8-9-9 5.500-1 8-3.500 9-9z"/>',
+    "Monte Carlo": '<path d="M3 19c4 0 5-14 9-14s5 14 9 14"/>',
+    "Herramientas Financieras": '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.500l9 5 9-5M3 17l9 5 9-5"/>',
+}
 
 
 def cut(html: str, start: int, tag: str) -> tuple[int, int]:
@@ -62,7 +71,8 @@ def brand() -> str:
 def header(current: str) -> str:
     links = "".join(f'<a href="{f}.html"{" aria-current=\"page\"" if f == current else ""}>{n}</a>' for f, n, *_ in PAGES)
     return (f'<header class="q-top"><div class="q-bar">{brand()}<button type="button" class="q-burger" id="q-burger" '
-            f'aria-expanded="false" aria-label="Abrir menú">☰</button><nav class="q-nav" aria-label="Apartados">{links}</nav></div></header>')
+            f'aria-expanded="false" aria-label="Abrir menú">☰</button><nav class="q-nav" aria-label="Apartados">{links}</nav>'
+            '<a class="q-start" href="evaluar.html">Comenzar →</a></div></header>')
 
 
 def footer() -> str:
@@ -109,8 +119,6 @@ def main() -> None:
 
     body = re.sub(r"<script>.*?</script\s*>", "", body, flags=re.S | re.I)  # ya va dentro de quant.js
     hero = take(body, r'<section class="hero"', "section")
-    lead = take(hero, r'<p class="lead"', "p")
-    ask = take(hero, r'<button type="button" class="btn btn-ghost" data-open-bot', "button")
     chart = take(hero, r'<figure class="hero-card"', "figure")
     agent = take(hero, r'<aside class="wrap agent-card', "aside")
     ticker = take(body, r'<div[^>]*class="ticker', "div")
@@ -159,12 +167,16 @@ def main() -> None:
         if name == "index":
             tiles = "".join(
                 f'<a class="q-tile" href="{f}.html"><img src="ico-{f}.webp" alt="" width="118" height="90"><span><strong>{n}</strong>'
-                f"<small>{d}</small><i>Explorar →</i></span></a>" for f, n, _, d in PAGES[1:])
-            tags = "".join(f"<li>{t}</li>" for t in ("Análisis informativo", "Datos y escenarios", "Aprendizaje continuo",
-                                                    "Monte Carlo", "Herramientas Financieras"))
-            top = (f'<div class="q-hero"><div class="q-hero-copy"><h1>Finanzas cuantitativas, <em>probabilidad y mercados</em></h1>{lead}{search}<p>{ask}</p></div>'
-                   '<img class="q-hero-art" src="hero.webp" alt="" width="900" height="492"></div>'
-                   f'<ul class="q-tags">{tags}</ul><nav class="q-grid" aria-label="Herramientas">{tiles}</nav>')
+                f'<small>{d}</small><i>Explorar →</i></span><b aria-hidden="true">→</b></a>' for f, n, _, d in PAGES[1:])
+            tags = "".join(f'<li><svg viewBox="0 0 24 24" aria-hidden="true">{p}</svg>{t}</li>' for t, p in ICONS.items())
+            top = ('<div class="q-hero"><div class="q-hero-copy"><p class="q-badge-top">Herramientas para analizar con datos</p>'
+                   '<h1>Finanzas cuantitativas, <em>probabilidad y mercados</em></h1>'
+                   '<p class="q-sub">Evalúa, monitorea y aprende con herramientas cuantitativas. Sin suposiciones, con análisis claro y transparente.</p>'
+                   f'{search}</div><img class="q-hero-art" src="hero.webp" alt="" width="900" height="492"></div>'
+                   f'<ul class="q-tags">{tags}</ul><div class="q-intro"><span>Explora las herramientas</span>'
+                   '<h2>Todo lo que necesitas para tomar mejores decisiones</h2>'
+                   '<p>Accede a cada módulo y entiende los números detrás de tus decisiones.</p></div>'
+                   f'<nav class="q-grid" aria-label="Herramientas">{tiles}</nav>')
             top += f"<div hidden>{chart}{agent}{ticker}{strip}</div>"
         else:
             top = f'<div class="q-pagehead"><span>Quant Lab</span><h1>{title}</h1></div>'
