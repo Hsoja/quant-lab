@@ -252,6 +252,81 @@ var QR = (function () {
       har: har, ingenuo: base, le_gana_al_ingenuo: har.rmse < base.rmse };
   }
 
+  // ---------- calc/garch.py ----------
+  function garchVariances(returns, meanVar, alpha, beta) {
+    var omega = meanVar * (1 - alpha - beta), h = meanVar, out = [];
+    for (var i = 0; i < returns.length; i++) { h = omega + alpha * returns[i] * returns[i] + beta * h; out.push(h); }
+    return out;
+  }
+  function fitGarch(train) {
+    var meanVar = sum(train.map(function (r) { return r * r; })) / train.length;
+    if (!(meanVar > 0)) return null;
+    var best = null, bestScore = -Infinity;
+    for (var i = 1; i <= 30; i++) for (var j = 50; j <= 99; j++) {
+      var alpha = i / 100, beta = j / 100;
+      if (alpha + beta >= 0.999) continue;
+      var h = [meanVar].concat(garchVariances(train.slice(0, -1), meanVar, alpha, beta));
+      var score = 0;
+      for (var k = 0; k < train.length; k++) score += Math.log(h[k]) + train[k] * train[k] / h[k];
+      if (-score > bestScore) { best = [alpha, beta]; bestScore = -score; }
+    }
+    return [best[0], best[1], meanVar];
+  }
+  function compareWithHar(rv, returns, trainFraction) {
+    trainFraction = trainFraction === undefined ? 0.7 : trainFraction;
+    if (!Array.isArray(rv) || !Array.isArray(returns) || rv.length !== returns.length || rv.length < MIN_DAYS || rv.length > MAX_DAYS) return null;
+    for (var i = 0; i < returns.length; i++) if (!isNum(returns[i]) || Math.abs(returns[i]) >= 1) return null;
+    var base = evaluateHar(rv, trainFraction);
+    if (base === null) return null;
+    var cut = Math.floor(rv.length * trainFraction);
+    var fitted = fitGarch(returns.slice(0, cut));
+    if (fitted === null) return null;
+    var variances = garchVariances(returns, fitted[2], fitted[0], fitted[1]);
+    var scale = (sum(rv.slice(0, cut)) / cut) / fitted[2];
+    var predicted = [];
+    for (var t = cut - 1; t < rv.length - 1; t++) predicted.push(variances[t] * scale);
+    var garch = errors(predicted, base.real);
+    var best = "har", low = base.har.rmse;
+    if (garch.rmse < low) { best = "garch"; low = garch.rmse; }
+    if (base.ingenuo.rmse < low) best = "ingenuo";
+    base.garch = garch; base.alpha = fitted[0]; base.beta = fitted[1]; base.mejor = best;
+    return base;
+  }
+
+  // ---------- calc/bonds.py ----------
+  function evaluateBond(price, face, couponRate, years, freq) {
+    freq = freq === undefined ? 2 : freq;
+    if (![price, face, couponRate, years].every(isNum)) return null;
+    if (!(price > 0 && price <= 1e9 && face > 0 && face <= 1e9 && couponRate >= 0 && couponRate <= 1 &&
+      years > 0 && years <= 100 && [1, 2, 4, 12].indexOf(freq) >= 0)) return null;
+    var periods = years * freq, n = Math.round(periods);
+    if (Math.abs(periods - n) > 1e-9 || n < 1) return null;
+    var flows = [];
+    for (var i = 0; i < n; i++) flows.push(face * couponRate / freq);
+    flows[n - 1] += face;
+    function priceAt(rate) { return sum(flows.map(function (f, k) { return f / Math.pow(1 + rate, k + 1); })); }
+    var low = -0.5, high = 1;
+    if (!(priceAt(high) <= price && price <= priceAt(low))) return null;
+    for (var it = 0; it < 100; it++) {
+      var mid = (low + high) / 2;
+      if (priceAt(mid) > price) low = mid; else high = mid;
+    }
+    var r = (low + high) / 2;
+    var macaulay = sum(flows.map(function (f, k) { return (k + 1) * f / Math.pow(1 + r, k + 1); })) / priceAt(r) / freq;
+    var modified = macaulay / (1 + r);
+    return { ytm: r * freq, macaulay: macaulay, modificada: modified, cambio_si_tasa_sube_1: -modified * 0.01 };
+  }
+  var BOND_RE = /^\d{1,9}(\.\d{1,6})?$/;
+  // Texto de la página (cupón en %). Devuelve {ok, bond} o {ok:false, error}.
+  function analyzeBond(price, face, coupon, years, freq) {
+    var labels = ["Precio", "Valor nominal", "Cupón anual", "Años"];
+    var raw = [price, face, coupon, years].map(function (v) { return String(v === undefined || v === null ? "" : v).trim(); });
+    for (var i = 0; i < raw.length; i++) if (!BOND_RE.test(raw[i])) return { ok: false, error: labels[i] + ": escribe un número positivo (usa punto para decimales)." };
+    var bond = evaluateBond(Number(raw[0]), Number(raw[1]), Number(raw[2]) / 100, Number(raw[3]), Number(freq));
+    if (bond === null) return { ok: false, error: "No verificado: revisa que el precio y el nominal sean mayores que 0, el cupón esté entre 0 y 100 %, y los años cuadren con los pagos (máximo 100)." };
+    return { ok: true, bond: bond };
+  }
+
   // ---------- calc/copula.py ----------
   function lgamma(x) {
     if (x < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * x))) - lgamma(1 - x);
@@ -368,7 +443,7 @@ var QR = (function () {
     return total;
   }
   function lambdaLowerT(rho, nu) { return 2 * tCdf(-Math.sqrt((nu + 1) * (1 - rho) / (1 + rho)), nu + 1); }
-  function tailDependence(x, y, q) {
+  function tailDependence(x, y, q, cache) {
     q = q === undefined ? 0.05 : q;
     var n = x.length;
     if (n !== y.length || n < MIN_OBS || n > MAX_OBS || !(q >= 0.01 && q <= 0.25)) return null;
@@ -377,7 +452,7 @@ var QR = (function () {
     var u = pseudoObservations(x), v = pseudoObservations(y);
     var rho = Math.max(-0.99, Math.min(0.99, Math.sin(Math.PI / 2 * kendallTau(x, y))));
     // Mismo valor que tPpf, pero cada (p, nu) se calcula una sola vez (los rangos se repiten entre x e y).
-    var cache = new Map();
+    cache = cache || new Map();
     function ppf(p, nu) {
       var key = nu + ":" + p, hit = cache.get(key);
       if (hit === undefined) { hit = tPpf(p, nu); cache.set(key, hit); }
@@ -390,6 +465,19 @@ var QR = (function () {
     for (var k = 0; k < n; k++) if (u[k] <= q) { bad++; if (v[k] <= q) together++; }
     return { rho: rho, nu: nu, lambda_l_t: lambdaLowerT(rho, nu), lambda_l_gauss: 0, mejor: fits[nu] > gauss ? "t" : "gaussiana",
       caen_juntos: bad ? together / bad : null, dias_malos: bad };
+  }
+
+  var ALERT_LAMBDA = 0.25; // umbral elegido para este proyecto; no es una norma
+  function diversificationAlert(rets, threshold) {
+    threshold = threshold === undefined ? ALERT_LAMBDA : threshold;
+    var names = Object.keys(rets), cache = new Map(), pairs = [];
+    if (names.length < 2) return null;
+    for (var i = 0; i < names.length; i++) for (var j = i + 1; j < names.length; j++) {
+      var d = rets[names[i]] && rets[names[j]] ? tailDependence(rets[names[i]], rets[names[j]], 0.05, cache) : null;
+      if (d === null) return null;
+      pairs.push({ a: names[i], b: names[j], lambda_l_t: d.lambda_l_t, caen_juntos: d.caen_juntos, alerta: d.lambda_l_t >= threshold });
+    }
+    return { umbral: threshold, pares: pairs, alerta: pairs.some(function (p) { return p.alerta; }) };
   }
 
   // ---------- entradas de la página ----------
@@ -492,7 +580,7 @@ var QR = (function () {
     var band = parseBand(bandText);
     if (!band.ok) return band;
     var names = Object.keys(ps.series);
-    var out = { ok: true, assets: [], portfolio: null, har: null, copula: null, notes: [] };
+    var out = { ok: true, assets: [], portfolio: null, har: null, copula: null, alert: null, notes: [] };
     names.forEach(function (n) {
       var r = simpleReturns(ps.series[n]);
       out.assets.push({ name: n, points: ps.series[n].length,
@@ -503,6 +591,10 @@ var QR = (function () {
       var a = simpleReturns(ps.series[names[0]]), b = simpleReturns(ps.series[names[1]]);
       out.copula = a && b ? tailDependence(a, b) : null;
       out.copulaPair = [names[0], names[1]];
+      var all = {};
+      names.forEach(function (n) { all[n] = simpleReturns(ps.series[n]); });
+      var sameLength = names.every(function (n) { return ps.series[n].length === ps.series[names[0]].length; });
+      out.alert = sameLength ? diversificationAlert(all) : null;
     }
     var rv = null;
     if (!band.empty) { rv = parkinson(band.highs, band.lows); out.harSource = "Máximos y mínimos (Parkinson)"; }
@@ -510,13 +602,21 @@ var QR = (function () {
       var r0 = simpleReturns(ps.series[names[0]]);
       if (r0) { rv = r0.map(function (x) { return x * x; }); out.harSource = "Aproximación con retorno² del cierre de " + names[0] + " (no es Parkinson)"; }
     }
-    out.har = rv ? evaluateHar(rv) : null;
+    // GARCH necesita el retorno del mismo día que cada volatilidad.
+    var closes = simpleReturns(ps.series[names[0]]), aligned = null;
+    if (rv && closes) {
+      if (band.empty) aligned = rv;
+      else if (rv.length === closes.length + 1) aligned = rv.slice(1);
+    }
+    out.har = aligned ? compareWithHar(aligned, closes) : null;
+    if (!out.har) out.har = rv ? evaluateHar(rv) : null;
     return out;
   }
 
   return { NV: NV, simpleReturns: simpleReturns, sharpe: sharpe, sortino: sortino, maxDrawdown: maxDrawdown,
     covariance: covariance, hrpWeights: hrpWeights, minVarianceWeights: minVarianceWeights, equalWeights: equalWeights, compare: compare,
-    parkinson: parkinson, evaluateHar: evaluateHar, tCdf: tCdf, tPpf: tPpf, tailDependence: tailDependence,
+    parkinson: parkinson, evaluateHar: evaluateHar, fitGarch: fitGarch, compareWithHar: compareWithHar,
+    evaluateBond: evaluateBond, analyzeBond: analyzeBond, diversificationAlert: diversificationAlert, tCdf: tCdf, tPpf: tPpf, tailDependence: tailDependence,
     parseSeries: parseSeries, parseBand: parseBand, parseRate: parseRate, exampleData: exampleData, exampleText: exampleText, analyze: analyze };
 })();
 if (typeof module !== "undefined") module.exports = QR;

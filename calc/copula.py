@@ -139,3 +139,22 @@ def tail_dependence(x: list[float], y: list[float], q: float = 0.05) -> dict | N
         "caen_juntos": together / sum(bad_x) if any(bad_x) else None,
         "dias_malos": sum(bad_x),
     }
+
+
+ALERT_LAMBDA = 0.25  # umbral elegido para este proyecto; no es una norma
+
+
+def diversification_alert(returns: dict[str, list[float]], threshold: float = ALERT_LAMBDA) -> dict | None:
+    """Todos los pares. None si alguno no se puede medir (no se asume que está bien)."""
+    names = list(returns)
+    if len(names) < 2:
+        return None
+    pairs = []
+    for i, a in enumerate(names):
+        for b in names[i + 1 :]:
+            d = tail_dependence(returns[a], returns[b])
+            if d is None:
+                return None
+            pairs.append({"a": a, "b": b, "lambda_l_t": d["lambda_l_t"], "caen_juntos": d["caen_juntos"],
+                          "alerta": d["lambda_l_t"] >= threshold})
+    return {"umbral": threshold, "pares": pairs, "alerta": any(p["alerta"] for p in pairs)}

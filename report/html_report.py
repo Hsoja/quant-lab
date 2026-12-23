@@ -1245,7 +1245,7 @@ def _site_header() -> str:
         <a href="#simulacion">Monte Carlo</a>
         <a href="#modulos">Herramientas</a>
         <a href="#cartera">Cartera</a>
-        <a href="#riesgo">Riesgo</a>
+        <a href="#riesgo">Riesgo</a><a href="#bonos">Bonos</a>
         <a href="#diario">Diario</a>
         <a href="#como-funciona">Aprender</a>
       </nav>
@@ -1765,7 +1765,7 @@ def build_html_report(
     tools_top = tools_bottom = data_divs = ""
     if items:
         tools_top = sections.search_section() + sections.evaluator_section(_flow_stepper())
-        tools_bottom = sections.modules_section() + sections.portfolio_section() + sections.risk_section()
+        tools_bottom = sections.modules_section() + sections.portfolio_section() + sections.risk_section() + sections.bond_section()
         data_divs = _data_div("evaluator-data", items) + _data_div(
             "cited-data", _cited_data(empresa_ejemplo, filing_doc_id, report_date, verified, cagr, companies)
         )

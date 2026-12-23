@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from calc import copula, har, portfolio, risk
+from calc import bonds, copula, garch, har, portfolio, risk
 
 ROOT = Path(__file__).resolve().parent.parent
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node no está disponible")
@@ -107,7 +107,7 @@ class N{constructor(t){this.tag=t;this.children=[];this.textContent='';this.clas
  removeChild(c){this.children.splice(this.children.indexOf(c),1)}setAttribute(k,v){this.attrs[k]=v}
  addEventListener(e,f){this.l[e]=f}get offsetWidth(){return 1}
  set innerHTML(v){throw new Error('innerHTML')}}
-const ids={};['risk-run','risk-example','risk-series','risk-band','risk-rate','risk-error','risk-result'].forEach(i=>ids[i]=new N('x'));
+const ids={};['risk-run','risk-example','risk-series','risk-band','risk-rate','risk-error','risk-result','bond-run','bond-price','bond-face','bond-coupon','bond-years','bond-freq','bond-error','bond-result'].forEach(i=>ids[i]=new N('x'));
 global.document={getElementById:i=>ids[i],createElement:t=>new N(t)};
 require(%s);
 ids['risk-example'].l.click();
@@ -122,3 +122,43 @@ console.log(JSON.stringify({err:ids['risk-error'].hidden,msg:ids['risk-error'].t
     first, second = (json.loads(x) for x in out.stdout.strip().splitlines())
     assert first == {"err": True, "n": first["n"], "sim": True, "est": True, "engana": True, "nan": False} and first["n"] > 30
     assert second["err"] is False and "más de 30" in second["msg"]
+
+
+def test_garch_matches(js):
+    d = js["data"]
+    name = next(iter(d["series"]))
+    returns = risk.simple_returns(d["series"][name])
+    rv = har.parkinson(d["highs"], d["lows"])[1:]
+    got = _node("(()=>{const d=QR.exampleData();const k=Object.keys(d.series)[0];"
+                "return QR.compareWithHar(QR.parkinson(d.highs,d.lows).slice(1),QR.simpleReturns(d.series[k]))})()")
+    _close(got, garch.compare_with_har(rv, returns))
+
+
+@pytest.mark.parametrize("args", [(950, 1000, 0.05, 10, 2), (1000, 1000, 0.05, 10, 2), (800, 1000, 0.0, 5, 1),
+                                  (1100, 1000, 0.08, 2.5, 4)])
+def test_bond_matches(args):
+    r = bonds.evaluate_bond(*args)
+    _close(_node("QR.evaluateBond(%s)" % ",".join(map(str, args))),
+           {"ytm": r.ytm, "macaulay": r.macaulay, "modificada": r.modificada,
+            "cambio_si_tasa_sube_1": r.cambio_si_tasa_sube_1})
+
+
+@pytest.mark.parametrize("args", ["'0','1000','5','10','2'", "'950','1000','5','10.3','2'", "'-1','1000','5','10','2'",
+                                  "'<img>','1000','5','10','2'", "'','1000','5','10','2'", "'950','1000','NaN','10','2'",
+                                  "'950','1000','5','10','3'", "'950','1000','101','10','2'"])
+def test_bad_bond_text_is_rejected(args):
+    assert _node(f"QR.analyzeBond({args}).ok") is False
+
+
+def test_diversification_alert_matches_and_fires_only_for_dependent_pairs():
+    import random
+
+    rng = random.Random(3)
+    base = [rng.gauss(0, 0.01) for _ in range(300)]
+    rets = {"A": base, "B": [x + rng.gauss(0, 0.002) for x in base], "C": [rng.gauss(0, 0.01) for _ in range(300)]}
+    expected = copula.diversification_alert(rets)
+    _close(_node(f"QR.diversificationAlert({json.dumps(rets)})"), expected)
+    assert [p["alerta"] for p in expected["pares"]] == [True, False, False] and expected["alerta"]
+    assert copula.diversification_alert({"A": base}) is None
+    assert copula.diversification_alert({"A": base, "B": base[:50]}) is None
+    assert _node("QR.diversificationAlert({A:[0.1],B:[0.1]})") is None
