@@ -107,7 +107,7 @@ def main() -> None:
     body = original[original.index("<body"):tail]
     body = body[body.index(">") + 1:]
 
-    body = re.sub(r"<script>.*?</script>", "", body, flags=re.S)  # ya va dentro de quant.js
+    body = re.sub(r"<script>.*?</script\s*>", "", body, flags=re.S | re.I)  # ya va dentro de quant.js
     hero = take(body, r'<section class="hero"', "section")
     lead = take(hero, r'<p class="lead"', "p")
     ask = take(hero, r'<button type="button" class="btn btn-ghost" data-open-bot', "button")
@@ -197,9 +197,13 @@ def main() -> None:
         for pat, tag in ((r'<div class="bot-fab"', "div"), (r'<div class="bot-scrim"', "div"), (r'<aside class="bot-drawer"', "aside"),
                          (r'<div id="bot-data"', "div")):
             hidden = hidden.replace(take(hidden, pat, tag), "")
-        hidden = re.sub(r"<script[^>]*>.*?</script>", "", hidden, flags=re.S)
+        hidden = re.sub(r"<script[^>]*>.*?</script\s*>", "", hidden, flags=re.S | re.I)
         legal = legal.replace('<script src="shell-only.js"></script>', f'<div hidden>{hidden}</div>{bot}{data}<script src="quant.js"></script>')
         p.write_text(legal, encoding="utf-8")
+    lost = header("404") + '<div class="q-pagehead"><span>Quant Lab</span><h1>Página no encontrada</h1></div><main class="q-legal"><p><a href="index.html">Volver a Inicio</a></p></main>' + footer()
+    lost = re.sub(r'(href|src)="(?!https://)', r'\1="/', lost)  # la 404 se sirve en cualquier ruta
+    (OUT / "404.html").write_text(head_of("No encontrada").replace('href="logo.png"', 'href="/logo.png"').replace('href="quant.css"', 'href="/quant.css"')
+                                  + '<body data-page="404">\n' + lost + "\n</body>\n</html>\n", encoding="utf-8")
     print(f"site/: {len(list(OUT.glob('*.html')))} páginas")
 
 

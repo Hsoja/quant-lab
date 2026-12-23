@@ -709,3 +709,4 @@ Solo presentación: la lógica sale del mismo `build()` y el script es el mismo,
   las sugerencias abiertas) falla igual en la original; Enter funciona como antes.
 - Sin verificar: celular físico, Safari real, lector de pantalla, ZAP sobre las páginas nuevas.
 - pytest 320 (1 omitida) y 406; bandit y semgrep sin hallazgos.
+- CodeQL en el PR #48: 2 avisos de expresión regular corregidos; 1 en `site/quant.js` (`src.href = c.url`) es código que ya estaba en `main`, ahora analizado por ser archivo aparte. Solo acepta `https://www.sec.gov/` y los datos vienen de la propia página: falso positivo, queda abierto para que la dueña lo descarte.
