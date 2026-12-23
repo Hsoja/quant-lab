@@ -605,4 +605,5 @@ Sin APIs, sin red, sin almacenamiento nuevo. Entradas de bonos validadas por tex
 - Probado: pytest, bandit, semgrep, pip-audit, gitleaks y Chromium a 375 y 1280 px (sin errores, sin peticiones de red, sin desbordamiento, `<img onerror>` rechazado).
 - Umbral de la alerta: λ_L ≥ 25 %. Es una elección del proyecto, no una norma; el manual solo dice «alto».
 - La alerta trata todas las series pegadas como posiciones grandes (la sección no pide pesos).
+- Abierto (bajo, solo herramientas de desarrollo): pip-audit marca CVE-2026-132276 y CVE-2026-141598 (lentitud por patrones) en wcmatch 8.5.2, que instala semgrep. La página no lo usa.
 - No verificado: celular físico, Safari, Firefox, ZAP y datos reales de mercado.
