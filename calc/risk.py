@@ -59,3 +59,34 @@ def max_drawdown(prices: list[float]) -> float | None:
         peak = max(peak, p)
         worst = max(worst, 1 - p / peak)
     return worst
+
+
+VAR_MIN_RETURNS = 100  # con menos, el 5% peor son muy pocos días
+
+
+def volatility(returns: list[float]) -> float | None:
+    """Desviación muestral anualizada."""
+    if len(returns) < MIN_RETURNS or not all(math.isfinite(r) for r in returns):
+        return None
+    mean = sum(returns) / len(returns)
+    return math.sqrt(sum((r - mean) ** 2 for r in returns) / (len(returns) - 1) * PERIODS_PER_YEAR)
+
+
+def var_cvar(returns: list[float]) -> dict | None:
+    """VaR y CVaR históricos de un día al 95%, como pérdida positiva."""
+    if len(returns) < VAR_MIN_RETURNS or not all(math.isfinite(r) for r in returns):
+        return None
+    tail = sorted(returns)[: len(returns) * 5 // 100]
+    return {"var": max(0.0, -tail[-1]), "cvar": max(0.0, -sum(tail) / len(tail)), "dias_cola": len(tail)}
+
+
+def beta(asset: list[float], market: list[float]) -> float | None:
+    """Cuánto se mueve el activo por cada 1% de la serie de referencia."""
+    n = len(asset)
+    if n != len(market) or n < MIN_RETURNS or not all(math.isfinite(r) for r in asset + market):
+        return None
+    ma, mm = sum(asset) / n, sum(market) / n
+    var = sum((m - mm) ** 2 for m in market)
+    if var / (n - 1) < 1e-12:
+        return None
+    return sum((a - ma) * (m - mm) for a, m in zip(asset, market)) / var

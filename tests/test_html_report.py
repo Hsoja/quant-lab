@@ -673,3 +673,13 @@ def test_figure_with_altered_number_is_not_shown_as_verified():
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert "9,999" not in html and "9999" not in html
+
+
+def test_every_learn_entry_has_formula_example_and_warning():
+    from report import sections
+
+    html = sections.learn_section()
+    total = sum(len(items) for _, items in sections.LEARN)
+    assert total >= 14 and 'id="aprender"' in html
+    for marker in ("<summary>", "Fórmula:", "Ejemplo:", "Cuándo engaña:"):
+        assert html.count(marker) == total

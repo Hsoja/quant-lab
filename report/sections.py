@@ -231,3 +231,57 @@ def fixed_bars() -> str:
     <a href="#diario"><span aria-hidden="true">📓</span>Diario</a>
   </nav>
   <div class="legal-bar" role="note">No es asesoría financiera. Herramienta para investigar y justificar. La decisión es tuya.</div>"""
+
+
+LEARN = (
+    ("Riesgo", (
+        ("Sharpe", "Cuánto rindió por cada unidad de vaivén.", "(rendimiento − tasa libre de riesgo) / volatilidad",
+         "rinde 10%, la tasa es 4% y la volatilidad 12%: (10 − 4) / 12 = 0.5.", "castiga igual las subidas y las bajadas."),
+        ("Sortino", "Como Sharpe, pero solo cuenta los vaivenes hacia abajo.", "(rendimiento − tasa libre de riesgo) / desviación de las bajadas",
+         "(10 − 4) / 8 = 0.75.", "con pocos días malos la cifra sale muy alta."),
+        ("Caída máxima", "La peor bajada desde un máximo.", "1 − valle / máximo anterior",
+         "100 → 120 → 90 → 110: la peor caída es 1 − 90/120 = 25%.", "solo mide lo que ya pasó."),
+        ("Volatilidad", "Cuánto se mueve el precio en un año.", "desviación de los retornos diarios × √252",
+         "1% diario × √252 ≈ 15.9% al año.", "en periodos tranquilos sale baja y luego sube de golpe."),
+        ("VaR y CVaR", "VaR: el borde del 5% de días peores. CVaR: el promedio de esos días.",
+         "VaR = pérdida del último día del 5% peor; CVaR = promedio de ese 5%",
+         "en 100 días, los 5 peores son −6, −5, −4, −3 y −3%: VaR 3%, CVaR 4.2%.", "una crisis puede ser peor que todo lo visto en la ventana."),
+        ("Beta", "Cuánto se mueve el activo cuando se mueve la referencia.", "covarianza(activo, referencia) / varianza(referencia)",
+         "0.00012 / 0.0001 = 1.2.", "cambia con la referencia y con la ventana."),
+        ("HAR", "El vaivén de mañana se parece al de ayer, la semana y el mes.", "RV(t+1) = c + b_d·día + b_w·semana + b_m·mes",
+         "c = 0, b_d = 0.4, b_w = 0.3, b_m = 0.2 con 2, 1.5 y 1%: 0.8 + 0.45 + 0.2 = 1.45%.", "no anticipa noticias ni saltos."),
+        ("GARCH(1,1)", "Un día movido sube el vaivén esperado y luego se calma.", "var(mañana) = ω + α·retorno² + β·var(hoy)",
+         "ω = 0.00001, α = 0.10, β = 0.80, retorno 2%, var(hoy) 0.0001: 0.00013.", "aquí se ajusta con una rejilla aproximada."),
+        ("Cópula y dependencia de cola", "Mira si dos activos caen juntos en los días malos.",
+         "λ_L = 2 · t_{ν+1}( −√((ν+1)(1−ρ)/(1+ρ)) )", "ρ = 0.8 y ν = 4 dan λ_L cerca de 49%.", "hay muy pocos días malos para medirlo con precisión."),
+    )),
+    ("Cartera y simulación", (
+        ("Correlación y dendrograma", "Agrupa los activos que se mueven parecido.", "distancia = √((1 − correlación) / 2)",
+         "correlación 0.5 da distancia 0.5.", "las correlaciones suben en las crisis."),
+        ("HRP", "Reparte entre familias de activos según su riesgo, sin invertir la matriz.",
+         "peso de un grupo = 1 − su varianza / (suma de varianzas de los dos grupos)",
+         "vaivén 10% y 20% (varianzas 0.01 y 0.04): 80% y 20%.", "depende del periodo usado para medir."),
+        ("Markowitz (mínima varianza)", "El reparto que menos se habría movido.", "minimizar wᵀ·Σ·w con pesos ≥ 0 que suman 1",
+         "dos activos sin relación con varianzas 0.01 y 0.04: 80% y 20%.", "es muy sensible a errores en las covarianzas."),
+        ("Peso igual", "La línea base: repartir parejo.", "peso = 1 / número de activos", "4 activos: 25% cada uno.", "ignora el riesgo de cada uno."),
+        ("Monte Carlo", "Miles de caminos posibles: P5, P50 y P95.", "S(t+1) = S(t)·exp((μ − σ²/2)·dt + σ·√dt·Z)",
+         "con 1000 caminos, P5 es el resultado que solo 50 no alcanzan.", "son escenarios, no predicción; subestima caídas extremas."),
+    )),
+)
+
+
+def learn_section() -> str:
+    groups = []
+    for title, items in LEARN:
+        cards = "".join(
+            f'<details class="modulo"><summary>{name}</summary><p>{simple}</p><p><strong>Fórmula:</strong> {formula}</p>'
+            f'<p><strong>Ejemplo:</strong> {example}</p><p class="risk-engana">Cuándo engaña: {misleads}</p></details>'
+            for name, simple, formula, example, misleads in items
+        )
+        groups.append(f"<h3>{title}</h3>{cards}")
+    return f"""
+    <section class="panel" id="aprender" aria-labelledby="aprender-title">
+      <h2 id="aprender-title">Aprender: cada fórmula en simple</h2>
+      <p class="section-intro">Los números de los ejemplos son inventados para explicar.</p>
+      {"".join(groups)}
+    </section>"""

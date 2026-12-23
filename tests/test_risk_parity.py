@@ -194,3 +194,26 @@ def test_analyze_gives_chart_data():
                 "return {n:r.cluster.nombres.length,o:r.cluster.orden.length,u:r.scatter.u.length,"
                 "p:r.har.predicho.length,q:r.har.real.length};})()")
     assert out["n"] == out["o"] == 3 and out["u"] == 400 and out["p"] == out["q"] > 50
+
+
+def test_volatility_var_cvar_and_beta_match():
+    import random
+
+    rng = random.Random(5)
+    m = [rng.gauss(0, 0.01) for _ in range(250)]
+    a = [1.5 * x + rng.gauss(0, 0.004) for x in m]
+    a_js, m_js = json.dumps(a), json.dumps(m)
+    _close(_node(f"QR.volatility({a_js})"), risk.volatility(a))
+    _close(_node(f"QR.varCvar({a_js})"), risk.var_cvar(a))
+    _close(_node(f"QR.beta({a_js},{m_js})"), risk.beta(a, m))
+    assert 1.3 < risk.beta(a, m) < 1.7
+
+
+def test_var_and_beta_known_values_and_rejected_input():
+    returns = [0.01] * 95 + [-0.06, -0.05, -0.04, -0.03, -0.03]
+    got = risk.var_cvar(returns)
+    assert got["var"] == pytest.approx(0.03) and got["cvar"] == pytest.approx(0.042)
+    assert risk.var_cvar(returns[:99]) is None
+    assert risk.beta([0.01] * 40, [0.0] * 40) is None
+    assert risk.volatility([float("nan")] * 40) is None
+    assert _node("[QR.varCvar([0.1]),QR.beta([1],[1]),QR.volatility([])]") == [None, None, None]

@@ -221,7 +221,7 @@ var QL = (function () {
     if (ch > 0.005 || cw > 0.005) { names.push("Efectivo"); h.Efectivo = Math.max(ch, 0); w.Efectivo = Math.max(cw, 0); }
     return names.map(function (n) {
       var a = h[n] || 0, b = w[n] || 0, diff = b - a;
-      var action = Math.abs(diff) < 0.5 ? "Mantener" : diff > 0 ? "Comprar" : "Vender";
+      var action = Math.abs(diff) < 0.5 ? "Mantener" : diff > 0 ? "Subir" : "Bajar";
       return { asset: n, have: a, want: b, diff: diff, action: action, amount: action === "Mantener" ? 0 : Math.abs(diff) / 100 * total };
     });
   }

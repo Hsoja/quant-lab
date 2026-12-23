@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-zYT69VcHkeXoxwlLs/EIpbHFVN35pX2VLcIdRe2T2I4='; img-src 'none'; require-trusted-types-for 'script'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-r8ra9TP745xU95/A6/WxVGxjDcQ+FtlQI33ZGz8yDcc='; img-src 'none'; require-trusted-types-for 'script'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0B1A33">
 <title>SPGI — Reporte Quant Lab</title>
@@ -670,7 +670,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
         <a href="#cartera">Cartera</a>
         <a href="#riesgo">Riesgo</a><a href="#bonos">Bonos</a>
         <a href="#diario">Diario</a>
-        <a href="#como-funciona">Aprender</a>
+        <a href="#aprender">Aprender</a>
       </nav>
       <span class="clock"><span class="dot-live" aria-hidden="true"></span><span id="clock">--:--:-- UTC</span></span>
       <span class="pill">Solo investigación</span>
@@ -701,7 +701,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
     </div>
     <nav class="wrap hero-tabs" aria-label="Accesos rápidos">
       <a href="#prueba">Evaluar</a>
-      <a href="#como-funciona">Aprender</a>
+      <a href="#aprender">Aprender</a>
       <a href="#cartera">Cartera</a>
       <a href="#diario">Diario</a>
     </nav>
@@ -717,7 +717,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
         <li><span class="ico ico-info">ƒ</span><span>1 derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
         <li><span class="ico ico-warn">!</span><span>1 sin verificar: falta la cita o confirmar la sección.</span></li>
       </ul>
-      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-23 03:54 UTC</p>
+      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-23 03:59 UTC</p>
     </aside>
   </section>
   <main class="wrap">
@@ -1085,6 +1085,11 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
       </details>
       <p id="bond-error" class="sin-fuente" role="alert" hidden></p>
       <div id="bond-result" aria-live="polite"></div>
+    </section>
+    <section class="panel" id="aprender" aria-labelledby="aprender-title">
+      <h2 id="aprender-title">Aprender: cada fórmula en simple</h2>
+      <p class="section-intro">Los números de los ejemplos son inventados para explicar.</p>
+      <h3>Riesgo</h3><details class="modulo"><summary>Sharpe</summary><p>Cuánto rindió por cada unidad de vaivén.</p><p><strong>Fórmula:</strong> (rendimiento − tasa libre de riesgo) / volatilidad</p><p><strong>Ejemplo:</strong> rinde 10%, la tasa es 4% y la volatilidad 12%: (10 − 4) / 12 = 0.5.</p><p class="risk-engana">Cuándo engaña: castiga igual las subidas y las bajadas.</p></details><details class="modulo"><summary>Sortino</summary><p>Como Sharpe, pero solo cuenta los vaivenes hacia abajo.</p><p><strong>Fórmula:</strong> (rendimiento − tasa libre de riesgo) / desviación de las bajadas</p><p><strong>Ejemplo:</strong> (10 − 4) / 8 = 0.75.</p><p class="risk-engana">Cuándo engaña: con pocos días malos la cifra sale muy alta.</p></details><details class="modulo"><summary>Caída máxima</summary><p>La peor bajada desde un máximo.</p><p><strong>Fórmula:</strong> 1 − valle / máximo anterior</p><p><strong>Ejemplo:</strong> 100 → 120 → 90 → 110: la peor caída es 1 − 90/120 = 25%.</p><p class="risk-engana">Cuándo engaña: solo mide lo que ya pasó.</p></details><details class="modulo"><summary>Volatilidad</summary><p>Cuánto se mueve el precio en un año.</p><p><strong>Fórmula:</strong> desviación de los retornos diarios × √252</p><p><strong>Ejemplo:</strong> 1% diario × √252 ≈ 15.9% al año.</p><p class="risk-engana">Cuándo engaña: en periodos tranquilos sale baja y luego sube de golpe.</p></details><details class="modulo"><summary>VaR y CVaR</summary><p>VaR: el borde del 5% de días peores. CVaR: el promedio de esos días.</p><p><strong>Fórmula:</strong> VaR = pérdida del último día del 5% peor; CVaR = promedio de ese 5%</p><p><strong>Ejemplo:</strong> en 100 días, los 5 peores son −6, −5, −4, −3 y −3%: VaR 3%, CVaR 4.2%.</p><p class="risk-engana">Cuándo engaña: una crisis puede ser peor que todo lo visto en la ventana.</p></details><details class="modulo"><summary>Beta</summary><p>Cuánto se mueve el activo cuando se mueve la referencia.</p><p><strong>Fórmula:</strong> covarianza(activo, referencia) / varianza(referencia)</p><p><strong>Ejemplo:</strong> 0.00012 / 0.0001 = 1.2.</p><p class="risk-engana">Cuándo engaña: cambia con la referencia y con la ventana.</p></details><details class="modulo"><summary>HAR</summary><p>El vaivén de mañana se parece al de ayer, la semana y el mes.</p><p><strong>Fórmula:</strong> RV(t+1) = c + b_d·día + b_w·semana + b_m·mes</p><p><strong>Ejemplo:</strong> c = 0, b_d = 0.4, b_w = 0.3, b_m = 0.2 con 2, 1.5 y 1%: 0.8 + 0.45 + 0.2 = 1.45%.</p><p class="risk-engana">Cuándo engaña: no anticipa noticias ni saltos.</p></details><details class="modulo"><summary>GARCH(1,1)</summary><p>Un día movido sube el vaivén esperado y luego se calma.</p><p><strong>Fórmula:</strong> var(mañana) = ω + α·retorno² + β·var(hoy)</p><p><strong>Ejemplo:</strong> ω = 0.00001, α = 0.10, β = 0.80, retorno 2%, var(hoy) 0.0001: 0.00013.</p><p class="risk-engana">Cuándo engaña: aquí se ajusta con una rejilla aproximada.</p></details><details class="modulo"><summary>Cópula y dependencia de cola</summary><p>Mira si dos activos caen juntos en los días malos.</p><p><strong>Fórmula:</strong> λ_L = 2 · t_{ν+1}( −√((ν+1)(1−ρ)/(1+ρ)) )</p><p><strong>Ejemplo:</strong> ρ = 0.8 y ν = 4 dan λ_L cerca de 49%.</p><p class="risk-engana">Cuándo engaña: hay muy pocos días malos para medirlo con precisión.</p></details><h3>Cartera y simulación</h3><details class="modulo"><summary>Correlación y dendrograma</summary><p>Agrupa los activos que se mueven parecido.</p><p><strong>Fórmula:</strong> distancia = √((1 − correlación) / 2)</p><p><strong>Ejemplo:</strong> correlación 0.5 da distancia 0.5.</p><p class="risk-engana">Cuándo engaña: las correlaciones suben en las crisis.</p></details><details class="modulo"><summary>HRP</summary><p>Reparte entre familias de activos según su riesgo, sin invertir la matriz.</p><p><strong>Fórmula:</strong> peso de un grupo = 1 − su varianza / (suma de varianzas de los dos grupos)</p><p><strong>Ejemplo:</strong> vaivén 10% y 20% (varianzas 0.01 y 0.04): 80% y 20%.</p><p class="risk-engana">Cuándo engaña: depende del periodo usado para medir.</p></details><details class="modulo"><summary>Markowitz (mínima varianza)</summary><p>El reparto que menos se habría movido.</p><p><strong>Fórmula:</strong> minimizar wᵀ·Σ·w con pesos ≥ 0 que suman 1</p><p><strong>Ejemplo:</strong> dos activos sin relación con varianzas 0.01 y 0.04: 80% y 20%.</p><p class="risk-engana">Cuándo engaña: es muy sensible a errores en las covarianzas.</p></details><details class="modulo"><summary>Peso igual</summary><p>La línea base: repartir parejo.</p><p><strong>Fórmula:</strong> peso = 1 / número de activos</p><p><strong>Ejemplo:</strong> 4 activos: 25% cada uno.</p><p class="risk-engana">Cuándo engaña: ignora el riesgo de cada uno.</p></details><details class="modulo"><summary>Monte Carlo</summary><p>Miles de caminos posibles: P5, P50 y P95.</p><p><strong>Fórmula:</strong> S(t+1) = S(t)·exp((μ − σ²/2)·dt + σ·√dt·Z)</p><p><strong>Ejemplo:</strong> con 1000 caminos, P5 es el resultado que solo 50 no alcanzan.</p><p class="risk-engana">Cuándo engaña: son escenarios, no predicción; subestima caídas extremas.</p></details>
     </section>
     <section class="layer" id="diario" aria-labelledby="diary-title">
       <div class="diary">
@@ -2314,7 +2319,7 @@ var QL = (function () {
     if (ch > 0.005 || cw > 0.005) { names.push("Efectivo"); h.Efectivo = Math.max(ch, 0); w.Efectivo = Math.max(cw, 0); }
     return names.map(function (n) {
       var a = h[n] || 0, b = w[n] || 0, diff = b - a;
-      var action = Math.abs(diff) < 0.5 ? "Mantener" : diff > 0 ? "Comprar" : "Vender";
+      var action = Math.abs(diff) < 0.5 ? "Mantener" : diff > 0 ? "Subir" : "Bajar";
       return { asset: n, have: a, want: b, diff: diff, action: action, amount: action === "Mantener" ? 0 : Math.abs(diff) / 100 * total };
     });
   }
@@ -2400,6 +2405,27 @@ var QR = (function () {
     var peak = p[0], worst = 0;
     for (var j = 0; j < p.length; j++) { peak = Math.max(peak, p[j]); worst = Math.max(worst, 1 - p[j] / peak); }
     return worst;
+  }
+
+  function allFinite(v) { return v.every(isNum); }
+  function volatility(r) {
+    if (r.length < MIN_RETURNS || !allFinite(r)) return null;
+    var mean = sum(r) / r.length;
+    return Math.sqrt(sum(r.map(function (x) { return (x - mean) * (x - mean); })) / (r.length - 1) * PERIODS_PER_YEAR);
+  }
+  var VAR_MIN_RETURNS = 100; // con menos, el 5% peor son muy pocos días
+  function varCvar(r) {
+    if (r.length < VAR_MIN_RETURNS || !allFinite(r)) return null;
+    var tail = r.slice().sort(function (a, b) { return a - b; }).slice(0, Math.floor(r.length * 5 / 100));
+    return { "var": Math.max(0, -tail[tail.length - 1]), cvar: Math.max(0, -sum(tail) / tail.length), dias_cola: tail.length };
+  }
+  function beta(asset, market) {
+    var n = asset.length;
+    if (n !== market.length || n < MIN_RETURNS || !allFinite(asset) || !allFinite(market)) return null;
+    var ma = sum(asset) / n, mm = sum(market) / n;
+    var v = sum(market.map(function (m) { return (m - mm) * (m - mm); }));
+    if (v / (n - 1) < 1e-12) return null;
+    return sum(asset.map(function (a, i) { return (a - ma) * (market[i] - mm); })) / v;
   }
 
   // ---------- calc/portfolio.py ----------
@@ -2940,10 +2966,15 @@ var QR = (function () {
     if (!band.ok) return band;
     var names = Object.keys(ps.series);
     var out = { ok: true, assets: [], portfolio: null, har: null, copula: null, alert: null, cluster: null, scatter: null, notes: [] };
+    var base = simpleReturns(ps.series[names[0]]);
+    out.betaBase = names[0];
     names.forEach(function (n) {
       var r = simpleReturns(ps.series[n]);
+      var vc = r ? varCvar(r) : null;
       out.assets.push({ name: n, points: ps.series[n].length,
-        sharpe: r ? sharpe(r, rate.value) : null, sortino: r ? sortino(r, rate.value) : null, max_drawdown: maxDrawdown(ps.series[n]) });
+        sharpe: r ? sharpe(r, rate.value) : null, sortino: r ? sortino(r, rate.value) : null, max_drawdown: maxDrawdown(ps.series[n]),
+        volatilidad: r ? volatility(r) : null, "var": vc ? vc["var"] : null, cvar: vc ? vc.cvar : null,
+        beta: r && base && names.length > 1 ? beta(r, base) : null, retornos: r ? r.length : 0 });
     });
     if (names.length >= 2) {
       out.portfolio = compare(ps.series, 120, 21, rate.value);
@@ -2955,6 +2986,11 @@ var QR = (function () {
       names.forEach(function (n) { all[n] = simpleReturns(ps.series[n]); });
       var sameLength = names.every(function (n) { return ps.series[n].length === ps.series[names[0]].length; });
       out.alert = sameLength ? diversificationAlert(all) : null;
+      out.alertScatter = !out.alert ? [] : out.alert.pares.filter(function (p) {
+        return p.alerta && !(p.a === names[0] && p.b === names[1]);
+      }).slice(0, 3).map(function (p) {
+        return { par: [p.a, p.b], u: pseudoObservations(all[p.a]), v: pseudoObservations(all[p.b]) };
+      });
       if (sameLength && names.every(function (n) { return all[n] !== null; })) {
         var cov = covariance(names.map(function (n) { return all[n]; }));
         if (cov.every(function (row, i) { return row[i] >= 1e-12; })) {
@@ -2982,7 +3018,7 @@ var QR = (function () {
 
   return { NV: NV, simpleReturns: simpleReturns, sharpe: sharpe, sortino: sortino, maxDrawdown: maxDrawdown,
     covariance: covariance, hrpWeights: hrpWeights, minVarianceWeights: minVarianceWeights, equalWeights: equalWeights, compare: compare,
-    clusterTree: clusterTree, correlation: correlation, parkinson: parkinson, evaluateHar: evaluateHar, fitGarch: fitGarch, compareWithHar: compareWithHar,
+    volatility: volatility, varCvar: varCvar, beta: beta, clusterTree: clusterTree, correlation: correlation, parkinson: parkinson, evaluateHar: evaluateHar, fitGarch: fitGarch, compareWithHar: compareWithHar,
     evaluateBond: evaluateBond, analyzeBond: analyzeBond, diversificationAlert: diversificationAlert, tCdf: tCdf, tPpf: tPpf, tailDependence: tailDependence,
     parseSeries: parseSeries, parseBand: parseBand, parseRate: parseRate, exampleData: exampleData, exampleText: exampleText, analyze: analyze };
 })();
@@ -3690,6 +3726,13 @@ if (typeof module !== "undefined") module.exports = QR;
         return [a.name, String(a.points), num(a.sharpe, 2), num(a.sortino, 2), pct(a.max_drawdown, 1)];
       })));
     add(out, assets);
+    var mb = block("ESTIMACIÓN", "Volatilidad, VaR, CVaR y Beta",
+      "Volatilidad: cuánto se mueve en un año. VaR 95%: en 95 de cada 100 días la pérdida no pasó de esta cifra. CVaR: cuánto se perdió en promedio en el 5% de días peores. Beta: cuánto se mueve por cada 1% de " + res.betaBase + " (la primera serie que pegaste).",
+      "salen de la ventana que pegaste, con datos diarios; no son un límite a lo que puedes perder. La Beta cambia si eliges otra referencia.");
+    add(mb, table(["Activo", "Ventana", "Volatilidad anual", "VaR 1 día", "CVaR 1 día", "Beta"], res.assets.map(function (a) {
+      return [a.name, a.retornos + " retornos diarios", pct(a.volatilidad, 1), pct(a["var"], 2), pct(a.cvar, 2), num(a.beta, 2)];
+    })));
+    add(out, mb);
     var pb = block("SIMULACIÓN", "HRP vs Markowitz vs peso igual",
       "Tres formas de repartir el dinero entre tus activos, probadas hacia adelante: cada reparto se calcula solo con datos anteriores y luego se mide en los días siguientes. HRP agrupa activos parecidos; Markowitz busca la menor varianza; peso igual reparte parejo.",
       "depende del periodo elegido, no incluye comisiones, impuestos ni deslizamiento y solo usa posiciones largas. Ganar en el pasado no asegura nada.");
@@ -3742,7 +3785,9 @@ if (typeof module !== "undefined") module.exports = QR;
         ["Dependencia de cola, t-cópula", pct(c.lambda_l_t, 1)], ["Dependencia de cola, gaussiana", pct(c.lambda_l_gauss, 1)],
         ["Mejor ajuste", c.mejor === "t" ? "t-cópula" : "gaussiana"], ["Caen juntos (peores días)", pct(c.caen_juntos, 1) + " de " + c.dias_malos + " días"]]));
     }
+    if (res.copula && res.copula.caen_juntos !== null) add(cb, el("p", "", "En simple: en los peores días de " + res.copulaPair[0] + ", " + res.copulaPair[1] + " también estuvo en sus peores " + pct(res.copula.caen_juntos, 0) + " de las veces."));
     if (res.scatter) add(cb, scatter(res.scatter, res.copulaPair));
+    (res.alertScatter || []).forEach(function (s) { add(cb, scatter(s, s.par)); });
     add(out, cb);
     var ab = block("ESTIMACIÓN", "Alerta de diversificación falsa",
       "Revisa todos los pares. Si el modelo (λ_L) o lo que pasó en tus datos (caen juntos) llega a " + pct(0.25, 0) + ", tener los dos puede protegerte menos de lo que parece. Trata todas las series que pegaste como posiciones grandes.",

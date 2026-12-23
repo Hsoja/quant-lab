@@ -1247,7 +1247,7 @@ def _site_header() -> str:
         <a href="#cartera">Cartera</a>
         <a href="#riesgo">Riesgo</a><a href="#bonos">Bonos</a>
         <a href="#diario">Diario</a>
-        <a href="#como-funciona">Aprender</a>
+        <a href="#aprender">Aprender</a>
       </nav>
       <span class="clock"><span class="dot-live" aria-hidden="true"></span><span id="clock">--:--:-- UTC</span></span>
       <span class="pill">Solo investigación</span>
@@ -1484,7 +1484,7 @@ def _hero(empresa_ejemplo: str, filing_doc_id: str, generated_at: datetime, veri
     </div>
     <nav class="wrap hero-tabs" aria-label="Accesos rápidos">
       <a href="#prueba">Evaluar</a>
-      <a href="#como-funciona">Aprender</a>
+      <a href="#aprender">Aprender</a>
       <a href="#cartera">Cartera</a>
       <a href="#diario">Diario</a>
     </nav>
@@ -1765,7 +1765,7 @@ def build_html_report(
     tools_top = tools_bottom = data_divs = ""
     if items:
         tools_top = sections.search_section() + sections.evaluator_section(_flow_stepper())
-        tools_bottom = sections.modules_section() + sections.portfolio_section() + sections.risk_section() + sections.bond_section()
+        tools_bottom = sections.modules_section() + sections.portfolio_section() + sections.risk_section() + sections.bond_section() + sections.learn_section()
         data_divs = _data_div("evaluator-data", items) + _data_div(
             "cited-data", _cited_data(empresa_ejemplo, filing_doc_id, report_date, verified, cagr, companies)
         )

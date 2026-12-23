@@ -49,6 +49,27 @@ var QR = (function () {
     return worst;
   }
 
+  function allFinite(v) { return v.every(isNum); }
+  function volatility(r) {
+    if (r.length < MIN_RETURNS || !allFinite(r)) return null;
+    var mean = sum(r) / r.length;
+    return Math.sqrt(sum(r.map(function (x) { return (x - mean) * (x - mean); })) / (r.length - 1) * PERIODS_PER_YEAR);
+  }
+  var VAR_MIN_RETURNS = 100; // con menos, el 5% peor son muy pocos días
+  function varCvar(r) {
+    if (r.length < VAR_MIN_RETURNS || !allFinite(r)) return null;
+    var tail = r.slice().sort(function (a, b) { return a - b; }).slice(0, Math.floor(r.length * 5 / 100));
+    return { "var": Math.max(0, -tail[tail.length - 1]), cvar: Math.max(0, -sum(tail) / tail.length), dias_cola: tail.length };
+  }
+  function beta(asset, market) {
+    var n = asset.length;
+    if (n !== market.length || n < MIN_RETURNS || !allFinite(asset) || !allFinite(market)) return null;
+    var ma = sum(asset) / n, mm = sum(market) / n;
+    var v = sum(market.map(function (m) { return (m - mm) * (m - mm); }));
+    if (v / (n - 1) < 1e-12) return null;
+    return sum(asset.map(function (a, i) { return (a - ma) * (market[i] - mm); })) / v;
+  }
+
   // ---------- calc/portfolio.py ----------
   function covariance(rets) {
     var n = rets[0].length;
@@ -587,10 +608,15 @@ var QR = (function () {
     if (!band.ok) return band;
     var names = Object.keys(ps.series);
     var out = { ok: true, assets: [], portfolio: null, har: null, copula: null, alert: null, cluster: null, scatter: null, notes: [] };
+    var base = simpleReturns(ps.series[names[0]]);
+    out.betaBase = names[0];
     names.forEach(function (n) {
       var r = simpleReturns(ps.series[n]);
+      var vc = r ? varCvar(r) : null;
       out.assets.push({ name: n, points: ps.series[n].length,
-        sharpe: r ? sharpe(r, rate.value) : null, sortino: r ? sortino(r, rate.value) : null, max_drawdown: maxDrawdown(ps.series[n]) });
+        sharpe: r ? sharpe(r, rate.value) : null, sortino: r ? sortino(r, rate.value) : null, max_drawdown: maxDrawdown(ps.series[n]),
+        volatilidad: r ? volatility(r) : null, "var": vc ? vc["var"] : null, cvar: vc ? vc.cvar : null,
+        beta: r && base && names.length > 1 ? beta(r, base) : null, retornos: r ? r.length : 0 });
     });
     if (names.length >= 2) {
       out.portfolio = compare(ps.series, 120, 21, rate.value);
@@ -602,6 +628,11 @@ var QR = (function () {
       names.forEach(function (n) { all[n] = simpleReturns(ps.series[n]); });
       var sameLength = names.every(function (n) { return ps.series[n].length === ps.series[names[0]].length; });
       out.alert = sameLength ? diversificationAlert(all) : null;
+      out.alertScatter = !out.alert ? [] : out.alert.pares.filter(function (p) {
+        return p.alerta && !(p.a === names[0] && p.b === names[1]);
+      }).slice(0, 3).map(function (p) {
+        return { par: [p.a, p.b], u: pseudoObservations(all[p.a]), v: pseudoObservations(all[p.b]) };
+      });
       if (sameLength && names.every(function (n) { return all[n] !== null; })) {
         var cov = covariance(names.map(function (n) { return all[n]; }));
         if (cov.every(function (row, i) { return row[i] >= 1e-12; })) {
@@ -629,7 +660,7 @@ var QR = (function () {
 
   return { NV: NV, simpleReturns: simpleReturns, sharpe: sharpe, sortino: sortino, maxDrawdown: maxDrawdown,
     covariance: covariance, hrpWeights: hrpWeights, minVarianceWeights: minVarianceWeights, equalWeights: equalWeights, compare: compare,
-    clusterTree: clusterTree, correlation: correlation, parkinson: parkinson, evaluateHar: evaluateHar, fitGarch: fitGarch, compareWithHar: compareWithHar,
+    volatility: volatility, varCvar: varCvar, beta: beta, clusterTree: clusterTree, correlation: correlation, parkinson: parkinson, evaluateHar: evaluateHar, fitGarch: fitGarch, compareWithHar: compareWithHar,
     evaluateBond: evaluateBond, analyzeBond: analyzeBond, diversificationAlert: diversificationAlert, tCdf: tCdf, tPpf: tPpf, tailDependence: tailDependence,
     parseSeries: parseSeries, parseBand: parseBand, parseRate: parseRate, exampleData: exampleData, exampleText: exampleText, analyze: analyze };
 })();

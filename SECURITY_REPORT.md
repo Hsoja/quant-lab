@@ -621,3 +621,9 @@ Mapa de correlación antes y después de ordenar, dendrograma, HAR contra lo ocu
 SVG creado con `createElementNS`/`textContent`: sin `innerHTML`, estilos en línea nuevos, red ni dependencias; CSP sin cambios.
 El árbol se calcula con el mismo código que ordena HRP (paridad Python/JS probada). Probado en Chromium a 375 y 1280 px.
 No verificado: datos reales, celular físico, Safari, Firefox, ZAP, lector de pantalla.
+
+## Volatilidad, VaR/CVaR, Beta y sección Aprender (2026-12-22)
+
+Cálculos nuevos en `calc/risk.py` y su copia en `risk.js` (paridad probada). VaR/CVaR históricos al 95% de un día,
+mínimo 100 retornos; Beta contra la primera serie pegada. La sección Aprender es HTML fijo, sin entradas. El
+rebalanceador dice "Subir/Bajar" en vez de "Comprar/Vender". Sin red ni dependencias nuevas.
