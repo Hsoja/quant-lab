@@ -48,4 +48,4 @@ def test_shell_uses_no_forbidden_apis_and_headers_block_framing(site):
     shell = (ROOT / "report" / "redesign" / "shell.js").read_text(encoding="utf-8")
     assert not re.search(r"innerHTML|eval\(|fetch\(|XMLHttpRequest|WebSocket|localStorage|document\.cookie", shell)
     headers = (ROOT / "site" / "_headers").read_text(encoding="utf-8")
-    assert "frame-ancestors 'none'" in headers and "nosniff" in headers
+    assert "frame-ancestors 'none'" in headers and "nosniff" in headers and "Strict-Transport-Security" in headers

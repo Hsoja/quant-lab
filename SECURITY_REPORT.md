@@ -710,3 +710,39 @@ Solo presentación: la lógica sale del mismo `build()` y el script es el mismo,
 - Sin verificar: celular físico, Safari real, lector de pantalla, ZAP sobre las páginas nuevas.
 - pytest 320 (1 omitida) y 406; bandit y semgrep sin hallazgos.
 - CodeQL en el PR #48: 2 avisos de expresión regular corregidos; 1 en `site/quant.js` (`src.href = c.url`) es código que ya estaba en `main`, ahora analizado por ser archivo aparte. Solo acepta `https://www.sec.gov/` y los datos vienen de la propia página: falso positivo, queda abierto para que la dueña lo descarte.
+
+## Rediseño: Inicio según la maqueta y asistente nuevo (2026-12-23, rama feat/redesign-pages, MODO A)
+
+Solo presentación. Cambios: Inicio como la maqueta (botón «Comenzar» que solo enlaza a Evaluar; las sugerencias,
+el aviso y el resultado del buscador aparecen al usarlo), asistente con aro y etiqueta, aviso visual al pulsar, y
+cabecera `Strict-Transport-Security` en `site/_headers`.
+
+- pytest 320 (1 omitida) y 406; bandit y semgrep sin hallazgos; gitleaks sobre todo el historial sin hallazgos.
+- pip-audit: `requirements.txt`, `requirements-ci.lock` y `backend-python` sin avisos; `requirements-dev.txt` mantiene QL-DEV-1.
+- 34 de 34 funciones iguales a la hoja original (sin contar que el botón ahora dice «Analizar»).
+- En vivo (`hsoja-quant-lab.pages.dev`): texto HTML en los campos y el asistente, 0 elementos inyectados y 0 peticiones externas; `.env`, `.env.backup`, `db.sql`, `.git/config` dan 404; http redirige a https.
+- Diff revisado: sin `innerHTML`, `eval`, `fetch`, direcciones externas ni almacenamiento nuevos.
+
+### Lista de 27 puntos (rama del rediseño)
+
+N/A por no haber servidor o llaves: 01, 03, 05, 08, 09, 10, 12, 13, 15, 16, 17, 18, 19, 20, 25.
+
+| # | Control | Probado | Evidencia |
+| --- | --- | --- | --- |
+| 02 | Llaves fuera del navegador (C) | SÍ | búsqueda de patrones en `site/`: 0; gitleaks |
+| 04 | HTTPS (A) | SÍ | http responde 301 a https |
+| 06 | Validación de entradas (A) | SÍ | `tests/test_evaluate.py`, `tests/test_risk_parity.py` |
+| 07 | XSS (A) | SÍ | prueba en vivo en WebKit |
+| 11 | Variables de entorno (C) | SÍ | la página no usa ninguna |
+| 14 | Cabeceras (M) | SÍ | `curl -I` en pages.dev; en github.io sigue QL-HDR-1 |
+| 21 | Dependencias (M) | NO | la app sin avisos; desarrollo con QL-DEV-1 |
+| 22 | Paquetes sin uso (M) | SÍ | el rediseño no añade paquetes |
+| 23 | Archivos expuestos (A) | SÍ | 404 en vivo |
+| 24 | Historial de Git (C) | SÍ | `gitleaks git --log-opts=--all` |
+| 26 | Revisión a fondo (A) | SÍ | diff contra `main` |
+| 27 | Pruebas e informe (A) | SÍ | este archivo |
+
+Conteo: Probado SÍ 11 · NO 1 · NO VERIFICADO 0 · N/A 15 (total 27). Ningún punto crítico o alto pendiente.
+
+**Sin verificar:** OWASP ZAP sobre las páginas nuevas, lector de pantalla y uso de los botones en un celular físico.
+**Veredicto: 🟡** aprobado con riesgos (QL-DEV-1 y lo no verificado), a la espera de la aprobación de la dueña.
