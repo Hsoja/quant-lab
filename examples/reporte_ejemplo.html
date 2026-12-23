@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-n5Wq+nlokhiFg+7AHsBXz8bi48EtbvQLYC1FZFGATxA='; img-src 'none'; require-trusted-types-for 'script'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-EE1apbtVo3mla27QnAMRry/UV48QFmcwrowu4cz45/4='; img-src 'none'; require-trusted-types-for 'script'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0B1A33">
 <title>SPGI — Reporte Quant Lab</title>
@@ -641,6 +641,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
 .origen-sim { background: #fffbe6; color: #c2410c; border: 2px solid #ea580c; }
 .origen-est { border: 2px dashed #64748b; color: #334155; }
 .risk-block { border-top: 1px solid var(--line); padding-top: 12px; }
+.grafica { margin: 12px 0; max-width: 460px; } .grafica svg { display: block; width: 100%; height: auto; } .grafica figcaption { font-weight: 700; margin-bottom: 4px; }
 .risk-engana { color: #7c2d12; font-size: .88rem; }
 #risk-series { min-height: 120px; width: 100%; font-family: var(--mono); font-size: .8rem; }
 #risk-band { min-height: 70px; width: 100%; font-family: var(--mono); font-size: .8rem; }
@@ -662,14 +663,14 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
         Quant <span class="lab">Lab</span>
       </span>
       <nav class="nav" aria-label="Secciones">
-        <a href="#prueba">Evaluar</a>
+        <a href="#prueba">Evaluar</a><a href="#tipos">Tipos</a>
         <a href="#reporte">Monitor</a>
         <a href="#simulacion">Monte Carlo</a>
         <a href="#modulos">Herramientas</a>
         <a href="#cartera">Cartera</a>
         <a href="#riesgo">Riesgo</a><a href="#bonos">Bonos</a>
         <a href="#diario">Diario</a>
-        <a href="#como-funciona">Aprender</a>
+        <a href="#aprender">Aprender</a>
       </nav>
       <span class="clock"><span class="dot-live" aria-hidden="true"></span><span id="clock">--:--:-- UTC</span></span>
       <span class="pill">Solo investigación</span>
@@ -700,7 +701,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
     </div>
     <nav class="wrap hero-tabs" aria-label="Accesos rápidos">
       <a href="#prueba">Evaluar</a>
-      <a href="#como-funciona">Aprender</a>
+      <a href="#aprender">Aprender</a>
       <a href="#cartera">Cartera</a>
       <a href="#diario">Diario</a>
     </nav>
@@ -716,7 +717,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
         <li><span class="ico ico-info">ƒ</span><span>1 derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
         <li><span class="ico ico-warn">!</span><span>1 sin verificar: falta la cita o confirmar la sección.</span></li>
       </ul>
-      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-23 03:47 UTC</p>
+      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-23 14:16 UTC</p>
     </aside>
   </section>
   <main class="wrap">
@@ -766,6 +767,20 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
       </details>
       <p id="evaluator-error" class="sin-fuente" role="alert" hidden></p>
       <div id="evaluator-result" aria-live="polite"></div>
+    </section>
+    <section class="panel" id="tipos" aria-labelledby="tipos-title">
+      <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
+      <h2 id="tipos-title">Evaluar por tipo de activo</h2>
+      <p class="section-intro">Cada tipo tiene sus propias reglas. Lo que dejes vacío queda <strong>NO VERIFICADO</strong>. Nada se envía.</p>
+      <label class="try-it-label" for="kind-select">Tipo de activo</label>
+      <select id="kind-select"><option value="accion">Acción</option><option value="etf">ETF</option><option value="bono">Bono</option><option value="cripto">Cripto</option><option value="divisa">Divisa</option><option value="seguro">Seguro</option></select>
+      <p id="kind-note" class="section-intro"></p>
+      <div id="kind-fields" class="row"></div>
+      <label class="try-it-label" for="kind-source">Fuente y fecha de tus datos (no escribas datos personales)</label>
+      <input id="kind-source" type="text" maxlength="200" autocomplete="off" placeholder="Ej. reporte anual 2025">
+      <div class="chips-row"><button type="button" class="btn" id="kind-run">Evaluar</button></div>
+      <p id="kind-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="kind-result" aria-live="polite"></div>
     </section>
     <section class="layer layer-a" id="reporte">
       <span class="layer-tag">CAPA A · HECHOS VERIFICADOS</span>
@@ -969,6 +984,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
           <div class="field"><label for="mc-days">Días de mercado</label><input id="mc-days" type="number" step="1" min="1" max="756" value="252"></div>
           <div class="field"><label for="mc-paths">Simulaciones</label><input id="mc-paths" type="number" step="100" min="100" max="5000" value="2000"></div>
           <div class="field"><label for="mc-capital">Capital simulado (US$)</label><input id="mc-capital" type="number" step="any" min="0" value="1000"></div>
+          <div class="field"><label for="mc-contrib">Aportación mensual (US$)</label><input id="mc-contrib" type="number" step="any" min="0" value="0"></div>
           <div class="field"><label for="mc-seed">Semilla (reproducible)</label><input id="mc-seed" type="number" step="1" value="42"></div>
         </div>
       </div>
@@ -1085,6 +1101,11 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
       <p id="bond-error" class="sin-fuente" role="alert" hidden></p>
       <div id="bond-result" aria-live="polite"></div>
     </section>
+    <section class="panel" id="aprender" aria-labelledby="aprender-title">
+      <h2 id="aprender-title">Aprender: cada fórmula en simple</h2>
+      <p class="section-intro">Los números de los ejemplos son inventados para explicar.</p>
+      <h3>Riesgo</h3><details class="modulo"><summary>Sharpe</summary><p>Cuánto rindió por cada unidad de vaivén.</p><p><strong>Fórmula:</strong> (rendimiento − tasa libre de riesgo) / volatilidad</p><p><strong>Ejemplo:</strong> rinde 10%, la tasa es 4% y la volatilidad 12%: (10 − 4) / 12 = 0.5.</p><p class="risk-engana">Cuándo engaña: castiga igual las subidas y las bajadas.</p></details><details class="modulo"><summary>Sortino</summary><p>Como Sharpe, pero solo cuenta los vaivenes hacia abajo.</p><p><strong>Fórmula:</strong> (rendimiento − tasa libre de riesgo) / desviación de las bajadas</p><p><strong>Ejemplo:</strong> (10 − 4) / 8 = 0.75.</p><p class="risk-engana">Cuándo engaña: con pocos días malos la cifra sale muy alta.</p></details><details class="modulo"><summary>Caída máxima</summary><p>La peor bajada desde un máximo.</p><p><strong>Fórmula:</strong> 1 − valle / máximo anterior</p><p><strong>Ejemplo:</strong> 100 → 120 → 90 → 110: la peor caída es 1 − 90/120 = 25%.</p><p class="risk-engana">Cuándo engaña: solo mide lo que ya pasó.</p></details><details class="modulo"><summary>Volatilidad</summary><p>Cuánto se mueve el precio en un año.</p><p><strong>Fórmula:</strong> desviación de los retornos diarios × √252</p><p><strong>Ejemplo:</strong> 1% diario × √252 ≈ 15.9% al año.</p><p class="risk-engana">Cuándo engaña: en periodos tranquilos sale baja y luego sube de golpe.</p></details><details class="modulo"><summary>VaR y CVaR</summary><p>VaR: el borde del 5% de días peores. CVaR: el promedio de esos días.</p><p><strong>Fórmula:</strong> VaR = pérdida del último día del 5% peor; CVaR = promedio de ese 5%</p><p><strong>Ejemplo:</strong> en 100 días, los 5 peores son −6, −5, −4, −3 y −3%: VaR 3%, CVaR 4.2%.</p><p class="risk-engana">Cuándo engaña: una crisis puede ser peor que todo lo visto en la ventana.</p></details><details class="modulo"><summary>Beta</summary><p>Cuánto se mueve el activo cuando se mueve la referencia.</p><p><strong>Fórmula:</strong> covarianza(activo, referencia) / varianza(referencia)</p><p><strong>Ejemplo:</strong> 0.00012 / 0.0001 = 1.2.</p><p class="risk-engana">Cuándo engaña: cambia con la referencia y con la ventana.</p></details><details class="modulo"><summary>HAR</summary><p>El vaivén de mañana se parece al de ayer, la semana y el mes.</p><p><strong>Fórmula:</strong> RV(t+1) = c + b_d·día + b_w·semana + b_m·mes</p><p><strong>Ejemplo:</strong> c = 0, b_d = 0.4, b_w = 0.3, b_m = 0.2 con 2, 1.5 y 1%: 0.8 + 0.45 + 0.2 = 1.45%.</p><p class="risk-engana">Cuándo engaña: no anticipa noticias ni saltos.</p></details><details class="modulo"><summary>GARCH(1,1)</summary><p>Un día movido sube el vaivén esperado y luego se calma.</p><p><strong>Fórmula:</strong> var(mañana) = ω + α·retorno² + β·var(hoy)</p><p><strong>Ejemplo:</strong> ω = 0.00001, α = 0.10, β = 0.80, retorno 2%, var(hoy) 0.0001: 0.00013.</p><p class="risk-engana">Cuándo engaña: aquí se ajusta con una rejilla aproximada.</p></details><details class="modulo"><summary>Cópula y dependencia de cola</summary><p>Mira si dos activos caen juntos en los días malos.</p><p><strong>Fórmula:</strong> λ_L = 2 · t_{ν+1}( −√((ν+1)(1−ρ)/(1+ρ)) )</p><p><strong>Ejemplo:</strong> ρ = 0.8 y ν = 4 dan λ_L cerca de 49%.</p><p class="risk-engana">Cuándo engaña: hay muy pocos días malos para medirlo con precisión.</p></details><h3>Cartera y simulación</h3><details class="modulo"><summary>Correlación y dendrograma</summary><p>Agrupa los activos que se mueven parecido.</p><p><strong>Fórmula:</strong> distancia = √((1 − correlación) / 2)</p><p><strong>Ejemplo:</strong> correlación 0.5 da distancia 0.5.</p><p class="risk-engana">Cuándo engaña: las correlaciones suben en las crisis.</p></details><details class="modulo"><summary>HRP</summary><p>Reparte entre familias de activos según su riesgo, sin invertir la matriz.</p><p><strong>Fórmula:</strong> peso de un grupo = 1 − su varianza / (suma de varianzas de los dos grupos)</p><p><strong>Ejemplo:</strong> vaivén 10% y 20% (varianzas 0.01 y 0.04): 80% y 20%.</p><p class="risk-engana">Cuándo engaña: depende del periodo usado para medir.</p></details><details class="modulo"><summary>Markowitz (mínima varianza)</summary><p>El reparto que menos se habría movido.</p><p><strong>Fórmula:</strong> minimizar wᵀ·Σ·w con pesos ≥ 0 que suman 1</p><p><strong>Ejemplo:</strong> dos activos sin relación con varianzas 0.01 y 0.04: 80% y 20%.</p><p class="risk-engana">Cuándo engaña: es muy sensible a errores en las covarianzas.</p></details><details class="modulo"><summary>Peso igual</summary><p>La línea base: repartir parejo.</p><p><strong>Fórmula:</strong> peso = 1 / número de activos</p><p><strong>Ejemplo:</strong> 4 activos: 25% cada uno.</p><p class="risk-engana">Cuándo engaña: ignora el riesgo de cada uno.</p></details><details class="modulo"><summary>Monte Carlo</summary><p>Miles de caminos posibles: P5, P50 y P95.</p><p><strong>Fórmula:</strong> S(t+1) = S(t)·exp((μ − σ²/2)·dt + σ·√dt·Z)</p><p><strong>Ejemplo:</strong> con 1000 caminos, P5 es el resultado que solo 50 no alcanzan.</p><p class="risk-engana">Cuándo engaña: son escenarios, no predicción; subestima caídas extremas.</p></details><h3>Evaluar</h3><details class="modulo"><summary>P/E trailing y forward</summary><p>Años de ganancia que pagas: con lo ya ganado o con lo que se espera ganar.</p><p><strong>Fórmula:</strong> precio / EPS</p><p><strong>Ejemplo:</strong> precio 100 y EPS 5: 20. Con EPS esperado 6: 16.7.</p><p class="risk-engana">Cuándo engaña: el forward depende de una predicción que puede fallar.</p></details><details class="modulo"><summary>Crecimiento implícito</summary><p>Cuánto espera la estimación que crezca la ganancia.</p><p><strong>Fórmula:</strong> EPS forward / EPS trailing − 1</p><p><strong>Ejemplo:</strong> 6 / 5 − 1 = 20%.</p><p class="risk-engana">Cuándo engaña: una ganancia única en el año pasado lo distorsiona.</p></details><details class="modulo"><summary>Deuda / EBITDA</summary><p>Años de ganancia operativa para pagar la deuda.</p><p><strong>Fórmula:</strong> deuda total / EBITDA</p><p><strong>Ejemplo:</strong> 600 / 200 = 3.</p><p class="risk-engana">Cuándo engaña: EBITDA no es efectivo.</p></details><details class="modulo"><summary>ROE</summary><p>Ganancia sobre el dinero de los dueños.</p><p><strong>Fórmula:</strong> utilidad neta / patrimonio</p><p><strong>Ejemplo:</strong> 50 / 400 = 12.5%.</p><p class="risk-engana">Cuándo engaña: mucha deuda puede inflarlo.</p></details><details class="modulo"><summary>Margen neto</summary><p>Lo que queda de cada dólar vendido.</p><p><strong>Fórmula:</strong> utilidad neta / ingresos</p><p><strong>Ejemplo:</strong> 50 / 500 = 10%.</p><p class="risk-engana">Cuándo engaña: cambia mucho entre sectores.</p></details><details class="modulo"><summary>Flujo de caja libre</summary><p>Efectivo que sobra después de invertir.</p><p><strong>Fórmula:</strong> flujo operativo − capex</p><p><strong>Ejemplo:</strong> 90 − 30 = 60.</p><p class="risk-engana">Cuándo engaña: se puede subir un año recortando inversión.</p></details><details class="modulo"><summary>Crecimiento de ingresos</summary><p>Si vende más que antes.</p><p><strong>Fórmula:</strong> ingresos / ingresos anteriores − 1</p><p><strong>Ejemplo:</strong> 550 / 500 − 1 = 10%.</p><p class="risk-engana">Cuándo engaña: puede venir de compras de otras empresas.</p></details><details class="modulo"><summary>Bonos: rendimiento y duración</summary><p>Lo que rinde y cuánto se mueve si cambian las tasas.</p><p><strong>Fórmula:</strong> precio = suma de pagos / (1 + r)^t; duración modificada = Macaulay / (1 + r)</p><p><strong>Ejemplo:</strong> comprado a su valor nominal con cupón 5%, rinde 5%.</p><p class="risk-engana">Cuándo engaña: si el emisor no paga, el rendimiento real es otro.</p></details><details class="modulo"><summary>Calidad crediticia</summary><p>La nota que una agencia da a quien debe el dinero.</p><p><strong>Fórmula:</strong> BBB- o mejor se llama grado de inversión</p><p><strong>Ejemplo:</strong> A pasa; BB no pasa.</p><p class="risk-engana">Cuándo engaña: las agencias pueden llegar tarde.</p></details><details class="modulo"><summary>Cripto: liquidez</summary><p>Si podrías salir sin mover el precio.</p><p><strong>Fórmula:</strong> tu monto / volumen diario</p><p><strong>Ejemplo:</strong> 1 000 sobre 500 000 al día = 0.2%.</p><p class="risk-engana">Cuándo engaña: el volumen puede estar inflado o desaparecer.</p></details><details class="modulo"><summary>Divisas: diferencial</summary><p>La diferencia de interés entre las dos monedas.</p><p><strong>Fórmula:</strong> tasa que compras − tasa que vendes</p><p><strong>Ejemplo:</strong> 5% − 3% = 2 puntos.</p><p class="risk-engana">Cuándo engaña: un movimiento del tipo de cambio puede borrar ese interés.</p></details><details class="modulo"><summary>Seguros: costo frente a cobertura</summary><p>Cuánto pagas por la protección.</p><p><strong>Fórmula:</strong> prima anual / cobertura</p><p><strong>Ejemplo:</strong> 600 / 100 000 = 0.6%.</p><p class="risk-engana">Cuándo engaña: no dice nada de las exclusiones; hay que leerlas.</p></details>
+    </section>
     <section class="layer" id="diario" aria-labelledby="diary-title">
       <div class="diary">
         <p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>
@@ -1197,7 +1218,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
   
   <nav class="bottom-nav" aria-label="Menú">
     <a href="#prueba"><span aria-hidden="true">🔎</span>Evaluar</a>
-    <a href="#como-funciona"><span aria-hidden="true">🎓</span>Aprender</a>
+    <a href="#aprender"><span aria-hidden="true">🎓</span>Aprender</a>
     <a href="#cartera"><span aria-hidden="true">💼</span>Cartera</a>
     <a href="#diario"><span aria-hidden="true">📓</span>Diario</a>
   </nav>
@@ -1306,25 +1327,38 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
     for (var i = 0; i <= nPoints; i++) stepIdx.push(Math.round((i * p.days) / nPoints));
     var series = stepIdx.map(function () { return new Float64Array(p.paths); });
     var finals = new Float64Array(p.paths);
+    // Aportación cada 21 días de mercado (~1 mes): compra al precio simulado de ese día.
+    var contrib = p.contrib > 0 ? p.contrib : 0;
+    var values = contrib ? stepIdx.map(function () { return new Float64Array(p.paths); }) : null;
+    var finalValues = contrib ? new Float64Array(p.paths) : null;
     for (var path = 0; path < p.paths; path++) {
       var logS = Math.log(p.s0);
       series[0][path] = p.s0;
+      var units = contrib ? p.capital / p.s0 : 0;
+      if (contrib) values[0][path] = p.capital;
       var k = 1;
       for (var d = 1; d <= p.days; d++) {
         logS += drift + vol * gaussian(rng);
+        if (contrib && d % 21 === 0) units += contrib / Math.exp(logS);
         if (d === stepIdx[k]) {
           series[k][path] = Math.exp(logS);
+          if (contrib) values[k][path] = units * Math.exp(logS);
           k++;
         }
       }
       finals[path] = Math.exp(logS);
+      if (contrib) finalValues[path] = units * finals[path];
     }
-    return { params: p, stepIdx: stepIdx, series: series, finals: finals };
+    return { params: p, stepIdx: stepIdx, series: series, finals: finals, values: values, finalValues: finalValues };
   }
   function summarize(sim) {
     var p = sim.params;
     var scale = p.capital / p.s0;
-    var values = Array.prototype.slice.call(sim.finals).map(function (x) { return x * scale; });
+    // Con aportaciones, ganar o perder se mide contra TODO lo puesto (inicial + aportaciones).
+    var contribs = sim.finalValues ? Math.floor(p.days / 21) : 0;
+    var invested = p.capital + (contribs ? contribs * p.contrib : 0);
+    var values = sim.finalValues ? Array.prototype.slice.call(sim.finalValues)
+      : Array.prototype.slice.call(sim.finals).map(function (x) { return x * scale; });
     values.sort(function (a, b) { return a - b; });
     var n = values.length;
     function share(pred) {
@@ -1334,8 +1368,9 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
     }
     var p5 = percentile(values, 0.05);
     var priceValues = Array.prototype.slice.call(sim.finals).sort(function (a, b) { return a - b; });
-    var bands = sim.series.map(function (col) {
-      var s = Array.prototype.slice.call(col).map(function (x) { return x * scale; });
+    var cols = sim.values || sim.series.map(function (col) { return Array.prototype.slice.call(col).map(function (x) { return x * scale; }); });
+    var bands = cols.map(function (col) {
+      var s = Array.prototype.slice.call(col);
       s.sort(function (a, b) { return a - b; });
       return [0.05, 0.25, 0.5, 0.75, 0.95].map(function (q) { return percentile(s, q); });
     });
@@ -1353,21 +1388,22 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
     });
     var samplePaths = [];
     for (var s = 0; s < Math.min(25, p.paths); s++) {
-      samplePaths.push(sim.series.map(function (col) { return col[s] * scale; }));
+      samplePaths.push(cols.map(function (col) { return col[s]; }));
     }
     return {
-      capital: p.capital,
+      capital: invested,
+      contribs: contribs,
       s0: p.s0,
-      pUp: share(function (v) { return v > p.capital; }),
-      pLoss10: share(function (v) { return v < p.capital * 0.9; }),
-      pGain20: share(function (v) { return v > p.capital * 1.2; }),
+      pUp: share(function (v) { return v > invested; }),
+      pLoss10: share(function (v) { return v < invested * 0.9; }),
+      pGain20: share(function (v) { return v > invested * 1.2; }),
       p5: p5,
       p50: percentile(values, 0.5),
       p95: percentile(values, 0.95),
       priceP5: percentile(priceValues, 0.05),
       priceP50: percentile(priceValues, 0.5),
       priceP95: percentile(priceValues, 0.95),
-      var95: Math.max(0, p.capital - p5),
+      var95: Math.max(0, invested - p5),
       bands: bands,
       stepIdx: sim.stepIdx,
       samplePaths: samplePaths,
@@ -1390,6 +1426,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
       days: document.getElementById("mc-days"),
       paths: document.getElementById("mc-paths"),
       capital: document.getElementById("mc-capital"),
+      contrib: document.getElementById("mc-contrib"),
       seed: document.getElementById("mc-seed")
     };
     var errorEl = document.getElementById("mc-error");
@@ -1456,7 +1493,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
       var p = {
         s0: num("s0"), mu: num("mu") / 100, sigma: num("sigma") / 100,
         days: Math.round(num("days")), paths: Math.round(num("paths")),
-        capital: num("capital"), seed: Math.round(num("seed"))
+        capital: num("capital"), contrib: num("contrib"), seed: Math.round(num("seed"))
       };
       var problems = [];
       if (!(p.s0 > 0 && p.s0 <= 1e7)) problems.push("Precio inicial: entre 0 y 10,000,000.");
@@ -1465,6 +1502,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
       if (!(p.days >= 1 && p.days <= 756)) problems.push("Días: entre 1 y 756.");
       if (!(p.paths >= 100 && p.paths <= 5000)) problems.push("Simulaciones: entre 100 y 5,000.");
       if (!(p.capital > 0 && p.capital <= 1e9)) problems.push("Capital: entre 0 y 1,000,000,000.");
+      if (!(p.contrib >= 0 && p.contrib <= 1e8)) problems.push("Aportación: entre 0 y 100,000,000.");
       if (!isFinite(p.seed)) problems.push("Semilla: un número entero.");
       return { p: p, problems: problems };
     }
@@ -1550,10 +1588,10 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
       var riskRow = el("div", "mc-stats");
       riskRow.appendChild(statCard("Prob. de perder más de 10%", pctText(s.pLoss10), "Riesgo primero", "mc-risk"));
       riskRow.appendChild(statCard("Pérdida en el peor 5% (VaR 95%)", usd(s.var95), "Simulada, no garantizada", "mc-risk"));
-      riskRow.appendChild(statCard("Prob. de terminar arriba", pctText(s.pUp), "Valor final > capital inicial"));
+      riskRow.appendChild(statCard("Prob. de terminar arriba", pctText(s.pUp), "Valor final > todo lo que pusiste"));
       riskRow.appendChild(statCard("Prob. de ganar más de 20%", pctText(s.pGain20), "Escenario optimista"));
       resultsEl.appendChild(riskRow);
-      resultsEl.appendChild(el("p", "section-intro", "Tu capital simulado (partiendo de " + usd(s.capital) + "):"));
+      resultsEl.appendChild(el("p", "section-intro", "Tu capital simulado (partiendo de " + usd(s.capital) + (s.contribs ? " en total, con " + s.contribs + " aportaciones de " + usd(p.contrib) : "") + "):"));
       var pr = el("div", "mc-stats mc-stats-3");
       pr.appendChild(statCard("P5 (escenario malo)", usd(s.p5), "5% termina por debajo"));
       pr.appendChild(statCard("P50 (mediana)", usd(s.p50), "La mitad termina por debajo"));
@@ -1570,7 +1608,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
       f1.appendChild(fanChart(s, p.days));
       resultsEl.appendChild(f1);
       var f2 = el("figure", "mc-figure");
-      f2.appendChild(el("figcaption", "", "Distribución del valor final (rojo: por debajo del capital inicial)"));
+      f2.appendChild(el("figcaption", "", "Distribución del valor final (rojo: por debajo de lo que pusiste)"));
       f2.appendChild(histChart(s));
       resultsEl.appendChild(f2);
       document.dispatchEvent(new CustomEvent("mc-updated"));
@@ -2313,7 +2351,7 @@ var QL = (function () {
     if (ch > 0.005 || cw > 0.005) { names.push("Efectivo"); h.Efectivo = Math.max(ch, 0); w.Efectivo = Math.max(cw, 0); }
     return names.map(function (n) {
       var a = h[n] || 0, b = w[n] || 0, diff = b - a;
-      var action = Math.abs(diff) < 0.5 ? "Mantener" : diff > 0 ? "Comprar" : "Vender";
+      var action = Math.abs(diff) < 0.5 ? "Mantener" : diff > 0 ? "Subir" : "Bajar";
       return { asset: n, have: a, want: b, diff: diff, action: action, amount: action === "Mantener" ? 0 : Math.abs(diff) / 100 * total };
     });
   }
@@ -2401,6 +2439,27 @@ var QR = (function () {
     return worst;
   }
 
+  function allFinite(v) { return v.every(isNum); }
+  function volatility(r) {
+    if (r.length < MIN_RETURNS || !allFinite(r)) return null;
+    var mean = sum(r) / r.length;
+    return Math.sqrt(sum(r.map(function (x) { return (x - mean) * (x - mean); })) / (r.length - 1) * PERIODS_PER_YEAR);
+  }
+  var VAR_MIN_RETURNS = 100; // con menos, el 5% peor son muy pocos días
+  function varCvar(r) {
+    if (r.length < VAR_MIN_RETURNS || !allFinite(r)) return null;
+    var tail = r.slice().sort(function (a, b) { return a - b; }).slice(0, Math.floor(r.length * 5 / 100));
+    return { "var": Math.max(0, -tail[tail.length - 1]), cvar: Math.max(0, -sum(tail) / tail.length), dias_cola: tail.length };
+  }
+  function beta(asset, market) {
+    var n = asset.length;
+    if (n !== market.length || n < MIN_RETURNS || !allFinite(asset) || !allFinite(market)) return null;
+    var ma = sum(asset) / n, mm = sum(market) / n;
+    var v = sum(market.map(function (m) { return (m - mm) * (m - mm); }));
+    if (v / (n - 1) < 1e-12) return null;
+    return sum(asset.map(function (a, i) { return (a - ma) * (market[i] - mm); })) / v;
+  }
+
   // ---------- calc/portfolio.py ----------
   function covariance(rets) {
     var n = rets[0].length;
@@ -2446,10 +2505,10 @@ var QR = (function () {
     }
     return w;
   }
-  function clusterOrder(corr) {
+  function clusterTree(corr) {
     var size = corr.length;
     var dist = corr.map(function (row, i) { return row.map(function (_v, j) { return Math.sqrt(Math.max(0, (1 - corr[i][j]) / 2)); }); });
-    var clusters = []; for (var i = 0; i < size; i++) clusters.push([i]);
+    var clusters = [], merges = []; for (var i = 0; i < size; i++) clusters.push([i]);
     while (clusters.length > 1) {
       var best = Infinity, ba = 0, bb = 1;
       for (var x = 0; x < clusters.length; x++) {
@@ -2459,11 +2518,13 @@ var QR = (function () {
           if (m < best) { best = m; ba = x; bb = y; }
         }
       }
+      merges.push({ a: clusters[ba], b: clusters[bb], distancia: best });
       var merged = clusters[ba].concat(clusters[bb]);
       clusters = clusters.filter(function (_c, k) { return k !== ba && k !== bb; }).concat([merged]);
     }
-    return clusters[0];
+    return { orden: clusters[0], uniones: merges };
   }
+  function clusterOrder(corr) { return clusterTree(corr).orden; }
   function clusterVariance(cov, items) {
     var inv = items.map(function (i) { return 1 / cov[i][i]; });
     var total = sum(inv);
@@ -2936,21 +2997,39 @@ var QR = (function () {
     var band = parseBand(bandText);
     if (!band.ok) return band;
     var names = Object.keys(ps.series);
-    var out = { ok: true, assets: [], portfolio: null, har: null, copula: null, alert: null, notes: [] };
+    var out = { ok: true, assets: [], portfolio: null, har: null, copula: null, alert: null, cluster: null, scatter: null, notes: [] };
+    var base = simpleReturns(ps.series[names[0]]);
+    out.betaBase = names[0];
     names.forEach(function (n) {
       var r = simpleReturns(ps.series[n]);
+      var vc = r ? varCvar(r) : null;
       out.assets.push({ name: n, points: ps.series[n].length,
-        sharpe: r ? sharpe(r, rate.value) : null, sortino: r ? sortino(r, rate.value) : null, max_drawdown: maxDrawdown(ps.series[n]) });
+        sharpe: r ? sharpe(r, rate.value) : null, sortino: r ? sortino(r, rate.value) : null, max_drawdown: maxDrawdown(ps.series[n]),
+        volatilidad: r ? volatility(r) : null, "var": vc ? vc["var"] : null, cvar: vc ? vc.cvar : null,
+        beta: r && base && names.length > 1 ? beta(r, base) : null, retornos: r ? r.length : 0 });
     });
     if (names.length >= 2) {
       out.portfolio = compare(ps.series, 120, 21, rate.value);
       var a = simpleReturns(ps.series[names[0]]), b = simpleReturns(ps.series[names[1]]);
       out.copula = a && b ? tailDependence(a, b) : null;
       out.copulaPair = [names[0], names[1]];
+      if (out.copula) out.scatter = { u: pseudoObservations(a), v: pseudoObservations(b) };
       var all = {};
       names.forEach(function (n) { all[n] = simpleReturns(ps.series[n]); });
       var sameLength = names.every(function (n) { return ps.series[n].length === ps.series[names[0]].length; });
       out.alert = sameLength ? diversificationAlert(all) : null;
+      out.alertScatter = !out.alert ? [] : out.alert.pares.filter(function (p) {
+        return p.alerta && !(p.a === names[0] && p.b === names[1]);
+      }).slice(0, 3).map(function (p) {
+        return { par: [p.a, p.b], u: pseudoObservations(all[p.a]), v: pseudoObservations(all[p.b]) };
+      });
+      if (sameLength && names.every(function (n) { return all[n] !== null; })) {
+        var cov = covariance(names.map(function (n) { return all[n]; }));
+        if (cov.every(function (row, i) { return row[i] >= 1e-12; })) {
+          var corr = correlation(cov), tree = clusterTree(corr);
+          out.cluster = { nombres: names, corr: corr, orden: tree.orden, uniones: tree.uniones };
+        }
+      }
     }
     var rv = null;
     if (!band.empty) { rv = parkinson(band.highs, band.lows); out.harSource = "Máximos y mínimos (Parkinson)"; }
@@ -2971,11 +3050,125 @@ var QR = (function () {
 
   return { NV: NV, simpleReturns: simpleReturns, sharpe: sharpe, sortino: sortino, maxDrawdown: maxDrawdown,
     covariance: covariance, hrpWeights: hrpWeights, minVarianceWeights: minVarianceWeights, equalWeights: equalWeights, compare: compare,
-    parkinson: parkinson, evaluateHar: evaluateHar, fitGarch: fitGarch, compareWithHar: compareWithHar,
+    volatility: volatility, varCvar: varCvar, beta: beta, clusterTree: clusterTree, correlation: correlation, parkinson: parkinson, evaluateHar: evaluateHar, fitGarch: fitGarch, compareWithHar: compareWithHar,
     evaluateBond: evaluateBond, analyzeBond: analyzeBond, diversificationAlert: diversificationAlert, tCdf: tCdf, tPpf: tPpf, tailDependence: tailDependence,
     parseSeries: parseSeries, parseBand: parseBand, parseRate: parseRate, exampleData: exampleData, exampleText: exampleText, analyze: analyze };
 })();
 if (typeof module !== "undefined") module.exports = QR;
+
+// --- Reglas por tipo de activo (QE). Copia de calc/evaluate.py. Sin DOM, sin red, sin almacenamiento.
+var QE = (function () {
+  "use strict";
+  var R = typeof QR !== "undefined" ? QR : require("./risk.js");
+  var PASA = "PASA", NO_PASA = "NO PASA", NV = "NO VERIFICADO", INFO = "INFORMATIVO";
+  var RATINGS = ["AAA", "AA+", "AA", "AA-", "A+", "A", "A-", "BBB+", "BBB", "BBB-",
+    "BB+", "BB", "BB-", "B+", "B", "B-", "CCC+", "CCC", "CCC-", "CC", "C", "D"];
+  var GRADE = RATINGS.slice(0, RATINGS.indexOf("BBB-") + 1);
+
+  function num(d, k) { var v = d[k]; return typeof v === "number" && isFinite(v) ? v : null; }
+  function row(id, value, passes) { return { id: id, value: value, state: passes === null ? NV : passes ? PASA : NO_PASA }; }
+  function info(id, value) { return { id: id, value: value, state: value === null ? NV : INFO }; }
+  function ratio(a, b, scale) { return a === null || b === null || b <= 0 ? null : a / b * (scale || 1); }
+  function atMost(id, value, limit) { return row(id, value, value === null || limit === null ? null : value <= limit); }
+  function atLeast(id, value, limit) { return row(id, value, value === null ? null : value >= limit); }
+  function positive(v) { return v !== null && v >= 0 ? v : null; }
+  function percent(v) { return v !== null && v >= 0 && v <= 100 ? v : null; }
+
+  function stock(d) {
+    var price = num(d, "price"), eps = num(d, "eps"), fwd = num(d, "eps_forward");
+    var revenue = num(d, "revenue"), prior = num(d, "revenue_prior");
+    var debt = num(d, "debt"), ebitda = num(d, "ebitda"), income = num(d, "net_income");
+    var ocf = num(d, "ocf"), capex = num(d, "capex");
+    if (price !== null && price <= 0) price = null;
+    var growth = ratio(revenue, prior, 100);
+    if (growth !== null) growth -= 100;
+    var implied = eps === null || fwd === null || eps <= 0 || fwd <= 0 ? null : (fwd / eps - 1) * 100;
+    var leverage = debt !== null && ebitda !== null && ebitda <= 0 ? row("deuda_ebitda", null, false) : atMost("deuda_ebitda", ratio(debt, ebitda), 3);
+    var fcf = ocf === null || capex === null ? null : ocf - Math.abs(capex);
+    return [
+      atMost("pe_trailing", ratio(price, eps), num(d, "pe_median")),
+      info("pe_forward", ratio(price, fwd)),
+      row("crecimiento_implicito", implied, implied === null || growth === null ? null : implied - growth <= 20),
+      leverage,
+      atLeast("roe", ratio(income, num(d, "equity"), 100), 10),
+      atLeast("margen", ratio(income, revenue, 100), 10),
+      row("flujo_libre", fcf, fcf === null ? null : fcf > 0),
+      row("crecimiento_ingresos", growth, growth === null ? null : growth > 0)
+    ];
+  }
+  function etf(d) {
+    return [
+      atMost("costo_anual", percent(num(d, "expense_ratio")), 0.5),
+      atMost("concentracion", percent(num(d, "top10")), 50),
+      atLeast("liquidez_etf", positive(num(d, "daily_volume")), 1000000)
+    ];
+  }
+  function bond(d) {
+    var rating = String(d.rating || "").trim().toUpperCase();
+    var horizon = num(d, "horizon"), reference = num(d, "reference_yield");
+    var args = ["price", "face", "coupon", "years"].map(function (k) { return num(d, k); });
+    var result = null;
+    if (args.every(function (a) { return a !== null; }))
+      result = R.evaluateBond(args[0], args[1], args[2] / 100, args[3], Math.trunc(num(d, "freq") || 2));
+    var ytm = result === null ? null : result.ytm * 100;
+    return [
+      row("calidad", null, RATINGS.indexOf(rating) < 0 ? null : GRADE.indexOf(rating) >= 0),
+      info("rendimiento", ytm),
+      info("diferencial_referencia", ytm === null || reference === null ? null : ytm - reference),
+      atMost("riesgo_tasa", result === null ? null : result.modificada, horizon !== null && horizon > 0 ? horizon : null)
+    ];
+  }
+  function series(d) {
+    var prices = d.prices || [], returns = R.simpleReturns(prices);
+    if (returns === null) return [null, null];
+    var vol = R.volatility(returns), drop = R.maxDrawdown(prices);
+    return [vol === null ? null : vol * 100, drop === null ? null : drop * 100];
+  }
+  function crypto(d) {
+    var s = series(d), position = num(d, "position");
+    var share = position === null || position < 0 ? null : ratio(position, num(d, "daily_volume"), 100);
+    return [atMost("volatilidad_cripto", s[0], 80), atMost("caida_cripto", s[1], 50), atMost("liquidez_cripto", share, 1)];
+  }
+  function currency(d) {
+    var s = series(d), a = num(d, "rate_a"), b = num(d, "rate_b");
+    return [info("diferencial_tasas", a === null || b === null ? null : a - b), atMost("volatilidad_divisa", s[0], 15), info("caida_divisa", s[1])];
+  }
+  function insurance(d) {
+    var premium = num(d, "premium"), read = d.exclusions_read, mixed = d.has_investment;
+    function yesNo(v) { return v === "si" || v === "no"; }
+    return [
+      info("costo_cobertura", premium === null || premium < 0 ? null : ratio(premium, num(d, "coverage"), 100)),
+      atMost("deducible", positive(num(d, "deductible")), num(d, "emergency_fund")),
+      row("exclusiones", null, yesNo(read) ? read === "si" : null),
+      row("proteccion_separada", null, yesNo(mixed) ? mixed === "no" : null)
+    ];
+  }
+  var KINDS = { accion: stock, etf: etf, bono: bond, cripto: crypto, divisa: currency, seguro: insurance };
+  function evaluate(kind, data) { return Object.prototype.hasOwnProperty.call(KINDS, kind) ? KINDS[kind](data) : null; }
+
+  // ---------- texto escrito por la persona ----------
+  var NUMBER_RE = /^-?\d{1,15}(\.\d{1,6})?$/;
+  // fields: [[clave, tipo]] con tipo "n" (número), "s" (lista de precios) o "t" (opción).
+  function parse(fields, raw) {
+    var data = {};
+    for (var i = 0; i < fields.length; i++) {
+      var key = fields[i][0], type = fields[i][1];
+      var text = String(raw[key] === undefined || raw[key] === null ? "" : raw[key]).trim();
+      if (text === "") continue;
+      if (type === "n") {
+        if (!NUMBER_RE.test(text)) return { ok: false, field: key, error: "solo números, con punto decimal y sin comas" };
+        data[key] = Number(text);
+      } else if (type === "s") {
+        var parsed = R.parseSeries("A: " + text);
+        if (!parsed.ok) return { ok: false, field: key, error: "pega más de 30 precios positivos separados por espacio" };
+        data[key] = parsed.series.A;
+      } else data[key] = text.slice(0, 12);
+    }
+    return { ok: true, data: data };
+  }
+  return { evaluate: evaluate, parse: parse, RATINGS: RATINGS, PASA: PASA, NO_PASA: NO_PASA, NV: NV, INFO: INFO };
+})();
+if (typeof module !== "undefined") module.exports = QE;
 
 // --- Interfaz: buscador, evaluador, monitor, módulos, cartera y diario.
 // Solo createElement/textContent. Sin red. Guardado solo en este navegador.
@@ -3580,6 +3773,99 @@ if (typeof module !== "undefined") module.exports = QR;
     add(d, el("summary", "", "Ver fórmula y ejemplo"), el("p", "", "Fórmula: " + text), el("p", "", "Ejemplo: " + example));
     return d;
   }
+  var SVG = "http://www.w3.org/2000/svg", INK = "#0f172a", SOFT = "#64748b", BLUE = "#1d4ed8", ORANGE = "#c2410c";
+  function sv(tag, attrs, text) {
+    var n = document.createElementNS(SVG, tag);
+    Object.keys(attrs).forEach(function (k) { n.setAttribute(k, String(attrs[k])); });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function label(x, y, text, anchor, color, size) {
+    return sv("text", { x: x, y: y, "text-anchor": anchor || "start", fill: color || INK, "font-size": size || 11 }, text);
+  }
+  function figure(title, w, h, description, note) {
+    var f = el("figure", "grafica"), s = sv("svg", { viewBox: "0 0 " + w + " " + h, role: "img", "aria-label": title + ". " + description });
+    add(f, el("figcaption", "", title), s, el("small", "", note));
+    return { box: f, svg: s };
+  }
+  // Azul = se mueven juntos, naranja = en sentido contrario, blanco = sin relación.
+  function heat(v) {
+    var end = v >= 0 ? [29, 78, 216] : [194, 65, 12], t = Math.min(1, Math.abs(v));
+    return "rgb(" + end.map(function (c) { return Math.round(255 + (c - 255) * t); }).join(",") + ")";
+  }
+  function heatmap(c, order, title, note) {
+    var n = order.length, left = 80, size = (340 - left) / n;
+    var f = figure(title, 340, left + size * n, "Correlación entre cada par; los valores están dentro de cada cuadro.", note);
+    order.forEach(function (i, row) {
+      add(f.svg, label(left - 4, left + size * (row + 0.5) + 4, c.nombres[i], "end"));
+      var top = label(0, 0, c.nombres[i]);
+      top.setAttribute("transform", "translate(" + (left + size * (row + 0.5) + 4) + "," + (left - 4) + ") rotate(-90)");
+      add(f.svg, top);
+      order.forEach(function (j, col) {
+        var v = c.corr[i][j];
+        add(f.svg, sv("rect", { x: left + size * col, y: left + size * row, width: size, height: size, fill: heat(v), stroke: "#cbd5e1" }),
+          label(left + size * (col + 0.5), left + size * (row + 0.5) + 4, v.toFixed(2), "middle", Math.abs(v) > 0.55 ? "#ffffff" : INK));
+      });
+    });
+    return f.box;
+  }
+  function dendrogram(c) {
+    var n = c.orden.length, left = 90, width = 230, gap = 26, h = n * gap + 24;
+    var top = Math.max(c.uniones[c.uniones.length - 1].distancia, 0.01);
+    var f = figure("Árbol de grupos (dendrograma)", 340, h, "Muestra qué activos se unen primero.",
+      "Cuanto más a la izquierda se unen dos ramas, más parecidos se mueven.");
+    var nodes = {};
+    c.orden.forEach(function (i, row) {
+      nodes[String(i)] = { x: left, y: gap * (row + 0.5) };
+      add(f.svg, label(left - 6, gap * (row + 0.5) + 4, c.nombres[i], "end"));
+    });
+    c.uniones.forEach(function (u) {
+      var a = nodes[u.a.join(",")], b = nodes[u.b.join(",")], x = left + width * u.distancia / top;
+      add(f.svg, sv("path", { d: "M" + a.x + " " + a.y + "H" + x + "V" + b.y + "H" + b.x, fill: "none", stroke: BLUE, "stroke-width": 2 }));
+      nodes[u.a.concat(u.b).join(",")] = { x: x, y: (a.y + b.y) / 2 };
+    });
+    add(f.svg, label(left, h - 6, "distancia 0", "start", SOFT, 10), label(left + width, h - 6, top.toFixed(2), "end", SOFT, 10));
+    return f.box;
+  }
+  // RMSE castiga más los errores grandes y MAE mide el error típico: si no coinciden, se dice.
+  function harVerdict(h) {
+    var rmse = h.le_gana_al_ingenuo, mae = h.har.mae < h.ingenuo.mae;
+    if (rmse === mae) return "HAR " + (rmse ? "le ganó" : "NO le ganó") + " a «mañana = hoy» en este periodo de prueba (RMSE y MAE coinciden).";
+    return "Resultado mixto: HAR " + (rmse ? "le ganó" : "NO le ganó") + " a «mañana = hoy» en RMSE (errores grandes), pero " +
+      (mae ? "le ganó" : "NO le ganó") + " en MAE (error típico).";
+  }
+  function harChart(har) {
+    var real = har.real.map(function (v) { return Math.sqrt(v) * 100; }), pred = har.predicho.map(function (v) { return Math.sqrt(v) * 100; });
+    var max = Math.max.apply(null, real.concat(pred)) || 1, n = real.length;
+    var f = figure("Pronóstico HAR contra lo que pasó", 340, 180, "Volatilidad diaria en el periodo de prueba, " + n + " días.",
+      "Gris: lo que pasó. Naranja: pronóstico HAR. Solo días de prueba.");
+    function line(values, color, width) {
+      return sv("polyline", { fill: "none", stroke: color, "stroke-width": width, points: values.map(function (v, i) {
+        return (36 + 298 * (n > 1 ? i / (n - 1) : 0)).toFixed(1) + "," + (150 - 135 * v / max).toFixed(1);
+      }).join(" ") });
+    }
+    add(f.svg, sv("path", { d: "M36 15V150H334", fill: "none", stroke: "#cbd5e1" }), line(real, "#94a3b8", 1), line(pred, ORANGE, 2),
+      label(32, 19, max.toFixed(1) + "%", "end", SOFT, 10), label(32, 153, "0%", "end", SOFT, 10),
+      label(36, 168, "inicio de la prueba", "start", SOFT, 10), label(334, 168, "último día", "end", SOFT, 10));
+    return f.box;
+  }
+  function scatter(points, pair) {
+    var f = figure("Cómo se ordenan juntos " + pair[0] + " y " + pair[1], 340, 340,
+      "Cada punto es un día. La esquina inferior izquierda marcada son los peores días de ambos.",
+      "Cada punto es un día (0 = su peor día, 1 = el mejor). Cuadro rojo: el 5% peor de los dos a la vez.");
+    var x0 = 30, y0 = 310, side = 300;
+    add(f.svg, sv("rect", { x: x0, y: y0 - side, width: side, height: side, fill: "none", stroke: "#cbd5e1" }),
+      sv("rect", { x: x0, y: y0 - side * 0.05, width: side * 0.05, height: side * 0.05, fill: "#fee2e2", stroke: "#b91c1c" }));
+    points.u.forEach(function (u, i) {
+      var v = points.v[i], both = u <= 0.05 && v <= 0.05;
+      add(f.svg, sv("circle", { cx: (x0 + side * u).toFixed(1), cy: (y0 - side * v).toFixed(1), r: both ? 3 : 1.8, fill: both ? "#b91c1c" : BLUE }));
+    });
+    add(f.svg, label(x0 + side / 2, 332, pair[0] + " →", "middle", SOFT));
+    var up = label(0, 0, pair[1] + " →", "middle", SOFT);
+    up.setAttribute("transform", "translate(18," + (y0 - side / 2) + ") rotate(-90)");
+    add(f.svg, up);
+    return f.box;
+  }
   function render(res) {
     var out = $("risk-result");
     clear(out);
@@ -3593,6 +3879,13 @@ if (typeof module !== "undefined") module.exports = QR;
         return [a.name, String(a.points), num(a.sharpe, 2), num(a.sortino, 2), pct(a.max_drawdown, 1)];
       })));
     add(out, assets);
+    var mb = block("ESTIMACIÓN", "Volatilidad, VaR, CVaR y Beta",
+      "Volatilidad: cuánto se mueve en un año. VaR 95%: en 95 de cada 100 días la pérdida no pasó de esta cifra. CVaR: cuánto se perdió en promedio en el 5% de días peores. Beta: cuánto se mueve por cada 1% de " + res.betaBase + " (la primera serie que pegaste).",
+      "salen de la ventana que pegaste, con datos diarios; no son un límite a lo que puedes perder. La Beta cambia si eliges otra referencia.");
+    add(mb, table(["Activo", "Ventana", "Volatilidad anual", "VaR 1 día", "CVaR 1 día", "Beta"], res.assets.map(function (a) {
+      return [a.name, a.retornos + " retornos diarios", pct(a.volatilidad, 1), pct(a["var"], 2), pct(a.cvar, 2), num(a.beta, 2)];
+    })));
+    add(out, mb);
     var pb = block("SIMULACIÓN", "HRP vs Markowitz vs peso igual",
       "Tres formas de repartir el dinero entre tus activos, probadas hacia adelante: cada reparto se calcula solo con datos anteriores y luego se mide en los días siguientes. HRP agrupa activos parecidos; Markowitz busca la menor varianza; peso igual reparte parejo.",
       "depende del periodo elegido, no incluye comisiones, impuestos ni deslizamiento y solo usa posiciones largas. Ganar en el pasado no asegura nada.");
@@ -3609,6 +3902,12 @@ if (typeof module !== "undefined") module.exports = QR;
         return labels[k] + ": " + Object.keys(w).map(function (n) { return n + " " + pct(w[n], 1); }).join(", ");
       }).join(" · ")));
     }
+    if (res.cluster) {
+      var c = res.cluster;
+      add(pb, el("p", "", "Mapa de correlación: 1.00 = se mueven igual, 0 = sin relación, negativo = al revés. HRP primero reordena los activos para juntar los parecidos."),
+        heatmap(c, c.nombres.map(function (_n, i) { return i; }), "Antes de ordenar", "En el orden en que los pegaste."),
+        heatmap(c, c.orden, "Después de ordenar", "Los parecidos quedan juntos."), dendrogram(c));
+    }
     add(out, pb);
     var hb = block("ESTIMACIÓN", "HAR y GARCH: pronóstico de volatilidad",
       "Predice cuánto se moverá el precio mañana usando cuánto se movió ayer, esta semana y este mes. Se ajusta con el 70% inicial de los datos y se prueba en el resto, contra GARCH y contra la regla simple «mañana = hoy». Gana el que tiene menor error RMSE.",
@@ -3623,10 +3922,11 @@ if (typeof module !== "undefined") module.exports = QR;
       var winners = { har: "HAR", garch: "GARCH(1,1)", ingenuo: "«mañana = hoy»" };
       add(hb, el("p", "", "Fuente de la volatilidad: " + res.harSource),
         table(["Modelo", "Error RMSE", "Error MAE"], rows),
-        el("p", "", res.har.le_gana_al_ingenuo ? "HAR le ganó a «mañana = hoy» en este periodo de prueba." : "HAR NO le ganó a «mañana = hoy» en este periodo de prueba."),
+        el("p", "", harVerdict(res.har)),
         el("p", res.har.garch ? "" : "nv", res.har.garch ? "Menor error en este periodo: " + winners[res.har.mejor] + " (α = " + num(res.har.alpha, 2) + ", β = " + num(res.har.beta, 2) + ")."
           : "GARCH no verificado: los máximos y mínimos deben tener el mismo número de días que los precios."));
     }
+    if (res.har) add(hb, harChart(res.har));
     add(out, hb);
     var cb = block("ESTIMACIÓN", "Cópula: ¿se estrellan juntos?" + (res.copulaPair ? " (" + res.copulaPair[0] + " y " + res.copulaPair[1] + ")" : ""),
       "Mira si dos activos tienden a caer a la vez en sus peores días. La cópula gaussiana dice que casi nunca; la t-cópula deja que sí pase. «Caen juntos» es la fracción de los peores días del primero en que el segundo también estuvo entre sus peores.",
@@ -3638,6 +3938,9 @@ if (typeof module !== "undefined") module.exports = QR;
         ["Dependencia de cola, t-cópula", pct(c.lambda_l_t, 1)], ["Dependencia de cola, gaussiana", pct(c.lambda_l_gauss, 1)],
         ["Mejor ajuste", c.mejor === "t" ? "t-cópula" : "gaussiana"], ["Caen juntos (peores días)", pct(c.caen_juntos, 1) + " de " + c.dias_malos + " días"]]));
     }
+    if (res.copula && res.copula.caen_juntos !== null) add(cb, el("p", "", "En simple: en los peores días de " + res.copulaPair[0] + ", " + res.copulaPair[1] + " también estuvo en sus peores " + pct(res.copula.caen_juntos, 0) + " de las veces."));
+    if (res.scatter) add(cb, scatter(res.scatter, res.copulaPair));
+    (res.alertScatter || []).forEach(function (s) { add(cb, scatter(s, s.par)); });
     add(out, cb);
     var ab = block("ESTIMACIÓN", "Alerta de diversificación falsa",
       "Revisa todos los pares. Si el modelo (λ_L) o lo que pasó en tus datos (caen juntos) llega a " + pct(0.25, 0) + ", tener los dos puede protegerte menos de lo que parece. Trata todas las series que pegaste como posiciones grandes.",
@@ -3677,6 +3980,129 @@ if (typeof module !== "undefined") module.exports = QR;
     $("risk-series").value = t.series; $("risk-band").value = t.band; $("risk-rate").value = "2";
     go();
   });
+})();
+
+// --- Interfaz de "Evaluar por tipo de activo". Solo createElement/textContent. Sin red ni almacenamiento.
+(function () {
+  "use strict";
+  if (typeof QE === "undefined") return;
+  var kindSelect = document.getElementById("kind-select");
+  if (!kindSelect) return;
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+
+  var YESNO = [["", "No sé"], ["si", "Sí"], ["no", "No"]];
+  var RATING_OPTIONS = [["", "No sé"]].concat(QE.RATINGS.map(function (r) { return [r, r]; }));
+  var FREQ = [["2", "2"], ["1", "1"], ["4", "4"], ["12", "12"]];
+  // [clave, tipo, etiqueta, opciones]
+  var FORMS = {
+    accion: { note: "Usa las mismas unidades en todas las cifras (por ejemplo, millones).", fields: [
+      ["price", "n", "Precio por acción"], ["eps", "n", "EPS últimos 12 meses"], ["eps_forward", "n", "EPS estimado próximos 12 meses (ESTIMACIÓN)"],
+      ["pe_median", "n", "P/E mediano histórico o del sector"], ["revenue", "n", "Ingresos del último año"], ["revenue_prior", "n", "Ingresos del año anterior"],
+      ["net_income", "n", "Utilidad neta"], ["equity", "n", "Patrimonio"], ["debt", "n", "Deuda total"], ["ebitda", "n", "EBITDA"],
+      ["ocf", "n", "Flujo de caja operativo"], ["capex", "n", "Inversión en capital (capex)"]] },
+    etf: { note: "Los datos salen de la ficha del fondo.", fields: [
+      ["expense_ratio", "n", "Costo anual del fondo (%)"], ["top10", "n", "Peso de las 10 mayores posiciones (%)"], ["daily_volume", "n", "Volumen diario negociado (US$)"]] },
+    bono: { note: "", fields: [
+      ["rating", "t", "Calificación de crédito", RATING_OPTIONS], ["price", "n", "Precio"], ["face", "n", "Valor nominal"], ["coupon", "n", "Cupón anual (%)"],
+      ["years", "n", "Años al vencimiento"], ["freq", "n", "Pagos por año", FREQ], ["horizon", "n", "En cuántos años necesitas el dinero"],
+      ["reference_yield", "n", "Rendimiento de un bono del gobierno al mismo plazo (%)"]] },
+    cripto: { note: "Activo ESPECULATIVO: no tiene ganancias, así que no se usa P/E.", fields: [
+      ["prices", "s", "Precios diarios de cierre (más de 30)"], ["daily_volume", "n", "Volumen diario negociado (US$)"], ["position", "n", "Cuánto pondrías (US$)"]] },
+    divisa: { note: "Una divisa no se valúa como una empresa.", fields: [
+      ["prices", "s", "Tipo de cambio diario (más de 30)"], ["rate_a", "n", "Tasa de interés de la moneda que compras (%)"], ["rate_b", "n", "Tasa de interés de la moneda que vendes (%)"]] },
+    seguro: { note: "Un seguro es protección. No se juzga como inversión.", fields: [
+      ["premium", "n", "Costo anual (prima)"], ["coverage", "n", "Cobertura máxima"], ["deductible", "n", "Deducible"],
+      ["emergency_fund", "n", "Dinero que tienes para imprevistos"], ["exclusions_read", "t", "¿Leíste las exclusiones?", YESNO],
+      ["has_investment", "t", "¿Mezcla ahorro o inversión con el seguro?", YESNO]] }
+  };
+  // id: [nombre, unidad, umbral, explicación]
+  var META = {
+    pe_trailing: ["P/E trailing", "", "no mayor que la mediana que escribiste", "Cuántos años de ganancia actual pagas."],
+    pe_forward: ["P/E forward (ESTIMACIÓN)", "", "sin umbral", "Depende de una predicción de ganancias."],
+    crecimiento_implicito: ["Crecimiento implícito", "%", "hasta 20 puntos sobre el crecimiento de ingresos", "Cuánto crecimiento de ganancias espera la estimación."],
+    deuda_ebitda: ["Deuda / EBITDA", "", "3 o menos", "Años de ganancia operativa para pagar la deuda. EBITDA en cero o negativo no pasa."],
+    roe: ["ROE", "%", "10% o más", "Ganancia por cada dólar de los dueños."],
+    margen: ["Margen neto", "%", "10% o más", "Cuánto queda de cada dólar vendido."],
+    flujo_libre: ["Flujo de caja libre", "", "mayor que 0", "Efectivo que sobra después de invertir."],
+    crecimiento_ingresos: ["Crecimiento de ingresos", "%", "mayor que 0%", "Si vende más que el año anterior."],
+    costo_anual: ["Costo anual", "%", "0.5% o menos", "Lo que el fondo cobra cada año."],
+    concentracion: ["Concentración", "%", "10 mayores: 50% o menos", "Cuánto depende de pocas empresas."],
+    liquidez_etf: ["Liquidez", "US$", "1 000 000 o más al día", "Facilidad para vender."],
+    calidad: ["Calidad crediticia", "", "BBB- o mejor", "Qué tan probable es que el emisor pague, según la agencia."],
+    rendimiento: ["Rendimiento al vencimiento", "%", "sin umbral", "Lo que ganarías al año si el emisor paga todo."],
+    diferencial_referencia: ["Extra sobre el bono del gobierno", "%", "sin umbral", "Lo que te pagan por asumir más riesgo."],
+    riesgo_tasa: ["Riesgo de tasa (duración modificada)", "años", "no mayor que tu plazo", "Cuánto cae el precio si suben las tasas."],
+    volatilidad_cripto: ["Volatilidad anual", "%", "80% o menos", "Cuánto se mueve en un año."],
+    caida_cripto: ["Caída máxima", "%", "50% o menos", "La peor bajada en tus datos."],
+    liquidez_cripto: ["Tu monto sobre el volumen diario", "%", "1% o menos", "Si podrías salir sin mover el precio."],
+    diferencial_tasas: ["Diferencial de tasas", "puntos", "sin umbral", "Interés que ganas o pagas por tener esa moneda."],
+    volatilidad_divisa: ["Volatilidad anual", "%", "15% o menos", "Cuánto se mueve el tipo de cambio en un año."],
+    caida_divisa: ["Caída máxima", "%", "sin umbral", "La peor bajada en tus datos."],
+    costo_cobertura: ["Costo frente a cobertura", "%", "sin umbral", "Cuánto pagas al año por cada 100 de cobertura."],
+    deducible: ["Deducible", "", "no mayor que tu dinero para imprevistos", "Lo que pagas de tu bolsillo antes de que pague el seguro."],
+    exclusiones: ["Exclusiones", "", "las leíste", "Lo que el seguro no cubre."],
+    proteccion_separada: ["Protección separada", "", "sin mezclar ahorro", "Si mezcla ahorro, pide cuánto cuesta cada parte."]
+  };
+
+  function build() {
+    var form = FORMS[kindSelect.value], box = $("kind-fields");
+    clear(box); clear($("kind-result")); $("kind-error").hidden = true;
+    $("kind-note").textContent = form.note;
+    form.fields.forEach(function (f) {
+      var wrap = el("div"), label = el("label", "try-it-label", f[2]), input;
+      label.setAttribute("for", "kind-" + f[0]);
+      if (f[3]) {
+        input = el("select");
+        f[3].forEach(function (o) { var opt = el("option", "", o[1]); opt.value = o[0]; input.appendChild(opt); });
+        input.value = f[3][0][0];
+      } else if (f[1] === "s") { input = el("textarea", "corta"); input.setAttribute("maxlength", "60000"); }
+      else { input = el("input"); input.setAttribute("type", "text"); input.setAttribute("inputmode", "decimal"); input.setAttribute("maxlength", "24"); input.setAttribute("autocomplete", "off"); }
+      input.id = "kind-" + f[0];
+      wrap.appendChild(label); wrap.appendChild(input); box.appendChild(wrap);
+    });
+  }
+  function shown(v, unit) {
+    if (v === null) return "—";
+    var t = Math.abs(v) >= 100000 ? String(Math.round(v)) : v.toFixed(2);
+    return unit === "%" ? t + "%" : unit ? t + " " + unit : t;
+  }
+  function run() {
+    var kind = kindSelect.value, form = FORMS[kind], raw = {}, err = $("kind-error"), out = $("kind-result");
+    clear(out);
+    form.fields.forEach(function (f) { raw[f[0]] = $("kind-" + f[0]).value; });
+    var parsed = QE.parse(form.fields, raw);
+    if (!parsed.ok) {
+      var label = form.fields.filter(function (f) { return f[0] === parsed.field; })[0][2];
+      err.textContent = label + ": " + parsed.error + "."; err.hidden = false; return;
+    }
+    err.hidden = true;
+    var rows = QE.evaluate(kind, parsed.data), source = String($("kind-source").value || "").trim().slice(0, 200);
+    var origin = source ? "Declarada por ti, no verificada: " + source : "NO VERIFICADO (no escribiste la fuente)";
+    var headers = ["Regla", "Valor", "Umbral", "Resultado", "Qué significa"];
+    var table = el("table", "tabla stack"), head = el("thead"), hr = el("tr"), body = el("tbody");
+    headers.forEach(function (h) { hr.appendChild(el("th", "", h)); });
+    head.appendChild(hr); table.appendChild(head);
+    var count = {};
+    rows.forEach(function (r) {
+      var m = META[r.id], tr = el("tr");
+      count[r.state] = (count[r.state] || 0) + 1;
+      [m[0] + " — " + r.state, shown(r.value, m[1]), m[2], r.state, m[3]].forEach(function (c, i) {
+        var td = el("td", "", c); td.setAttribute("data-label", headers[i]); tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    out.appendChild(el("p", "", (count[QE.PASA] || 0) + " pasan, " + (count[QE.NO_PASA] || 0) + " no pasan, " + (count[QE.NV] || 0) + " sin verificar, " + (count[QE.INFO] || 0) + " informativos."));
+    out.appendChild(el("span", "origen origen-est", "ESTIMACIÓN"));
+    out.appendChild(el("p", "", "Fuente: " + origin + "."));
+    out.appendChild(table);
+    out.appendChild(el("p", "disclaimer-mini", "Umbrales elegidos para este proyecto, no son normas. Cuentas sobre datos que tú escribiste. No es consejo de compra o venta."));
+  }
+  kindSelect.addEventListener("change", build);
+  $("kind-run").addEventListener("click", run);
+  build();
 })();
 </script>
 </body>

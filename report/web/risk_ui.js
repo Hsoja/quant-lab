@@ -34,6 +34,99 @@
     add(d, el("summary", "", "Ver fórmula y ejemplo"), el("p", "", "Fórmula: " + text), el("p", "", "Ejemplo: " + example));
     return d;
   }
+  var SVG = "http://www.w3.org/2000/svg", INK = "#0f172a", SOFT = "#64748b", BLUE = "#1d4ed8", ORANGE = "#c2410c";
+  function sv(tag, attrs, text) {
+    var n = document.createElementNS(SVG, tag);
+    Object.keys(attrs).forEach(function (k) { n.setAttribute(k, String(attrs[k])); });
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function label(x, y, text, anchor, color, size) {
+    return sv("text", { x: x, y: y, "text-anchor": anchor || "start", fill: color || INK, "font-size": size || 11 }, text);
+  }
+  function figure(title, w, h, description, note) {
+    var f = el("figure", "grafica"), s = sv("svg", { viewBox: "0 0 " + w + " " + h, role: "img", "aria-label": title + ". " + description });
+    add(f, el("figcaption", "", title), s, el("small", "", note));
+    return { box: f, svg: s };
+  }
+  // Azul = se mueven juntos, naranja = en sentido contrario, blanco = sin relación.
+  function heat(v) {
+    var end = v >= 0 ? [29, 78, 216] : [194, 65, 12], t = Math.min(1, Math.abs(v));
+    return "rgb(" + end.map(function (c) { return Math.round(255 + (c - 255) * t); }).join(",") + ")";
+  }
+  function heatmap(c, order, title, note) {
+    var n = order.length, left = 80, size = (340 - left) / n;
+    var f = figure(title, 340, left + size * n, "Correlación entre cada par; los valores están dentro de cada cuadro.", note);
+    order.forEach(function (i, row) {
+      add(f.svg, label(left - 4, left + size * (row + 0.5) + 4, c.nombres[i], "end"));
+      var top = label(0, 0, c.nombres[i]);
+      top.setAttribute("transform", "translate(" + (left + size * (row + 0.5) + 4) + "," + (left - 4) + ") rotate(-90)");
+      add(f.svg, top);
+      order.forEach(function (j, col) {
+        var v = c.corr[i][j];
+        add(f.svg, sv("rect", { x: left + size * col, y: left + size * row, width: size, height: size, fill: heat(v), stroke: "#cbd5e1" }),
+          label(left + size * (col + 0.5), left + size * (row + 0.5) + 4, v.toFixed(2), "middle", Math.abs(v) > 0.55 ? "#ffffff" : INK));
+      });
+    });
+    return f.box;
+  }
+  function dendrogram(c) {
+    var n = c.orden.length, left = 90, width = 230, gap = 26, h = n * gap + 24;
+    var top = Math.max(c.uniones[c.uniones.length - 1].distancia, 0.01);
+    var f = figure("Árbol de grupos (dendrograma)", 340, h, "Muestra qué activos se unen primero.",
+      "Cuanto más a la izquierda se unen dos ramas, más parecidos se mueven.");
+    var nodes = {};
+    c.orden.forEach(function (i, row) {
+      nodes[String(i)] = { x: left, y: gap * (row + 0.5) };
+      add(f.svg, label(left - 6, gap * (row + 0.5) + 4, c.nombres[i], "end"));
+    });
+    c.uniones.forEach(function (u) {
+      var a = nodes[u.a.join(",")], b = nodes[u.b.join(",")], x = left + width * u.distancia / top;
+      add(f.svg, sv("path", { d: "M" + a.x + " " + a.y + "H" + x + "V" + b.y + "H" + b.x, fill: "none", stroke: BLUE, "stroke-width": 2 }));
+      nodes[u.a.concat(u.b).join(",")] = { x: x, y: (a.y + b.y) / 2 };
+    });
+    add(f.svg, label(left, h - 6, "distancia 0", "start", SOFT, 10), label(left + width, h - 6, top.toFixed(2), "end", SOFT, 10));
+    return f.box;
+  }
+  // RMSE castiga más los errores grandes y MAE mide el error típico: si no coinciden, se dice.
+  function harVerdict(h) {
+    var rmse = h.le_gana_al_ingenuo, mae = h.har.mae < h.ingenuo.mae;
+    if (rmse === mae) return "HAR " + (rmse ? "le ganó" : "NO le ganó") + " a «mañana = hoy» en este periodo de prueba (RMSE y MAE coinciden).";
+    return "Resultado mixto: HAR " + (rmse ? "le ganó" : "NO le ganó") + " a «mañana = hoy» en RMSE (errores grandes), pero " +
+      (mae ? "le ganó" : "NO le ganó") + " en MAE (error típico).";
+  }
+  function harChart(har) {
+    var real = har.real.map(function (v) { return Math.sqrt(v) * 100; }), pred = har.predicho.map(function (v) { return Math.sqrt(v) * 100; });
+    var max = Math.max.apply(null, real.concat(pred)) || 1, n = real.length;
+    var f = figure("Pronóstico HAR contra lo que pasó", 340, 180, "Volatilidad diaria en el periodo de prueba, " + n + " días.",
+      "Gris: lo que pasó. Naranja: pronóstico HAR. Solo días de prueba.");
+    function line(values, color, width) {
+      return sv("polyline", { fill: "none", stroke: color, "stroke-width": width, points: values.map(function (v, i) {
+        return (36 + 298 * (n > 1 ? i / (n - 1) : 0)).toFixed(1) + "," + (150 - 135 * v / max).toFixed(1);
+      }).join(" ") });
+    }
+    add(f.svg, sv("path", { d: "M36 15V150H334", fill: "none", stroke: "#cbd5e1" }), line(real, "#94a3b8", 1), line(pred, ORANGE, 2),
+      label(32, 19, max.toFixed(1) + "%", "end", SOFT, 10), label(32, 153, "0%", "end", SOFT, 10),
+      label(36, 168, "inicio de la prueba", "start", SOFT, 10), label(334, 168, "último día", "end", SOFT, 10));
+    return f.box;
+  }
+  function scatter(points, pair) {
+    var f = figure("Cómo se ordenan juntos " + pair[0] + " y " + pair[1], 340, 340,
+      "Cada punto es un día. La esquina inferior izquierda marcada son los peores días de ambos.",
+      "Cada punto es un día (0 = su peor día, 1 = el mejor). Cuadro rojo: el 5% peor de los dos a la vez.");
+    var x0 = 30, y0 = 310, side = 300;
+    add(f.svg, sv("rect", { x: x0, y: y0 - side, width: side, height: side, fill: "none", stroke: "#cbd5e1" }),
+      sv("rect", { x: x0, y: y0 - side * 0.05, width: side * 0.05, height: side * 0.05, fill: "#fee2e2", stroke: "#b91c1c" }));
+    points.u.forEach(function (u, i) {
+      var v = points.v[i], both = u <= 0.05 && v <= 0.05;
+      add(f.svg, sv("circle", { cx: (x0 + side * u).toFixed(1), cy: (y0 - side * v).toFixed(1), r: both ? 3 : 1.8, fill: both ? "#b91c1c" : BLUE }));
+    });
+    add(f.svg, label(x0 + side / 2, 332, pair[0] + " →", "middle", SOFT));
+    var up = label(0, 0, pair[1] + " →", "middle", SOFT);
+    up.setAttribute("transform", "translate(18," + (y0 - side / 2) + ") rotate(-90)");
+    add(f.svg, up);
+    return f.box;
+  }
   function render(res) {
     var out = $("risk-result");
     clear(out);
@@ -47,6 +140,13 @@
         return [a.name, String(a.points), num(a.sharpe, 2), num(a.sortino, 2), pct(a.max_drawdown, 1)];
       })));
     add(out, assets);
+    var mb = block("ESTIMACIÓN", "Volatilidad, VaR, CVaR y Beta",
+      "Volatilidad: cuánto se mueve en un año. VaR 95%: en 95 de cada 100 días la pérdida no pasó de esta cifra. CVaR: cuánto se perdió en promedio en el 5% de días peores. Beta: cuánto se mueve por cada 1% de " + res.betaBase + " (la primera serie que pegaste).",
+      "salen de la ventana que pegaste, con datos diarios; no son un límite a lo que puedes perder. La Beta cambia si eliges otra referencia.");
+    add(mb, table(["Activo", "Ventana", "Volatilidad anual", "VaR 1 día", "CVaR 1 día", "Beta"], res.assets.map(function (a) {
+      return [a.name, a.retornos + " retornos diarios", pct(a.volatilidad, 1), pct(a["var"], 2), pct(a.cvar, 2), num(a.beta, 2)];
+    })));
+    add(out, mb);
     var pb = block("SIMULACIÓN", "HRP vs Markowitz vs peso igual",
       "Tres formas de repartir el dinero entre tus activos, probadas hacia adelante: cada reparto se calcula solo con datos anteriores y luego se mide en los días siguientes. HRP agrupa activos parecidos; Markowitz busca la menor varianza; peso igual reparte parejo.",
       "depende del periodo elegido, no incluye comisiones, impuestos ni deslizamiento y solo usa posiciones largas. Ganar en el pasado no asegura nada.");
@@ -63,6 +163,12 @@
         return labels[k] + ": " + Object.keys(w).map(function (n) { return n + " " + pct(w[n], 1); }).join(", ");
       }).join(" · ")));
     }
+    if (res.cluster) {
+      var c = res.cluster;
+      add(pb, el("p", "", "Mapa de correlación: 1.00 = se mueven igual, 0 = sin relación, negativo = al revés. HRP primero reordena los activos para juntar los parecidos."),
+        heatmap(c, c.nombres.map(function (_n, i) { return i; }), "Antes de ordenar", "En el orden en que los pegaste."),
+        heatmap(c, c.orden, "Después de ordenar", "Los parecidos quedan juntos."), dendrogram(c));
+    }
     add(out, pb);
     var hb = block("ESTIMACIÓN", "HAR y GARCH: pronóstico de volatilidad",
       "Predice cuánto se moverá el precio mañana usando cuánto se movió ayer, esta semana y este mes. Se ajusta con el 70% inicial de los datos y se prueba en el resto, contra GARCH y contra la regla simple «mañana = hoy». Gana el que tiene menor error RMSE.",
@@ -77,10 +183,11 @@
       var winners = { har: "HAR", garch: "GARCH(1,1)", ingenuo: "«mañana = hoy»" };
       add(hb, el("p", "", "Fuente de la volatilidad: " + res.harSource),
         table(["Modelo", "Error RMSE", "Error MAE"], rows),
-        el("p", "", res.har.le_gana_al_ingenuo ? "HAR le ganó a «mañana = hoy» en este periodo de prueba." : "HAR NO le ganó a «mañana = hoy» en este periodo de prueba."),
+        el("p", "", harVerdict(res.har)),
         el("p", res.har.garch ? "" : "nv", res.har.garch ? "Menor error en este periodo: " + winners[res.har.mejor] + " (α = " + num(res.har.alpha, 2) + ", β = " + num(res.har.beta, 2) + ")."
           : "GARCH no verificado: los máximos y mínimos deben tener el mismo número de días que los precios."));
     }
+    if (res.har) add(hb, harChart(res.har));
     add(out, hb);
     var cb = block("ESTIMACIÓN", "Cópula: ¿se estrellan juntos?" + (res.copulaPair ? " (" + res.copulaPair[0] + " y " + res.copulaPair[1] + ")" : ""),
       "Mira si dos activos tienden a caer a la vez en sus peores días. La cópula gaussiana dice que casi nunca; la t-cópula deja que sí pase. «Caen juntos» es la fracción de los peores días del primero en que el segundo también estuvo entre sus peores.",
@@ -92,6 +199,9 @@
         ["Dependencia de cola, t-cópula", pct(c.lambda_l_t, 1)], ["Dependencia de cola, gaussiana", pct(c.lambda_l_gauss, 1)],
         ["Mejor ajuste", c.mejor === "t" ? "t-cópula" : "gaussiana"], ["Caen juntos (peores días)", pct(c.caen_juntos, 1) + " de " + c.dias_malos + " días"]]));
     }
+    if (res.copula && res.copula.caen_juntos !== null) add(cb, el("p", "", "En simple: en los peores días de " + res.copulaPair[0] + ", " + res.copulaPair[1] + " también estuvo en sus peores " + pct(res.copula.caen_juntos, 0) + " de las veces."));
+    if (res.scatter) add(cb, scatter(res.scatter, res.copulaPair));
+    (res.alertScatter || []).forEach(function (s) { add(cb, scatter(s, s.par)); });
     add(out, cb);
     var ab = block("ESTIMACIÓN", "Alerta de diversificación falsa",
       "Revisa todos los pares. Si el modelo (λ_L) o lo que pasó en tus datos (caen juntos) llega a " + pct(0.25, 0) + ", tener los dos puede protegerte menos de lo que parece. Trata todas las series que pegaste como posiciones grandes.",

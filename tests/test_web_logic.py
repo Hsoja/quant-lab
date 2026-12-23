@@ -59,7 +59,7 @@ def test_rebalance_actions_and_amounts():
     rows = _run("QL.rebalance(QL.parseAllocation('60% SPY, 30% AAPL, 10% BTC',ex).rows,"
                 "QL.parseAllocation('50% SPY, 30% AAPL, 20% BTC',ex).rows,10000)")
     assert [(r["asset"], r["action"], round(r["amount"])) for r in rows] == [
-        ("SPY", "Vender", 1000), ("AAPL", "Mantener", 0), ("BTC", "Comprar", 1000)]
+        ("SPY", "Bajar", 1000), ("AAPL", "Mantener", 0), ("BTC", "Subir", 1000)]
 
 
 def test_allocation_over_100_is_rejected():

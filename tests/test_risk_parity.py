@@ -108,7 +108,7 @@ class N{constructor(t){this.tag=t;this.children=[];this.textContent='';this.clas
  addEventListener(e,f){this.l[e]=f}get offsetWidth(){return 1}
  set innerHTML(v){throw new Error('innerHTML')}}
 const ids={};['risk-run','risk-example','risk-series','risk-band','risk-rate','risk-error','risk-result','bond-run','bond-price','bond-face','bond-coupon','bond-years','bond-freq','bond-error','bond-result'].forEach(i=>ids[i]=new N('x'));
-global.document={getElementById:i=>ids[i],createElement:t=>new N(t)};
+global.document={getElementById:i=>ids[i],createElement:t=>new N(t),createElementNS:(_s,t)=>new N(t)};
 require(%s);
 ids['risk-example'].l.click();
 const all=[];(function w(n){all.push(n);n.children.forEach(w)})(ids['risk-result']);
@@ -178,3 +178,57 @@ def test_diversification_alert_fires_on_observed_crashes_the_model_misses():
     assert pair["lambda_l_t"] < copula.ALERT_LAMBDA <= pair["caen_juntos"]
     assert pair["alerta"] and pair["motivo"] == "datos" and expected["alerta"]
     _close(_node(f"QR.diversificationAlert({json.dumps(rets)})"), expected)
+
+
+def test_cluster_tree_matches_python():
+    corr = [[1, 0.1, 0.9, 0.2], [0.1, 1, 0.15, 0.8], [0.9, 0.15, 1, 0.1], [0.2, 0.8, 0.1, 1]]
+    order, merges = portfolio.cluster_tree(corr)
+    got = _node(f"QR.clusterTree({json.dumps(corr)})")
+    assert got["orden"] == order == portfolio.cluster_order(corr)
+    _close(got["uniones"], merges)
+    assert [sorted(m["a"] + m["b"]) for m in merges] == [[0, 2], [1, 3], [0, 1, 2, 3]]
+
+
+def test_analyze_gives_chart_data():
+    out = _node("(function(){var t=QR.exampleText();var r=QR.analyze(t.series,t.band,'2');"
+                "return {n:r.cluster.nombres.length,o:r.cluster.orden.length,u:r.scatter.u.length,"
+                "p:r.har.predicho.length,q:r.har.real.length};})()")
+    assert out["n"] == out["o"] == 3 and out["u"] == 400 and out["p"] == out["q"] > 50
+
+
+def test_volatility_var_cvar_and_beta_match():
+    import random
+
+    rng = random.Random(5)
+    m = [rng.gauss(0, 0.01) for _ in range(250)]
+    a = [1.5 * x + rng.gauss(0, 0.004) for x in m]
+    a_js, m_js = json.dumps(a), json.dumps(m)
+    _close(_node(f"QR.volatility({a_js})"), risk.volatility(a))
+    _close(_node(f"QR.varCvar({a_js})"), risk.var_cvar(a))
+    _close(_node(f"QR.beta({a_js},{m_js})"), risk.beta(a, m))
+    assert 1.3 < risk.beta(a, m) < 1.7
+
+
+def test_var_and_beta_known_values_and_rejected_input():
+    returns = [0.01] * 95 + [-0.06, -0.05, -0.04, -0.03, -0.03]
+    got = risk.var_cvar(returns)
+    assert got["var"] == pytest.approx(0.03) and got["cvar"] == pytest.approx(0.042)
+    assert risk.var_cvar(returns[:99]) is None
+    assert risk.beta([0.01] * 40, [0.0] * 40) is None
+    assert risk.volatility([float("nan")] * 40) is None
+    assert _node("[QR.varCvar([0.1]),QR.beta([1],[1]),QR.volatility([])]") == [None, None, None]
+
+
+def test_har_message_admits_when_the_two_errors_disagree():
+    source = (ROOT / "report/web/risk_ui.js").read_text(encoding="utf-8")
+    body = source[source.index("function harVerdict"):source.index("function harChart")]
+    program = body + """
+const h = (win, hm, nm) => harVerdict({le_gana_al_ingenuo: win, har: {mae: hm}, ingenuo: {mae: nm}});
+console.log(JSON.stringify([h(true, 1, 2), h(true, 2, 1), h(false, 2, 1)]));
+"""
+    out = subprocess.run(["node", "-"], input=program, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert out.returncode == 0, out.stderr
+    both, mixed, neither = json.loads(out.stdout)
+    assert "coinciden" in both and "mixto" not in both
+    assert mixed.startswith("Resultado mixto") and "NO le ganó a" not in mixed and "NO le ganó en MAE" in mixed
+    assert "NO le ganó" in neither and "coinciden" in neither

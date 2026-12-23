@@ -62,19 +62,27 @@ def min_variance_weights(cov: list[list[float]], iterations: int = 5000) -> list
     return w
 
 
-def cluster_order(corr: list[list[float]]) -> list[int]:
-    """Orden casi diagonal: agrupación jerárquica de enlace simple."""
+def cluster_tree(corr: list[list[float]]) -> tuple[list[int], list[dict]]:
+    """Agrupación jerárquica de enlace simple: (orden casi diagonal, uniones del dendrograma)."""
     size = len(corr)
     dist = [[math.sqrt(max(0.0, (1 - corr[i][j]) / 2)) for j in range(size)] for i in range(size)]
     clusters = [[i] for i in range(size)]
+    merges = []
     while len(clusters) > 1:
         a, b = min(
             ((x, y) for x in range(len(clusters)) for y in range(x + 1, len(clusters))),
             key=lambda pair: min(dist[i][j] for i in clusters[pair[0]] for j in clusters[pair[1]]),
         )
+        merges.append({"a": clusters[a], "b": clusters[b],
+                       "distancia": min(dist[i][j] for i in clusters[a] for j in clusters[b])})
         merged = clusters[a] + clusters[b]
         clusters = [c for k, c in enumerate(clusters) if k not in (a, b)] + [merged]
-    return clusters[0]
+    return clusters[0], merges
+
+
+def cluster_order(corr: list[list[float]]) -> list[int]:
+    """Orden casi diagonal."""
+    return cluster_tree(corr)[0]
 
 
 def _cluster_variance(cov: list[list[float]], items: list[int]) -> float:

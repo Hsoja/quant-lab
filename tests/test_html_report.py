@@ -673,3 +673,38 @@ def test_figure_with_altered_number_is_not_shown_as_verified():
         verified=verified, fcf=fcf, cagr=cagr,
     )
     assert "9,999" not in html and "9999" not in html
+
+
+def test_every_learn_entry_has_formula_example_and_warning():
+    from report import sections
+
+    html = sections.learn_section()
+    total = sum(len(items) for _, items in sections.LEARN)
+    assert total >= 14 and 'id="aprender"' in html
+    for marker in ("<summary>", "Fórmula:", "Ejemplo:", "Cuándo engaña:"):
+        assert html.count(marker) == total
+
+
+def test_monte_carlo_contributions_in_node():
+    """Sin volatilidad el resultado con aportaciones se puede calcular a mano; sin aportación no cambia nada."""
+    import json
+    import math
+    import subprocess
+
+    from report.html_report import _SCRIPT
+
+    math_js = _SCRIPT[_SCRIPT.index("function mulberry32"):_SCRIPT.index("// --- Panel de simulación")]
+    program = math_js + """
+var base = { s0: 100, mu: 0.1, sigma: 0.0, days: 252, paths: 100, capital: 1000, seed: 7 };
+var none = summarize(simulateGBM(base));
+var zero = summarize(simulateGBM(Object.assign({ contrib: 0 }, base)));
+var withC = summarize(simulateGBM(Object.assign({ contrib: 100 }, base)));
+console.log(JSON.stringify({ none: none.p50, zero: zero.p50, p50: withC.p50, invested: withC.capital, n: withC.contribs, up: withC.pUp }));
+"""
+    out = subprocess.run(["node", "-"], input=program, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout)
+    growth = lambda days: math.exp(0.1 * days / 252)  # noqa: E731
+    expected = 1000 * growth(252) + sum(100 * growth(252 - 21 * k) for k in range(1, 13))
+    assert got["none"] == got["zero"] == pytest.approx(1000 * growth(252))
+    assert got["p50"] == pytest.approx(expected) and got["invested"] == 2200 and got["n"] == 12 and got["up"] == 1

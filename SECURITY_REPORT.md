@@ -614,3 +614,85 @@ La alerta solo miraba λ_L (modelo). Un par podía caer junto el 25% de los peor
 λ_L **o** "caen juntos" llega a 25%, dice cuál de los dos y muestra cuántos días malos hay. Cambio de cálculo en
 `calc/copula.py`, `report/web/risk.js` y `risk_ui.js`; sin red, dependencias ni entradas nuevas.
 Riesgo residual: con pocos días malos puede haber avisos por casualidad. No verificado con datos reales.
+
+## Gráficas de riesgo en la página (2026-12-22)
+
+Mapa de correlación antes y después de ordenar, dendrograma, HAR contra lo ocurrido y puntos de la cópula (primer par).
+SVG creado con `createElementNS`/`textContent`: sin `innerHTML`, estilos en línea nuevos, red ni dependencias; CSP sin cambios.
+El árbol se calcula con el mismo código que ordena HRP (paridad Python/JS probada). Probado en Chromium a 375 y 1280 px.
+No verificado: datos reales, celular físico, Safari, Firefox, ZAP, lector de pantalla.
+
+## Volatilidad, VaR/CVaR, Beta y sección Aprender (2026-12-22)
+
+Cálculos nuevos en `calc/risk.py` y su copia en `risk.js` (paridad probada). VaR/CVaR históricos al 95% de un día,
+mínimo 100 retornos; Beta contra la primera serie pegada. La sección Aprender es HTML fijo, sin entradas. El
+rebalanceador dice "Subir/Bajar" en vez de "Comprar/Vender". Sin red ni dependencias nuevas.
+
+## Evaluar por tipo de activo (2026-12-22)
+
+`calc/evaluate.py`, `report/web/eval.js` (paridad probada) y `eval_ui.js`. Seis tipos: acción, ETF, bono, cripto, divisa y seguro.
+Entradas: número con formato estricto, listas de precios con el mismo lector de Riesgo, opciones cerradas; la fuente es texto
+libre que solo se muestra con `textContent`. Nada se guarda ni se envía. Umbrales elegidos para el proyecto, no normas.
+No verificado: que los umbrales sirvan para decidir; datos reales; celular físico, Safari, Firefox, ZAP.
+
+## Aportaciones en Monte Carlo y etiqueta en Evaluar (2026-12-22)
+
+Monte Carlo admite aportación mensual (cada 21 días de mercado), validada de 0 a 100 millones; las probabilidades y el
+VaR se miden contra todo lo puesto. Sin aportación el resultado es el mismo de antes. Los resultados de "Evaluar por
+tipo" llevan la etiqueta ESTIMACIÓN. Sin red ni dependencias nuevas.
+
+## Auditoría antes de fusionar a main (2026-12-23)
+
+| Herramienta | Resultado |
+| --- | --- |
+| pytest (`tests/` y `backend-python/tests/`) | correcto: 316 pasan, 1 omitida; 406 pasan |
+| bandit (medium) y semgrep p/python + p/javascript | sin hallazgos |
+| gitleaks, todo el historial | sin hallazgos |
+| pip-audit `requirements.txt` y `requirements-ci.lock` | sin hallazgos |
+| pip-audit `requirements-dev.txt` | 7 avisos en 2 paquetes (ver QL-DEV-1) |
+| ZAP 2.17.1 (spider + escaneo activo, copia local; SHA-256 del paquete comprobado) | 0 altos; 4 medios, 3 bajos, 1 informativo |
+| Precios reales (plotly/datasets: `stockdata.csv`, `finance-charts-apple.csv`) | volatilidad, VaR, CVaR, Beta y caída iguales a un cálculo aparte con numpy |
+| Chromium, Firefox, WebKit, iPhone 13 y Pixel 7 emulados | mismos resultados; sin desbordes, errores propios ni peticiones externas |
+
+Revisión del diff contra `main`: sin APIs prohibidas, credenciales, red ni dependencias nuevas, sin cambios en CI
+(hecha por el mismo autor; no es independiente).
+
+Hallazgos:
+
+| ID | Severidad | Detalle | Estado |
+| --- | --- | --- | --- |
+| QL-DEV-1 | Baja para este proyecto (el aviso más alto es CVSS 7.5, CVE-2026-115563) | `mcp` 1.29.0 y `wcmatch` 8.5.2 llegan con `semgrep`, que fija esas versiones. Solo herramienta de escaneo: no va en la página y no usamos el cliente MCP. | Abierto; ya estaba en `main`; pendiente de que la dueña lo acepte |
+| QL-HDR-1 | Media | GitHub Pages no permite enviar CSP por cabecera, `frame-ancestors`, `X-Frame-Options` ni `nosniff`. Hay CSP por meta y script anti-iframe. | Abierto (límite del alojamiento); ya estaba publicado |
+| QL-CSS-1 | Media | La CSP permite estilos en línea (`style-src 'unsafe-inline'`). Los scripts van por hash. | Abierto; ya estaba publicado |
+| QL-HAR-1 | Calidad | Con datos reales de AAPL, HAR ganaba en RMSE y perdía en MAE, y la página solo decía que ganaba. | Corregido y probado |
+
+Falsos positivos de ZAP: la marca de tiempo es una constante numérica; el comentario es texto en español; la versión
+de servidor es la del servidor local de prueba.
+
+Sin verificar: celular físico, Safari real de Apple (se probó su motor, WebKit), lector de pantalla. Las reglas de
+"Evaluar" no se probaron con estados financieros reales. La página supone precios **diarios**: con datos semanales o
+mensuales las cifras anualizadas salen mal y no avisa.
+
+Veredicto: 🟡 aprobado con riesgos (ninguno alto en lo que se publica).
+
+## Lista de 27 puntos (2026-12-23, MODO A)
+
+N/A por no haber servidor: 01, 03, 05, 08, 09, 10, 12, 13, 15, 16, 17, 18, 19, 20.
+
+| # | Control | Probado | Evidencia |
+| --- | --- | --- | --- |
+| 02 | Llaves fuera del navegador (C) | SÍ | búsqueda de patrones en la página: 0 |
+| 04 | HTTPS (A) | SÍ | el sitio redirige http a https |
+| 06 | Validación de entradas (A) | SÍ | `tests/test_evaluate.py`, `tests/test_risk_parity.py` |
+| 07 | XSS (A) | SÍ | texto con HTML en el navegador: 0 elementos inyectados |
+| 11 | Variables de entorno (C) | SÍ | la página no usa ninguna |
+| 14 | Cabeceras (M) | NO | QL-HDR-1 |
+| 21 | Dependencias (M) | NO | la app sin hallazgos; herramientas de desarrollo con QL-DEV-1 |
+| 22 | Paquetes sin uso (M) | SÍ | `dotenv` y `anthropic` se importan; `anyio` es un piso de versión |
+| 23 | Archivos expuestos (A) | SÍ | `.env`, `.env.backup`, `db.sql`, `.git/config` dan 404 |
+| 24 | Historial de Git (C) | SÍ | gitleaks sin hallazgos |
+| 25 | Llave comprometida (C) | N/A | no hay ninguna llave comprometida |
+| 26 | Revisión a fondo (A) | SÍ | diff contra `main` |
+| 27 | Pruebas e informe (A) | SÍ | este archivo |
+
+Conteo: Probado SÍ 10 · NO 2 · NO VERIFICADO 0 · N/A 15 (total 27). Ningún punto crítico o alto pendiente.
