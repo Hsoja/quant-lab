@@ -573,3 +573,27 @@ Alcance: `report/web/logic.js` (P/E forward), `report/web/risk.js` y `report/web
 - El EPS trailing de ejemplo es inventado (EJEMPLO - NO VERIFICADO); no hay EPS citado de un 10-K en `examples/companies.json`.
 - Riesgo residual existente, no introducido aquí: `app.js` ya usa `localStorage` para la cartera y las notas (anterior a este trabajo); no se tocó.
 - Falta la alerta de la cópula en el evaluador y la sección educativa mencionadas en la nota del núcleo.
+
+## Lista de 27 puntos sobre main 4dae045 (2026-12-22, MODO A)
+
+| # | Control | Probado | Evidencia |
+| --- | --- | --- | --- |
+| 02 | Llaves fuera del navegador (C) | SÍ | búsqueda de patrones de llaves sin resultados |
+| 04 | HTTPS (A) | SÍ | sin `http://` en código de red ni en la página; 0 peticiones al abrirla y calcular |
+| 06 | Validación (A) | SÍ | Chromium: -3, NaN y etiquetas rechazados en EPS, series, banda y tasa |
+| 07 | XSS (A) | SÍ | Chromium: 0 elementos inyectados, 0 diálogos |
+| 11 | Variables de entorno (C) | SÍ | `.env.example` sin valores publicados; la página no usa variables |
+| 14 | Cabeceras (M) | NO VERIFICADO | CSP por `<meta>` presente; HSTS, X-Frame-Options y nosniff no los controla este repo en GitHub Pages |
+| 21 | Dependencias (M) | SÍ | pip-audit sin vulnerabilidades en ambos archivos |
+| 22 | Paquetes sin uso (M) | SÍ | sin dependencias nuevas; `anyio` justificado en QL-4 |
+| 23 | Archivos expuestos (A) | SÍ | `.env`, `.env.backup`, `db.sql`, `.git/config` dan 404 en el sitio actual |
+| 24 | Historial de Git (C) | SÍ | gitleaks, 112 commits, sin hallazgos |
+| 26 | Revisión a fondo (A) | SÍ | revisado el código nuevo de la página; sin APIs de red ni de HTML crudo |
+| 27 | Pruebas e informe (A) | SÍ | 267 pasan y 1 omitida; ML Lab 406; este informe |
+| 01, 03, 05, 08, 09, 10, 12, 13, 15, 16, 17, 18, 19, 20 | Solo backend | N/A | MODO A |
+| 25 | Llave comprometida (C) | N/A | la página no usa llaves |
+
+Conteo: SÍ 11, NO 0, NO VERIFICADO 1 (14, medio), N/A 15.
+
+Fuera de la lista y sin verificar: celular físico, Safari, Firefox, ZAP sobre el sitio
+publicado y datos reales de mercado.
