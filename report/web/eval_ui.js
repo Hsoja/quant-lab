@@ -111,6 +111,7 @@
     });
     table.appendChild(body);
     out.appendChild(el("p", "", (count[QE.PASA] || 0) + " pasan, " + (count[QE.NO_PASA] || 0) + " no pasan, " + (count[QE.NV] || 0) + " sin verificar, " + (count[QE.INFO] || 0) + " informativos."));
+    out.appendChild(el("span", "origen origen-est", "ESTIMACIÓN"));
     out.appendChild(el("p", "", "Fuente: " + origin + "."));
     out.appendChild(table);
     out.appendChild(el("p", "disclaimer-mini", "Umbrales elegidos para este proyecto, no son normas. Cuentas sobre datos que tú escribiste. No es consejo de compra o venta."));

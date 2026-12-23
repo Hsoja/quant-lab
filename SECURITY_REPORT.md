@@ -634,3 +634,9 @@ rebalanceador dice "Subir/Bajar" en vez de "Comprar/Vender". Sin red ni dependen
 Entradas: número con formato estricto, listas de precios con el mismo lector de Riesgo, opciones cerradas; la fuente es texto
 libre que solo se muestra con `textContent`. Nada se guarda ni se envía. Umbrales elegidos para el proyecto, no normas.
 No verificado: que los umbrales sirvan para decidir; datos reales; celular físico, Safari, Firefox, ZAP.
+
+## Aportaciones en Monte Carlo y etiqueta en Evaluar (2026-12-22)
+
+Monte Carlo admite aportación mensual (cada 21 días de mercado), validada de 0 a 100 millones; las probabilidades y el
+VaR se miden contra todo lo puesto. Sin aportación el resultado es el mismo de antes. Los resultados de "Evaluar por
+tipo" llevan la etiqueta ESTIMACIÓN. Sin red ni dependencias nuevas.

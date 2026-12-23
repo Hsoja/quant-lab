@@ -161,25 +161,38 @@ _SCRIPT = """(function () {
     for (var i = 0; i <= nPoints; i++) stepIdx.push(Math.round((i * p.days) / nPoints));
     var series = stepIdx.map(function () { return new Float64Array(p.paths); });
     var finals = new Float64Array(p.paths);
+    // Aportación cada 21 días de mercado (~1 mes): compra al precio simulado de ese día.
+    var contrib = p.contrib > 0 ? p.contrib : 0;
+    var values = contrib ? stepIdx.map(function () { return new Float64Array(p.paths); }) : null;
+    var finalValues = contrib ? new Float64Array(p.paths) : null;
     for (var path = 0; path < p.paths; path++) {
       var logS = Math.log(p.s0);
       series[0][path] = p.s0;
+      var units = contrib ? p.capital / p.s0 : 0;
+      if (contrib) values[0][path] = p.capital;
       var k = 1;
       for (var d = 1; d <= p.days; d++) {
         logS += drift + vol * gaussian(rng);
+        if (contrib && d % 21 === 0) units += contrib / Math.exp(logS);
         if (d === stepIdx[k]) {
           series[k][path] = Math.exp(logS);
+          if (contrib) values[k][path] = units * Math.exp(logS);
           k++;
         }
       }
       finals[path] = Math.exp(logS);
+      if (contrib) finalValues[path] = units * finals[path];
     }
-    return { params: p, stepIdx: stepIdx, series: series, finals: finals };
+    return { params: p, stepIdx: stepIdx, series: series, finals: finals, values: values, finalValues: finalValues };
   }
   function summarize(sim) {
     var p = sim.params;
     var scale = p.capital / p.s0;
-    var values = Array.prototype.slice.call(sim.finals).map(function (x) { return x * scale; });
+    // Con aportaciones, ganar o perder se mide contra TODO lo puesto (inicial + aportaciones).
+    var contribs = sim.finalValues ? Math.floor(p.days / 21) : 0;
+    var invested = p.capital + (contribs ? contribs * p.contrib : 0);
+    var values = sim.finalValues ? Array.prototype.slice.call(sim.finalValues)
+      : Array.prototype.slice.call(sim.finals).map(function (x) { return x * scale; });
     values.sort(function (a, b) { return a - b; });
     var n = values.length;
     function share(pred) {
@@ -189,8 +202,9 @@ _SCRIPT = """(function () {
     }
     var p5 = percentile(values, 0.05);
     var priceValues = Array.prototype.slice.call(sim.finals).sort(function (a, b) { return a - b; });
-    var bands = sim.series.map(function (col) {
-      var s = Array.prototype.slice.call(col).map(function (x) { return x * scale; });
+    var cols = sim.values || sim.series.map(function (col) { return Array.prototype.slice.call(col).map(function (x) { return x * scale; }); });
+    var bands = cols.map(function (col) {
+      var s = Array.prototype.slice.call(col);
       s.sort(function (a, b) { return a - b; });
       return [0.05, 0.25, 0.5, 0.75, 0.95].map(function (q) { return percentile(s, q); });
     });
@@ -208,21 +222,22 @@ _SCRIPT = """(function () {
     });
     var samplePaths = [];
     for (var s = 0; s < Math.min(25, p.paths); s++) {
-      samplePaths.push(sim.series.map(function (col) { return col[s] * scale; }));
+      samplePaths.push(cols.map(function (col) { return col[s]; }));
     }
     return {
-      capital: p.capital,
+      capital: invested,
+      contribs: contribs,
       s0: p.s0,
-      pUp: share(function (v) { return v > p.capital; }),
-      pLoss10: share(function (v) { return v < p.capital * 0.9; }),
-      pGain20: share(function (v) { return v > p.capital * 1.2; }),
+      pUp: share(function (v) { return v > invested; }),
+      pLoss10: share(function (v) { return v < invested * 0.9; }),
+      pGain20: share(function (v) { return v > invested * 1.2; }),
       p5: p5,
       p50: percentile(values, 0.5),
       p95: percentile(values, 0.95),
       priceP5: percentile(priceValues, 0.05),
       priceP50: percentile(priceValues, 0.5),
       priceP95: percentile(priceValues, 0.95),
-      var95: Math.max(0, p.capital - p5),
+      var95: Math.max(0, invested - p5),
       bands: bands,
       stepIdx: sim.stepIdx,
       samplePaths: samplePaths,
@@ -245,6 +260,7 @@ _SCRIPT = """(function () {
       days: document.getElementById("mc-days"),
       paths: document.getElementById("mc-paths"),
       capital: document.getElementById("mc-capital"),
+      contrib: document.getElementById("mc-contrib"),
       seed: document.getElementById("mc-seed")
     };
     var errorEl = document.getElementById("mc-error");
@@ -311,7 +327,7 @@ _SCRIPT = """(function () {
       var p = {
         s0: num("s0"), mu: num("mu") / 100, sigma: num("sigma") / 100,
         days: Math.round(num("days")), paths: Math.round(num("paths")),
-        capital: num("capital"), seed: Math.round(num("seed"))
+        capital: num("capital"), contrib: num("contrib"), seed: Math.round(num("seed"))
       };
       var problems = [];
       if (!(p.s0 > 0 && p.s0 <= 1e7)) problems.push("Precio inicial: entre 0 y 10,000,000.");
@@ -320,6 +336,7 @@ _SCRIPT = """(function () {
       if (!(p.days >= 1 && p.days <= 756)) problems.push("Días: entre 1 y 756.");
       if (!(p.paths >= 100 && p.paths <= 5000)) problems.push("Simulaciones: entre 100 y 5,000.");
       if (!(p.capital > 0 && p.capital <= 1e9)) problems.push("Capital: entre 0 y 1,000,000,000.");
+      if (!(p.contrib >= 0 && p.contrib <= 1e8)) problems.push("Aportación: entre 0 y 100,000,000.");
       if (!isFinite(p.seed)) problems.push("Semilla: un número entero.");
       return { p: p, problems: problems };
     }
@@ -405,10 +422,10 @@ _SCRIPT = """(function () {
       var riskRow = el("div", "mc-stats");
       riskRow.appendChild(statCard("Prob. de perder más de 10%", pctText(s.pLoss10), "Riesgo primero", "mc-risk"));
       riskRow.appendChild(statCard("Pérdida en el peor 5% (VaR 95%)", usd(s.var95), "Simulada, no garantizada", "mc-risk"));
-      riskRow.appendChild(statCard("Prob. de terminar arriba", pctText(s.pUp), "Valor final > capital inicial"));
+      riskRow.appendChild(statCard("Prob. de terminar arriba", pctText(s.pUp), "Valor final > todo lo que pusiste"));
       riskRow.appendChild(statCard("Prob. de ganar más de 20%", pctText(s.pGain20), "Escenario optimista"));
       resultsEl.appendChild(riskRow);
-      resultsEl.appendChild(el("p", "section-intro", "Tu capital simulado (partiendo de " + usd(s.capital) + "):"));
+      resultsEl.appendChild(el("p", "section-intro", "Tu capital simulado (partiendo de " + usd(s.capital) + (s.contribs ? " en total, con " + s.contribs + " aportaciones de " + usd(p.contrib) : "") + "):"));
       var pr = el("div", "mc-stats mc-stats-3");
       pr.appendChild(statCard("P5 (escenario malo)", usd(s.p5), "5% termina por debajo"));
       pr.appendChild(statCard("P50 (mediana)", usd(s.p50), "La mitad termina por debajo"));
@@ -425,7 +442,7 @@ _SCRIPT = """(function () {
       f1.appendChild(fanChart(s, p.days));
       resultsEl.appendChild(f1);
       var f2 = el("figure", "mc-figure");
-      f2.appendChild(el("figcaption", "", "Distribución del valor final (rojo: por debajo del capital inicial)"));
+      f2.appendChild(el("figcaption", "", "Distribución del valor final (rojo: por debajo de lo que pusiste)"));
       f2.appendChild(histChart(s));
       resultsEl.appendChild(f2);
       document.dispatchEvent(new CustomEvent("mc-updated"));
@@ -1537,6 +1554,7 @@ def _mc_section() -> str:
           <div class="field"><label for="mc-days">Días de mercado</label><input id="mc-days" type="number" step="1" min="1" max="756" value="252"></div>
           <div class="field"><label for="mc-paths">Simulaciones</label><input id="mc-paths" type="number" step="100" min="100" max="5000" value="2000"></div>
           <div class="field"><label for="mc-capital">Capital simulado (US$)</label><input id="mc-capital" type="number" step="any" min="0" value="1000"></div>
+          <div class="field"><label for="mc-contrib">Aportación mensual (US$)</label><input id="mc-contrib" type="number" step="any" min="0" value="0"></div>
           <div class="field"><label for="mc-seed">Semilla (reproducible)</label><input id="mc-seed" type="number" step="1" value="42"></div>
         </div>
       </div>
