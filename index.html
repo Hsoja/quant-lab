@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-tg2C7lqKEIvmOqDJeAsgLpAQDju1wO0OY6A5fd890o4='; img-src 'none'; require-trusted-types-for 'script'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-n5Wq+nlokhiFg+7AHsBXz8bi48EtbvQLYC1FZFGATxA='; img-src 'none'; require-trusted-types-for 'script'; font-src data:; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0B1A33">
 <title>SPGI — Reporte Quant Lab</title>
@@ -716,7 +716,7 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
         <li><span class="ico ico-info">ƒ</span><span>1 derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
         <li><span class="ico ico-warn">!</span><span>1 sin verificar: falta la cita o confirmar la sección.</span></li>
       </ul>
-      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-23 03:03 UTC</p>
+      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-23 03:47 UTC</p>
     </aside>
   </section>
   <main class="wrap">
@@ -2827,7 +2827,11 @@ var QR = (function () {
     for (var i = 0; i < names.length; i++) for (var j = i + 1; j < names.length; j++) {
       var d = rets[names[i]] && rets[names[j]] ? tailDependence(rets[names[i]], rets[names[j]], 0.05, cache) : null;
       if (d === null) return null;
-      pairs.push({ a: names[i], b: names[j], lambda_l_t: d.lambda_l_t, caen_juntos: d.caen_juntos, alerta: d.lambda_l_t >= threshold });
+      // Avisa si lo dice el modelo (lambda_L) o lo que pasó en los datos (caen_juntos).
+      var modelo = d.lambda_l_t >= threshold, datos = d.caen_juntos !== null && d.caen_juntos >= threshold;
+      var motivo = modelo && datos ? "modelo y datos" : modelo ? "modelo" : datos ? "datos" : null;
+      pairs.push({ a: names[i], b: names[j], lambda_l_t: d.lambda_l_t, caen_juntos: d.caen_juntos, dias_malos: d.dias_malos,
+        alerta: modelo || datos, motivo: motivo });
     }
     return { umbral: threshold, pares: pairs, alerta: pairs.some(function (p) { return p.alerta; }) };
   }
@@ -3636,15 +3640,15 @@ if (typeof module !== "undefined") module.exports = QR;
     }
     add(out, cb);
     var ab = block("ESTIMACIÓN", "Alerta de diversificación falsa",
-      "Revisa todos los pares. Si la dependencia en los días malos (λ_L) llega a " + pct(0.25, 0) + ", tener los dos te protege menos de lo que parece. Trata todas las series que pegaste como posiciones grandes.",
-      "el umbral de 25% es una elección de este proyecto, no una norma; que no haya alerta no significa que no puedan caer juntos.");
+      "Revisa todos los pares. Si el modelo (λ_L) o lo que pasó en tus datos (caen juntos) llega a " + pct(0.25, 0) + ", tener los dos puede protegerte menos de lo que parece. Trata todas las series que pegaste como posiciones grandes.",
+      "el umbral de 25% es una elección de este proyecto, no una norma; con pocos días malos un aviso puede ser casualidad, y que no haya alerta no significa que no puedan caer juntos.");
     add(ab, formula("λ_L = 2 · t_{ν+1}( −√((ν+1)(1−ρ)/(1+ρ)) ), donde ρ es la correlación y ν los grados de libertad.",
-      "con ρ = 0.8 y ν = 4, λ_L es cerca de 49%: hay alerta. Con ρ = 0.1 y ν = 30, es casi 0%: no hay alerta."));
+      "con ρ = 0.8 y ν = 4, λ_L es cerca de 49%: hay alerta. Con ρ = 0.1 y ν = 30, λ_L es casi 0%, pero si en 5 de los 20 peores días cayeron juntos (25%), también hay alerta."));
     if (!res.alert) add(ab, el("p", "nv", "No verificado: hacen falta 2 o más series del mismo largo, con 100 a 1500 retornos."));
     else {
       add(ab, el("p", res.alert.alerta ? "sin-fuente" : "", res.alert.alerta ? "⚠️ Alerta: hay pares que tienden a caer juntos." : "Ningún par llegó al umbral en estos datos."),
         table(["Par", "λ_L", "Caen juntos", "Resultado"], res.alert.pares.map(function (p) {
-          return [p.a + " y " + p.b, pct(p.lambda_l_t, 1), pct(p.caen_juntos, 1), p.alerta ? "⚠️ Diversificación falsa" : "Sin alerta"];
+          return [p.a + " y " + p.b, pct(p.lambda_l_t, 1), pct(p.caen_juntos, 1) + " de " + p.dias_malos + " días", p.alerta ? "⚠️ Diversificación falsa (" + p.motivo + ")" : "Sin alerta"];
         })));
     }
     add(out, ab, el("p", "disclaimer-mini", "Resultados sobre el pasado y sobre datos que tú pegaste o de ejemplo. No es una señal de compra o venta."));
