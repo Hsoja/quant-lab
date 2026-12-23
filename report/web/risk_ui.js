@@ -16,8 +16,8 @@
     add(b, el("h4", "", title), tag(kind), el("p", "", simple), el("p", "risk-engana", "Cuándo engaña: " + misleads));
     return b;
   }
-  function table(headers, rows) {
-    var t = el("table", "tabla stack"), hr = el("tr");
+  function table(headers, rows, open) {
+    var t = el("table", open ? "tabla" : "tabla stack"), hr = el("tr");
     headers.forEach(function (h) { hr.appendChild(el("th", "", h)); });
     add(t, add(el("thead"), hr));
     var body = el("tbody");
@@ -28,6 +28,11 @@
     });
     t.appendChild(body);
     return t;
+  }
+  function formula(text, example) {
+    var d = el("details", "modulo");
+    add(d, el("summary", "", "Ver fórmula y ejemplo"), el("p", "", "Fórmula: " + text), el("p", "", "Ejemplo: " + example));
+    return d;
   }
   function render(res) {
     var out = $("risk-result");
@@ -59,14 +64,22 @@
       }).join(" · ")));
     }
     add(out, pb);
-    var hb = block("ESTIMACIÓN", "HAR: pronóstico de volatilidad",
-      "Predice cuánto se moverá el precio mañana usando cuánto se movió ayer, esta semana y este mes. Se ajusta con el 70% inicial de los datos y se prueba en el resto, contra la regla simple «mañana = hoy». «Le gana» significa que su error fue menor.",
-      "un periodo de prueba corto o con un solo shock da un resultado que no se repite. La comparación contra GARCH no está implementada: no verificado.");
+    var hb = block("ESTIMACIÓN", "HAR y GARCH: pronóstico de volatilidad",
+      "Predice cuánto se moverá el precio mañana usando cuánto se movió ayer, esta semana y este mes. Se ajusta con el 70% inicial de los datos y se prueba en el resto, contra GARCH y contra la regla simple «mañana = hoy». Gana el que tiene menor error RMSE.",
+      "un periodo de prueba corto o con un solo shock da un resultado que no se repite. GARCH se ajusta aquí con una rejilla aproximada, no con máxima verosimilitud exacta.");
+    add(hb, formula("HAR: vol(mañana) = c + b_d·día + b_w·semana + b_m·mes. GARCH: var(mañana) = ω + α·retorno² + β·var(hoy).",
+      "con ω = 0.00001, α = 0.10, β = 0.80, un retorno de 2% y var(hoy) = 0.0001: var(mañana) = 0.00001 + 0.00004 + 0.00008 = 0.00013."));
     if (!res.har) add(hb, el("p", "nv", "No verificado: hacen falta al menos 120 días válidos."));
     else {
+      var rows = [["HAR", num(res.har.har.rmse, 8), num(res.har.har.mae, 8)]];
+      if (res.har.garch) rows.push(["GARCH(1,1)", num(res.har.garch.rmse, 8), num(res.har.garch.mae, 8)]);
+      rows.push(["Mañana = hoy", num(res.har.ingenuo.rmse, 8), num(res.har.ingenuo.mae, 8)]);
+      var winners = { har: "HAR", garch: "GARCH(1,1)", ingenuo: "«mañana = hoy»" };
       add(hb, el("p", "", "Fuente de la volatilidad: " + res.harSource),
-        table(["Modelo", "Error RMSE", "Error MAE"], [["HAR", num(res.har.har.rmse, 8), num(res.har.har.mae, 8)], ["Mañana = hoy", num(res.har.ingenuo.rmse, 8), num(res.har.ingenuo.mae, 8)]]),
-        el("p", "", res.har.le_gana_al_ingenuo ? "HAR le ganó a «mañana = hoy» en este periodo de prueba." : "HAR NO le ganó a «mañana = hoy» en este periodo de prueba."));
+        table(["Modelo", "Error RMSE", "Error MAE"], rows),
+        el("p", "", res.har.le_gana_al_ingenuo ? "HAR le ganó a «mañana = hoy» en este periodo de prueba." : "HAR NO le ganó a «mañana = hoy» en este periodo de prueba."),
+        el("p", res.har.garch ? "" : "nv", res.har.garch ? "Menor error en este periodo: " + winners[res.har.mejor] + " (α = " + num(res.har.alpha, 2) + ", β = " + num(res.har.beta, 2) + ")."
+          : "GARCH no verificado: los máximos y mínimos deben tener el mismo número de días que los precios."));
     }
     add(out, hb);
     var cb = block("ESTIMACIÓN", "Cópula: ¿se estrellan juntos?" + (res.copulaPair ? " (" + res.copulaPair[0] + " y " + res.copulaPair[1] + ")" : ""),
@@ -79,9 +92,38 @@
         ["Dependencia de cola, t-cópula", pct(c.lambda_l_t, 1)], ["Dependencia de cola, gaussiana", pct(c.lambda_l_gauss, 1)],
         ["Mejor ajuste", c.mejor === "t" ? "t-cópula" : "gaussiana"], ["Caen juntos (peores días)", pct(c.caen_juntos, 1) + " de " + c.dias_malos + " días"]]));
     }
-    add(out, cb, el("p", "disclaimer-mini", "Resultados sobre el pasado y sobre datos que tú pegaste o de ejemplo. No es una señal de compra o venta."));
+    add(out, cb);
+    var ab = block("ESTIMACIÓN", "Alerta de diversificación falsa",
+      "Revisa todos los pares. Si la dependencia en los días malos (λ_L) llega a " + pct(0.25, 0) + ", tener los dos te protege menos de lo que parece. Trata todas las series que pegaste como posiciones grandes.",
+      "el umbral de 25% es una elección de este proyecto, no una norma; que no haya alerta no significa que no puedan caer juntos.");
+    add(ab, formula("λ_L = 2 · t_{ν+1}( −√((ν+1)(1−ρ)/(1+ρ)) ), donde ρ es la correlación y ν los grados de libertad.",
+      "con ρ = 0.8 y ν = 4, λ_L es cerca de 49%: hay alerta. Con ρ = 0.1 y ν = 30, es casi 0%: no hay alerta."));
+    if (!res.alert) add(ab, el("p", "nv", "No verificado: hacen falta 2 o más series del mismo largo, con 100 a 1500 retornos."));
+    else {
+      add(ab, el("p", res.alert.alerta ? "sin-fuente" : "", res.alert.alerta ? "⚠️ Alerta: hay pares que tienden a caer juntos." : "Ningún par llegó al umbral en estos datos."),
+        table(["Par", "λ_L", "Caen juntos", "Resultado"], res.alert.pares.map(function (p) {
+          return [p.a + " y " + p.b, pct(p.lambda_l_t, 1), pct(p.caen_juntos, 1), p.alerta ? "⚠️ Diversificación falsa" : "Sin alerta"];
+        })));
+    }
+    add(out, ab, el("p", "disclaimer-mini", "Resultados sobre el pasado y sobre datos que tú pegaste o de ejemplo. No es una señal de compra o venta."));
     out.classList.remove("rise"); void out.offsetWidth; out.classList.add("rise");
   }
+  function renderBond(res) {
+    var out = $("bond-result"), err = $("bond-error");
+    clear(out);
+    if (!res.ok) { err.textContent = res.error; err.hidden = false; return; }
+    err.hidden = true;
+    var b = res.bond;
+    add(out, add(block("ESTIMACIÓN", "Rendimiento y duración del bono",
+      "Rendimiento al vencimiento: lo que ganarías al año si compras a ese precio y cobras todo hasta el final. Duración: qué tanto se mueve el precio cuando cambian las tasas.",
+      "usa datos que tú escribiste (no verificados), supone cupón fijo y que el emisor paga todo; no mide la calidad crediticia."),
+      table(["Dato", "Valor"], [["Rendimiento al vencimiento", pct(b.ytm, 2)], ["Duración de Macaulay (años)", num(b.macaulay, 2)],
+        ["Duración modificada", num(b.modificada, 2)], ["Cambio de precio si la tasa sube 1 punto", pct(b.cambio_si_tasa_sube_1, 2)]], true)));
+  }
+  var bondRun = $("bond-run");
+  if (bondRun) bondRun.addEventListener("click", function () {
+    renderBond(QR.analyzeBond($("bond-price").value, $("bond-face").value, $("bond-coupon").value, $("bond-years").value, $("bond-freq").value));
+  });
   function go() { render(QR.analyze($("risk-series").value, $("risk-band").value, $("risk-rate").value)); }
   run.addEventListener("click", go);
   $("risk-example").addEventListener("click", function () {

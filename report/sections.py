@@ -152,6 +152,37 @@ def risk_section() -> str:
     </section>"""
 
 
+def bond_section() -> str:
+    def field(key: str, label: str, placeholder: str) -> str:
+        return (f'<div><label class="try-it-label" for="bond-{key}">{label}</label>'
+                f'<input id="bond-{key}" type="text" inputmode="decimal" maxlength="16" autocomplete="off" placeholder="{placeholder}"></div>')
+
+    return f"""
+    <section class="panel" id="bonos" aria-labelledby="bonos-title">
+      {NV_BOX}
+      <h2 id="bonos-title">Bonos: rendimiento y duración</h2>
+      <p class="section-intro">Escribe los datos del bono. Se calculan en tu navegador, nada se envía. Resultado: <strong>ESTIMACIÓN</strong>.</p>
+      <div class="row">
+        {field("price", "Precio (US$)", "950")}
+        {field("face", "Valor nominal (US$)", "1000")}
+        {field("coupon", "Cupón anual (%)", "5")}
+        {field("years", "Años al vencimiento", "10")}
+        <div><label class="try-it-label" for="bond-freq">Pagos por año</label>
+          <select id="bond-freq"><option value="1">1</option><option value="2" selected>2</option>
+            <option value="4">4</option><option value="12">12</option></select></div>
+        <button type="button" class="btn" id="bond-run">Calcular bono</button>
+      </div>
+      <details class="modulo"><summary>Ver fórmula y ejemplo</summary>
+        <p>Fórmula: precio = suma de cada pago / (1 + r)^t. El rendimiento es r × pagos por año.
+        Duración modificada = duración de Macaulay / (1 + r).</p>
+        <p>Ejemplo: un bono de 1000 que se compra a 1000, con cupón de 5% anual, rinde 5%.</p>
+        <p>Cuándo engaña: si el emisor no paga o puede recomprar el bono antes, el rendimiento real es otro.</p>
+      </details>
+      <p id="bond-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="bond-result" aria-live="polite"></div>
+    </section>"""
+
+
 def diary_section() -> str:
     def line(key: str, label: str) -> str:
         return f'<div><label for="diary-{key}">{label}</label><input type="text" id="diary-{key}" maxlength="200"></div>'
