@@ -544,3 +544,32 @@ No implementado o no verificado:
 - Ningún cálculo se probó con datos reales de mercado, solo con series sintéticas.
 - La comparación de carteras no incluye comisiones, impuestos ni deslizamiento.
 - Falta la versión de la página (JavaScript), la alerta de la copula y la sección educativa.
+
+## Evaluador P/E forward y página de riesgo y cartera (2026-12-22)
+
+Alcance: `report/web/logic.js` (P/E forward), `report/web/risk.js` y `report/web/risk_ui.js` (puerto a JavaScript de
+`calc/risk.py`, `calc/portfolio.py`, `calc/har.py`, `calc/copula.py`), `report/sections.py`, `report/html_report.py`,
+`report/web/app.css` y `examples/reporte_ejemplo.html` (regenerado).
+
+**Controles**
+- Sin `innerHTML`, `eval`, `fetch` ni almacenamiento en el código nuevo (todo con `createElement`/`textContent`); una prueba con DOM simulado lo ejercita.
+- Entradas validadas: EPS (solo números, 6 enteros y 4 decimales; vacío, texto, NaN, infinito y ≤ 0 dan "no verificado"), series (formato estricto, solo positivos, hasta 5 series, 1500 precios, 60 000 caracteres, nombres con lista blanca), tasa libre de riesgo (0 a 50).
+- CSP sin cambios de fondo: el hash SHA-256 del script se recalcula solo a partir del script completo (incluye `risk.js` y `risk_ui.js`); `examples/reporte_ejemplo.html` se regeneró. Sin `'unsafe-inline'` en scripts.
+- Sin dependencias nuevas, sin red desde la página, sin secretos ni datos personales. El EPS forward es ESTIMACIÓN escrita por la persona; nunca VERIFICADO. Sin consejos de compra o venta.
+- Paridad: `tests/test_risk_parity.py` compara JavaScript con Python (tolerancia relativa 1e-8) en Sharpe, Sortino, caída máxima, HRP/Markowitz/peso igual, HAR, cópula y distribución t. La caché de `t_ppf` en JS no cambia los valores.
+
+**Resultados (2026-12-22)**
+- `pytest -q tests`: 257 pasan, 1 omitida. `pytest -q backend-python/tests`: 406 pasan (línea base antes de los cambios: 205 + 1 omitida y 406).
+- bandit (`--severity-level medium`): sin hallazgos. pip-audit (`requirements.txt`): sin vulnerabilidades conocidas.
+- semgrep (`p/default` y `p/python` + `p/javascript`, sobre `report` y `calc`): 0 hallazgos.
+- gitleaks sobre todo el historial (111 commits): sin fugas.
+
+**No verificado / pendiente**
+- La página **no se probó en un navegador real**: el navegador no alcanzó el servidor local (conexión rechazada). Solo se probó con Node y un DOM simulado. Las CSP y Trusted Types en Chrome, Firefox y Safari quedan sin verificar.
+- semgrep se corrió sobre `report` y `calc`, no sobre todo el repositorio; no se corrió ZAP ni CodeQL (los ejecuta CI).
+- HAR sigue sin compararse contra GARCH. Nada se probó con datos reales de mercado, solo series de ejemplo inventadas y sintéticas.
+- La cartera no incluye comisiones, impuestos ni deslizamiento; solo posiciones largas.
+- HAR sin máximos y mínimos usa retorno² del cierre como aproximación (rotulado en la página); no es Parkinson.
+- El EPS trailing de ejemplo es inventado (EJEMPLO - NO VERIFICADO); no hay EPS citado de un 10-K en `examples/companies.json`.
+- Riesgo residual existente, no introducido aquí: `app.js` ya usa `localStorage` para la cartera y las notas (anterior a este trabajo); no se tocó.
+- Falta la alerta de la cópula en el evaluador y la sección educativa mencionadas en la nota del núcleo.

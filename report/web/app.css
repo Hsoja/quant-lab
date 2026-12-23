@@ -153,3 +153,11 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
 .sello-no { color: #b91c1c; font-weight: 700; }
 .origen-ejemplo { color: #b91c1c; border-color: #fca5a5; }
 .badge-warn { background: var(--bad-tint); color: #b91c1c; border: 1px solid #fca5a5; }
+
+/* Riesgo y cartera: móvil primero */
+.origen-sim { background: #fffbe6; color: #c2410c; border: 2px solid #ea580c; }
+.origen-est { border: 2px dashed #64748b; color: #334155; }
+.risk-block { border-top: 1px solid var(--line); padding-top: 12px; }
+.risk-engana { color: #7c2d12; font-size: .88rem; }
+#risk-series { min-height: 120px; width: 100%; font-family: var(--mono); font-size: .8rem; }
+#risk-band { min-height: 70px; width: 100%; font-family: var(--mono); font-size: .8rem; }

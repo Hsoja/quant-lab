@@ -211,8 +211,23 @@
     }
     return wrap;
   }
+  function forwardBlock(fw) {
+    var box = el("div", "bloque forward-pe");
+    add(box, el("h4", "", "P/E trailing vs P/E forward"), el("span", "origen origen-ejemplo", fw.tag));
+    function line(label, value) { return el("p", "", label + ": " + value); }
+    function n(v, d) { return v === null ? QL.NV : v.toFixed(d); }
+    add(box, line("EPS trailing", fw.trailingEps === null ? QL.NV : "US$ " + n(fw.trailingEps, 2) + " · " + fw.trailingSource),
+      line("EPS forward", fw.forwardEps === null ? QL.NV : "US$ " + n(fw.forwardEps, 2) + " · " + fw.forwardSource),
+      line("P/E trailing", n(fw.trailingPE, 1)), line("P/E forward", n(fw.forwardPE, 1)),
+      line("Crecimiento implícito (EPS forward ÷ EPS trailing − 1)", fw.growth === null ? QL.NV : (fw.growth > 0 ? "+" : "") + n(fw.growth, 1) + "%"));
+    add(box, el("span", "estado estado-" + (fw.state === "PASA" ? "si" : fw.state === "NO PASA" ? "no" : "nv"), fw.state));
+    fw.reasons.concat(fw.explain, fw.warnings).forEach(function (t) { box.appendChild(el("p", "", t)); });
+    box.appendChild(el("small", "", "Es una comparación para entender, no una señal de compra o venta."));
+    return box;
+  }
   function runEvaluator() {
-    var res = QL.evaluate({ ticker: $("evaluator-ticker").value, price: $("evaluator-price").value, horizon: $("evaluator-horizon").value }, examples, cited);
+    var res = QL.evaluate({ ticker: $("evaluator-ticker").value, price: $("evaluator-price").value, horizon: $("evaluator-horizon").value,
+      epsTrailing: $("evaluator-eps-trailing").value, epsForward: $("evaluator-eps-forward").value }, examples, cited);
     var out = $("evaluator-result"), err = $("evaluator-error");
     clear(out);
     if (!res.ok) { lastEval = null; err.textContent = res.error; err.hidden = false; syncDiary(); return; }
@@ -250,7 +265,7 @@
     var you = el("p", "tu-decides", "Tú decides.");
     var toDiary = el("a", "btn btn-ghost", "Llevar al Diario ↓");
     toDiary.href = "#diario";
-    add(out, verdict, scoreboard(res), table, fix, thesis, against, you, toDiary);
+    add(out, verdict, scoreboard(res), forwardBlock(res.forward), table, fix, thesis, against, you, toDiary);
     animate(out);
     syncDiary();
   }

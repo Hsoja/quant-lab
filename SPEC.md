@@ -271,6 +271,17 @@ ni se cita, y la página lo dice explícitamente.
 A pedido explícito, se quitó la sección "Por qué puedes confiar en esta página" y sus 3 tarjetas.
 El enlace al código fuente se movió al pie de página, sin la sección alrededor.
 
+### 9.9 P/E trailing vs P/E forward (2026-12-22)
+
+El Evaluador compara, de forma opcional, el P/E trailing con el P/E forward.
+
+- **EPS forward:** lo escribe la persona; se etiqueta **ESTIMACIÓN** y nunca VERIFICADO. **EPS trailing:** lo escribe
+  la persona o, si lo deja vacío, se usa el EPS de ejemplo (**EJEMPLO - NO VERIFICADO**).
+- **P/E** = precio ÷ EPS. **Crecimiento implícito** = EPS_forward ÷ EPS_trailing − 1.
+- **PASA** si EPS forward > EPS trailing (el P/E forward queda por debajo del trailing); **NO PASA** si no.
+- Si un EPS falta, no es número válido o es ≤ 0 → **"no verificado"**; no se rellena con 0.
+- No cambia ningún filtro, métrica ni fórmula existente (el bloque se añade aparte) y no es una señal de compra o venta.
+
 ## 10. Historial
 
 - 2026-11-17 — v1. Creado para el bloque de arranque. Empresa de ejemplo y fuente elegidas,

@@ -48,6 +48,17 @@ def evaluator_section(flow: str) -> str:
             <option value="1" selected>1 año</option><option value="3">3 años</option></select></div>
         <button type="button" class="btn" id="evaluator-form-btn">Evaluar</button>
       </div>
+      <details class="modulo" id="forward-pe-inputs">
+        <summary>P/E trailing vs P/E forward (opcional)</summary>
+        <p class="section-intro">El EPS forward lo escribes tú: se muestra como <strong>ESTIMACIÓN</strong>, nunca como verificado.
+        Si dejas vacío el trailing se usa el EPS de ejemplo (<strong>EJEMPLO - NO VERIFICADO</strong>).</p>
+        <div class="row">
+          <div><label class="try-it-label" for="evaluator-eps-trailing">EPS trailing (US$, opcional)</label>
+            <input id="evaluator-eps-trailing" type="text" inputmode="decimal" maxlength="12" autocomplete="off"></div>
+          <div><label class="try-it-label" for="evaluator-eps-forward">EPS forward estimado (US$)</label>
+            <input id="evaluator-eps-forward" type="text" inputmode="decimal" maxlength="12" autocomplete="off"></div>
+        </div>
+      </details>
       <p id="evaluator-error" class="sin-fuente" role="alert" hidden></p>
       <div id="evaluator-result" aria-live="polite"></div>
     </section>"""
@@ -114,6 +125,30 @@ def portfolio_section() -> str:
         <button type="button" class="btn btn-ghost" id="cartera-save">Guardar en navegador</button>
         <button type="button" class="btn btn-ghost" id="cartera-clear">Borrar cartera</button>
       </div>
+    </section>"""
+
+
+def risk_section() -> str:
+    return f"""
+    <section class="panel" id="riesgo" aria-labelledby="riesgo-title">
+      {NV_BOX}
+      <h2 id="riesgo-title">Riesgo y cartera con tus series</h2>
+      <p class="section-intro">Pega precios de cierre (una línea por activo, hasta 5) o usa las series de <strong>EJEMPLO inventadas</strong>.
+      Todo se calcula en tu navegador, nada se envía. Cada resultado dice si es <strong>ESTIMACIÓN</strong> o <strong>SIMULACIÓN</strong>.</p>
+      <label class="try-it-label" for="risk-series">Precios de cierre (NOMBRE: 100 101.5 ...)</label>
+      <textarea id="risk-series" class="corta" maxlength="60000" spellcheck="false" placeholder="ACT1: 100 101.2 99.8 ..."></textarea>
+      <details class="modulo"><summary>Opcional: máximos y mínimos diarios (para HAR) y tasa libre de riesgo</summary>
+        <label class="try-it-label" for="risk-band">Dos líneas del primer activo: MAX: ... y MIN: ...</label>
+        <textarea id="risk-band" class="corta" maxlength="60000" spellcheck="false"></textarea>
+        <label class="try-it-label" for="risk-rate">Tasa libre de riesgo anual (%)</label>
+        <input id="risk-rate" type="text" inputmode="decimal" maxlength="7" autocomplete="off" placeholder="0">
+      </details>
+      <div class="chips-row">
+        <button type="button" class="btn" id="risk-run">Calcular</button>
+        <button type="button" class="btn btn-ghost" id="risk-example">Usar series de ejemplo</button>
+      </div>
+      <p id="risk-error" class="sin-fuente" role="alert" hidden></p>
+      <div id="risk-result" aria-live="polite"></div>
     </section>"""
 
 
