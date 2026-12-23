@@ -94,15 +94,15 @@
     }
     add(out, cb);
     var ab = block("ESTIMACIÓN", "Alerta de diversificación falsa",
-      "Revisa todos los pares. Si la dependencia en los días malos (λ_L) llega a " + pct(0.25, 0) + ", tener los dos te protege menos de lo que parece. Trata todas las series que pegaste como posiciones grandes.",
-      "el umbral de 25% es una elección de este proyecto, no una norma; que no haya alerta no significa que no puedan caer juntos.");
+      "Revisa todos los pares. Si el modelo (λ_L) o lo que pasó en tus datos (caen juntos) llega a " + pct(0.25, 0) + ", tener los dos puede protegerte menos de lo que parece. Trata todas las series que pegaste como posiciones grandes.",
+      "el umbral de 25% es una elección de este proyecto, no una norma; con pocos días malos un aviso puede ser casualidad, y que no haya alerta no significa que no puedan caer juntos.");
     add(ab, formula("λ_L = 2 · t_{ν+1}( −√((ν+1)(1−ρ)/(1+ρ)) ), donde ρ es la correlación y ν los grados de libertad.",
-      "con ρ = 0.8 y ν = 4, λ_L es cerca de 49%: hay alerta. Con ρ = 0.1 y ν = 30, es casi 0%: no hay alerta."));
+      "con ρ = 0.8 y ν = 4, λ_L es cerca de 49%: hay alerta. Con ρ = 0.1 y ν = 30, λ_L es casi 0%, pero si en 5 de los 20 peores días cayeron juntos (25%), también hay alerta."));
     if (!res.alert) add(ab, el("p", "nv", "No verificado: hacen falta 2 o más series del mismo largo, con 100 a 1500 retornos."));
     else {
       add(ab, el("p", res.alert.alerta ? "sin-fuente" : "", res.alert.alerta ? "⚠️ Alerta: hay pares que tienden a caer juntos." : "Ningún par llegó al umbral en estos datos."),
         table(["Par", "λ_L", "Caen juntos", "Resultado"], res.alert.pares.map(function (p) {
-          return [p.a + " y " + p.b, pct(p.lambda_l_t, 1), pct(p.caen_juntos, 1), p.alerta ? "⚠️ Diversificación falsa" : "Sin alerta"];
+          return [p.a + " y " + p.b, pct(p.lambda_l_t, 1), pct(p.caen_juntos, 1) + " de " + p.dias_malos + " días", p.alerta ? "⚠️ Diversificación falsa (" + p.motivo + ")" : "Sin alerta"];
         })));
     }
     add(out, ab, el("p", "disclaimer-mini", "Resultados sobre el pasado y sobre datos que tú pegaste o de ejemplo. No es una señal de compra o venta."));

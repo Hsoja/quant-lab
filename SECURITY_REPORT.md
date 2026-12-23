@@ -607,3 +607,10 @@ Sin APIs, sin red, sin almacenamiento nuevo. Entradas de bonos validadas por tex
 - La alerta trata todas las series pegadas como posiciones grandes (la sección no pide pesos).
 - Abierto (bajo, solo herramientas de desarrollo): pip-audit marca CVE-2026-132276 y CVE-2026-141598 (lentitud por patrones) en wcmatch 8.5.2, que instala semgrep. La página no lo usa.
 - No verificado: celular físico, Safari, Firefox, ZAP y datos reales de mercado.
+
+## Alerta de diversificación: modelo o datos (2026-12-22)
+
+La alerta solo miraba λ_L (modelo). Un par podía caer junto el 25% de los peores días sin aviso. Ahora avisa si
+λ_L **o** "caen juntos" llega a 25%, dice cuál de los dos y muestra cuántos días malos hay. Cambio de cálculo en
+`calc/copula.py`, `report/web/risk.js` y `risk_ui.js`; sin red, dependencias ni entradas nuevas.
+Riesgo residual: con pocos días malos puede haber avisos por casualidad. No verificado con datos reales.

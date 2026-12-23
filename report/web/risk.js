@@ -475,7 +475,11 @@ var QR = (function () {
     for (var i = 0; i < names.length; i++) for (var j = i + 1; j < names.length; j++) {
       var d = rets[names[i]] && rets[names[j]] ? tailDependence(rets[names[i]], rets[names[j]], 0.05, cache) : null;
       if (d === null) return null;
-      pairs.push({ a: names[i], b: names[j], lambda_l_t: d.lambda_l_t, caen_juntos: d.caen_juntos, alerta: d.lambda_l_t >= threshold });
+      // Avisa si lo dice el modelo (lambda_L) o lo que pasó en los datos (caen_juntos).
+      var modelo = d.lambda_l_t >= threshold, datos = d.caen_juntos !== null && d.caen_juntos >= threshold;
+      var motivo = modelo && datos ? "modelo y datos" : modelo ? "modelo" : datos ? "datos" : null;
+      pairs.push({ a: names[i], b: names[j], lambda_l_t: d.lambda_l_t, caen_juntos: d.caen_juntos, dias_malos: d.dias_malos,
+        alerta: modelo || datos, motivo: motivo });
     }
     return { umbral: threshold, pares: pairs, alerta: pairs.some(function (p) { return p.alerta; }) };
   }

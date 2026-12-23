@@ -162,3 +162,19 @@ def test_diversification_alert_matches_and_fires_only_for_dependent_pairs():
     assert copula.diversification_alert({"A": base}) is None
     assert copula.diversification_alert({"A": base, "B": base[:50]}) is None
     assert _node("QR.diversificationAlert({A:[0.1],B:[0.1]})") is None
+
+
+def test_diversification_alert_fires_on_observed_crashes_the_model_misses():
+    import random
+
+    rng = random.Random(11)
+    a = [rng.gauss(0, 0.01) for _ in range(400)]
+    b = [rng.gauss(0, 0.01) for _ in range(400)]
+    for i in sorted(range(400), key=a.__getitem__)[:7]:  # 7 de los 20 peores días coinciden
+        b[i] = -0.05 - rng.random() / 100
+    rets = {"A": a, "B": b}
+    expected = copula.diversification_alert(rets)
+    pair = expected["pares"][0]
+    assert pair["lambda_l_t"] < copula.ALERT_LAMBDA <= pair["caen_juntos"]
+    assert pair["alerta"] and pair["motivo"] == "datos" and expected["alerta"]
+    _close(_node(f"QR.diversificationAlert({json.dumps(rets)})"), expected)
