@@ -540,7 +540,7 @@ dependencias nuevas y sin cambios en la página.
 Entradas acotadas (cantidad de puntos y de activos, NaN, infinitos, precios <= 0).
 
 No implementado o no verificado:
-- HAR no se compara todavía contra GARCH (lo pide el manual 5.1).
+- HAR contra GARCH: hecho en `calc/garch.py` (rejilla aproximada, solo Python; la página no lo muestra). También se añadió `calc/bonds.py`.
 - Ningún cálculo se probó con datos reales de mercado, solo con series sintéticas.
 - La comparación de carteras no incluye comisiones, impuestos ni deslizamiento.
 - Falta la versión de la página (JavaScript), la alerta de la copula y la sección educativa.
