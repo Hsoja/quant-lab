@@ -35,7 +35,7 @@ def test_ids_are_unique(site):
 
 def test_no_inline_script_no_external_load_and_links_exist(site):
     for name, html in site.items():
-        assert re.findall(r"<script[^>]*>", html) == ['<script src="lab-app.js">'], name
+        assert re.findall(r"<script[^>]*>", html, re.IGNORECASE) == ['<script src="lab-app.js">'], name
         assert "script-src 'self'" in html
         assert not re.search(r'(?:src)="https?://', html), name
         for href in re.findall(r'<a [^>]*href="([^"#]+)', html):
