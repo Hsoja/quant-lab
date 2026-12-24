@@ -135,7 +135,7 @@ def main() -> None:
         if f.name not in ("shell.js", "theme.css"):
             shutil.copy(f, OUT / f.name)
     (OUT / "quant.css").write_text(style + "\n" + (SRC / "theme.css").read_text(encoding="utf-8"), encoding="utf-8")
-    (OUT / "quant.js").write_text(script + "\n" + (SRC / "shell.js").read_text(encoding="utf-8"), encoding="utf-8")
+    (OUT / "lab-app.js").write_text(script + "\n" + (SRC / "shell.js").read_text(encoding="utf-8"), encoding="utf-8")
     (OUT / "_headers").write_text(
         f"/*\n  Content-Security-Policy: {CSP}; frame-ancestors 'none'\n  X-Frame-Options: DENY\n"
         "  X-Content-Type-Options: nosniff\n  ! Access-Control-Allow-Origin\n  Strict-Transport-Security: max-age=31536000\n  Referrer-Policy: no-referrer\n"
@@ -187,7 +187,7 @@ def main() -> None:
         page = page[:a] + inner + page[b:]
         page = page.replace("<!--HERO-->", top).replace("<!--FOOT-->", footer())
         html = (head_of(title) + f'<body data-page="{name}">\n' + header(name) + page
-                + '<script src="quant.js"></script>\n</body>\n</html>\n')
+                + '<script src="lab-app.js"></script>\n</body>\n</html>\n')
         (OUT / f"{name}.html").write_text(html, encoding="utf-8")
 
     for name, (title, text) in LEGAL.items():
@@ -203,14 +203,14 @@ def main() -> None:
         p = OUT / f"{name}.html"
         src = (OUT / "evaluar.html").read_text(encoding="utf-8")
         legal = p.read_text(encoding="utf-8")
-        hidden = src[src.index('<body'):src.index('<script src="quant.js">')]
+        hidden = src[src.index('<body'):src.index('<script src="lab-app.js">')]
         # el asistente vive en el script compartido: se le da la misma página completa, oculta
         hidden = hidden[hidden.index("</header>") + 9:].replace("<footer", "<div").replace("</footer>", "</div>")
         for pat, tag in ((r'<div class="bot-fab"', "div"), (r'<div class="bot-scrim"', "div"), (r'<aside class="bot-drawer"', "aside"),
                          (r'<div id="bot-data"', "div")):
             hidden = hidden.replace(take(hidden, pat, tag), "")
         hidden = re.sub(r"<script[^>]*>.*?</script\s*>", "", hidden, flags=re.S | re.I)
-        legal = legal.replace('<script src="shell-only.js"></script>', f'<div hidden>{hidden}</div>{bot}{data}<script src="quant.js"></script>')
+        legal = legal.replace('<script src="shell-only.js"></script>', f'<div hidden>{hidden}</div>{bot}{data}<script src="lab-app.js"></script>')
         p.write_text(legal, encoding="utf-8")
     lost = header("404") + '<div class="q-pagehead"><span>Quant Lab</span><h1>Página no encontrada</h1></div><main class="q-legal"><p><a href="index.html">Volver a Inicio</a></p></main>' + footer()
     lost = re.sub(r'(href|src)="(?!https://)', r'\1="/', lost)  # la 404 se sirve en cualquier ruta

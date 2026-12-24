@@ -759,3 +759,19 @@ OWASP ZAP 2.17.1 (spider y análisis pasivo, sin ataque activo) sobre `https://h
 | 10027, 10015 comentarios y caché | Informativo | Sin acción |
 
 Altas: 0. Sin verificar: ZAP activo, lector de pantalla y botones en un celular físico. **Veredicto: 🟡** aprobado con riesgos.
+
+## Bloqueadores de anuncios y revisión antes de fusionar (2026-12-23, noche)
+
+**Fallo:** en una computadora con bloqueador ningún botón respondía. La lista EasyPrivacy bloquea `/quant.js` (rastreador de terceros) y nuestro script tenía ese nombre.
+**Corrección:** el script ahora es `lab-app.js`; una prueba impide volver al nombre anterior. Comprobado en Chromium y WebKit bloqueando `**/quant.js`.
+
+| Comprobación | Resultado |
+| --- | --- |
+| `pytest tests` | 321 pasan, 1 omitida |
+| CI del PR (pruebas, CodeQL, semgrep, secretos, dependencias, ZAP) | Correcto |
+| `gitleaks` historial completo, `bandit`, `semgrep`, `pip-audit` (app y CI) | Sin hallazgos |
+| En vivo: cabeceras presentes; `.env`, `.env.backup`, `db.sql`, `.git/config` | 404 |
+
+Siguen abiertos (no los cambia esta corrección): QL-DEV-1 (herramientas de desarrollo), `style-src 'unsafe-inline'`.
+Sin verificar: la Mac de la dueña con su bloqueador, lector de pantalla y ZAP activo.
+**Veredicto: 🟡** sin hallazgos altos ni críticos; fusión aprobada por la dueña, condicionada a que las revisiones pasaran.
