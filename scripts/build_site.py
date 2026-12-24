@@ -138,7 +138,7 @@ def main() -> None:
     (OUT / "quant.js").write_text(script + "\n" + (SRC / "shell.js").read_text(encoding="utf-8"), encoding="utf-8")
     (OUT / "_headers").write_text(
         f"/*\n  Content-Security-Policy: {CSP}; frame-ancestors 'none'\n  X-Frame-Options: DENY\n"
-        "  X-Content-Type-Options: nosniff\n  Strict-Transport-Security: max-age=31536000\n  Referrer-Policy: no-referrer\n"
+        "  X-Content-Type-Options: nosniff\n  ! Access-Control-Allow-Origin\n  Strict-Transport-Security: max-age=31536000\n  Referrer-Policy: no-referrer\n"
         "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n", encoding="utf-8")
 
     for name, title, own, _ in PAGES:
