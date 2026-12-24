@@ -35,7 +35,7 @@ def test_ids_are_unique(site):
 
 def test_no_inline_script_no_external_load_and_links_exist(site):
     for name, html in site.items():
-        assert re.findall(r"<script[^>]*>", html) == ['<script src="quant.js">'], name
+        assert re.findall(r"<script[^>]*>", html) == ['<script src="lab-app.js">'], name
         assert "script-src 'self'" in html
         assert not re.search(r'(?:src)="https?://', html), name
         for href in re.findall(r'<a [^>]*href="([^"#]+)', html):
@@ -49,3 +49,9 @@ def test_shell_uses_no_forbidden_apis_and_headers_block_framing(site):
     assert not re.search(r"innerHTML|eval\(|fetch\(|XMLHttpRequest|WebSocket|localStorage|document\.cookie", shell)
     headers = (ROOT / "site" / "_headers").read_text(encoding="utf-8")
     assert "frame-ancestors 'none'" in headers and "nosniff" in headers and "Strict-Transport-Security" in headers and "! Access-Control-Allow-Origin" in headers
+
+
+def test_script_name_is_not_one_that_ad_blockers_drop(site):
+    # EasyPrivacy bloquea "/quant.js" (rastreador de Quantcast): la página quedaba sin código
+    for name, html in site.items():
+        assert "quant.js" not in html, name
