@@ -746,3 +746,16 @@ Conteo: Probado SÍ 11 · NO 1 · NO VERIFICADO 0 · N/A 15 (total 27). Ningún 
 
 **Sin verificar:** OWASP ZAP sobre las páginas nuevas, lector de pantalla y uso de los botones en un celular físico.
 **Veredicto: 🟡** aprobado con riesgos (QL-DEV-1 y lo no verificado), a la espera de la aprobación de la dueña.
+
+## ZAP pasivo sobre las páginas publicadas (2026-12-23, noche)
+
+OWASP ZAP 2.17.1 (spider y análisis pasivo, sin ataque activo) sobre `https://hsoja-quant-lab.pages.dev`.
+
+| Alerta | Riesgo | Estado |
+| --- | --- | --- |
+| 10055 CSP `style-src 'unsafe-inline'` | Medio | Abierto: la página usa estilos en línea; los scripts no admiten en línea |
+| 10098 `Access-Control-Allow-Origin: *` (valor por defecto de Cloudflare Pages) | Medio | Corregido: se quita en `site/_headers`; repetido el escaneo, ya no aparece |
+| 10096 marcas de tiempo | Bajo | Sin datos sensibles |
+| 10027, 10015 comentarios y caché | Informativo | Sin acción |
+
+Altas: 0. Sin verificar: ZAP activo, lector de pantalla y botones en un celular físico. **Veredicto: 🟡** aprobado con riesgos.
