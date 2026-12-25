@@ -140,3 +140,9 @@ Cada página tiene la misma CSP en `<meta>` (una prueba compara el texto exacto)
 | `'self'` abarca todos los proyectos de Pages de la misma cuenta | Aceptado | Los scripts permitidos son una lista fija con prueba |
 
 Revisar el primer punto si alguna página llega a tener cuentas, guardado o acciones.
+
+## Security log
+
+Bitácora de seguridad: privada
+
+The log is private. Report vulnerabilities through a private GitHub security advisory.
