@@ -1,0 +1,2 @@
+# ruta|regla|motivo  (solo la regla generic-secret se puede silenciar; el motivo es obligatorio)
+tests/test_llm_summarizer.py|generic-secret|contraseñas y tokens falsos de prueba
