@@ -47,7 +47,7 @@ async function main() {
   // Redirección a un host fuera de la lista: nunca se sigue a ciegas.
   await withFetch(
     async (url) => {
-      if (String(url).includes("api.example.com")) {
+      if (new URL(String(url)).hostname === "api.example.com") {
         return new Response(null, { status: 302, headers: { location: "https://evil.com/robado" } });
       }
       throw new Error("no debía llamarse a ningún otro host");
