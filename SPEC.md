@@ -397,3 +397,98 @@ presentación; las reglas 1-5, la separación Capa A / Capa B y el flujo no se t
   `report/html_report.py` a este módulo compartido, para que los próximos demos autocontenidos
   (Monte Carlo de opciones, optimización de portafolio, red neuronal) no dupliquen esa lógica.
   Sin cambio de comportamiento.
+
+## 14. Fase de APIs en vivo (MODO B) — autorizada 2026-12-28
+
+Pedido explícito de Katherine: la sección 9 ("Pruébalo con una acción") solo deja elegir entre
+unas pocas empresas precalculadas, y eso no sirve como herramienta real — quiere que cualquier
+persona pueda escribir un activo (acción o ETF) y correr las fórmulas de simulación con su precio
+actual. Esto **cambia el modo de seguridad del proyecto de A (estático) a B (con backend)** para
+esta función específica — las demás páginas generadas (`report/html_report.py` para un 10-K ya
+procesado, y el sitio estático en `site/`) siguen siendo 100% estáticas, sin cambio.
+
+### 14.1 Dos capas, dos reglas (no se mezclan, igual que siempre)
+
+- **Capa A — fundamentales verificados con cita SEC** (EBITDA, FCF, CAGR, P/E con cita exacta):
+  sigue limitada a las empresas que ya pasaron por `ingest/` → `extract/` → `verify/` (hoy SPGI y
+  AAPL; crece cuando se corra `cli.py TICKER` para más empresas — no depende de ningún backend
+  nuevo ni de la fase de APIs, es trabajo offline de siempre).
+- **Capa B — simulación (Monte Carlo, VaR, valuación con precio en vivo)**: **se abre a cualquier
+  ticker válido** (acciones y ETFs; cripto si la fuente de precio lo soporta), sin necesidad de que
+  la empresa esté verificada por SEC EDGAR — el precio y los cierres históricos no dependen de esa
+  verificación. La seguridad de abrir esto a cualquier ticker no viene de restringir una lista, sino
+  de los controles de la sección 14.3.
+
+### 14.2 Fuente de precio — sigue NO OFICIAL (confirmado: no existe un "Bloomberg gratis")
+
+Investigado antes de decidir: ninguna bolsa ni gobierno regala un feed de precio en vivo de grado
+profesional. Bloomberg Terminal cuesta ~24,000 USD/año; IEX Cloud, la única API gratuita respaldada
+por una bolsa real, cerró en agosto de 2024. Las opciones gratuitas evaluadas y descartadas:
+Alpha Vantage (25 solicitudes/día, insuficiente para una página pública), Finnhub (histórico diario
+requiere plan de pago; licencia "Personal Use" ambigua para un sitio público), Finviz (sin API
+gratis, términos que desalientan el scraping), Fiscal.ai (prueba gratis muy limitada, 100 empresas /
+250 llamadas por día, pensado para ventas empresariales, no sostenible gratis a largo plazo).
+
+- **Fuente principal:** Twelve Data (plan Basic gratis, sin tarjeta: 800 solicitudes/día, 8
+  créditos/minuto; precio y cierres históricos diarios en un mismo endpoint).
+- **Respaldo:** `ingest/price.py` (Yahoo Finance, no oficial, ya implementado) si Twelve Data falla
+  o agota su límite.
+- Ambas se documentan como **NO OFICIAL**, exactamente la misma regla que ya aplica la sección 9.2
+  a Yahoo: si ambas fallan, el precio y todo lo que dependa de él (P/E, FCF yield, Monte Carlo)
+  sale **"no verificado"** — nunca se inventa ni se usa un precio de respaldo inventado.
+
+### 14.3 Backend — un Worker mínimo, nunca calcula
+
+Un Cloudflare Worker (gratis), en `worker/` — implementado 2026-12-28, pendiente de revisión y
+despliegue — es el único componente nuevo con red pública:
+
+- Recibe `GET /price?ticker=...`, valida el formato con la misma expresión regular que ya usa
+  `ingest/price.py` (`^[A-Z][A-Z0-9.\-]{0,9}$`) antes de llamar a cualquier fuente externa
+  (`worker/src/price_source.js`).
+- Cada URL externa (inicial y cualquier redirección) se valida contra una lista blanca de hosts
+  (`worker/src/safe_url.js`, mismo patrón que `ingest/safe_url.py`): nunca sigue una redirección a
+  ciegas.
+- La llave de Twelve Data vive como *secret* de Cloudflare (`wrangler secret put
+  TWELVE_DATA_API_KEY`) — nunca en el frontend, nunca en un commit, nunca en `wrangler.toml`.
+- Límite de tasa de 30 solicitudes/minuto por IP (binding `ratelimits` de Cloudflare, control
+  secundario, best-effort), tiempo máximo de respuesta 20 s y tope de 2 MiB por respuesta —mismos
+  valores que `ingest/price.py` (`worker/src/http.js`).
+- Caché de 5 minutos por ticker si la respuesta trae datos, 1 minuto si salió "no verificado"
+  (Cloudflare Cache API): así muchas visitas reales generan pocas llamadas reales a Twelve Data, y
+  el límite diario gratis alcanza aunque el sitio tenga tráfico.
+- CORS restringido a los orígenes del propio sitio (`hsoja.github.io`,
+  `hsoja-quant-lab.pages.dev`) — no para proteger datos sensibles, sino para que otro sitio no
+  consuma la cuota gratuita de Twelve Data de este proyecto.
+- El Worker **solo entrega datos crudos** (precio, cierres históricos). El cálculo (Monte Carlo,
+  VaR, Sharpe, valuación) sigue corriendo en el navegador, igual que hoy — regla de oro #1 sin
+  cambios: el código calcula, nunca una API externa ni la IA.
+- Pruebas (`worker/test/`, sin dependencias, `node archivo.test.js` igual que `frontend/js/*.test.js`):
+  paridad con `tests/test_price.py` en el parseo de Yahoo, validación de lista blanca con los mismos
+  casos que `ingest/safe_url.py`, y límites de tamaño/redirección del cliente HTTP con `fetch`
+  simulado (nunca red real en las pruebas).
+
+### 14.4 IA (fase posterior a 14.3, opcional)
+
+Si se conecta una IA, sigue el mismo patrón ya aprobado de `llm/summarizer.py`: solo recibe el JSON
+de resultados ya calculados por el código, para interpretar o explicar en lenguaje natural — nunca
+calcula un número ni decide la probabilidad ella misma.
+
+### 14.5 Base de datos (fase posterior a 14.3, opcional, decide Katherine si hace falta)
+
+Cloudflare D1 (SQLite gratis, serverless) en vez de MySQL — el proyecto no necesita escalar
+todavía. Si se usa: una tabla de consultas (ticker, fórmula, parámetros, resultado, fecha), sin
+datos personales ni login.
+
+### 14.6 Orden de implementación (una fase a la vez, regla de siempre)
+
+1. Worker mínimo (14.3) en rama `feat/live-price-worker`, sin tocar la página todavía — escrito y
+   con pruebas locales en verde el 2026-12-28; falta: revisión de Katherine, auditoría de seguridad
+   (skill `backend-seguro`, ahora MODO B), desplegar con una llave real de Twelve Data y confirmar
+   contra las dos fuentes reales antes de fusionar.
+2. Conectar el selector de `site/monte-carlo.html` (y `site/lab-app.js`) al Worker (sigue habiendo
+   Capa A / Capa B separadas, igual etiquetado "no verificado" de siempre).
+3. IA (14.4), si se decide.
+4. Base de datos (14.5), si se decide.
+
+Fuera de alcance de esta fase: cripto, divisas, bonos, seguros (siguen como pendientes de Capa 2,
+sin cambio).

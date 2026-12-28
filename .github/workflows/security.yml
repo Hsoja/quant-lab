@@ -31,6 +31,14 @@ jobs:
       - run: pip-audit --require-hashes -r requirements-ci.lock
       - run: bandit -q -r calc extract ingest llm report verify scripts cli.py --severity-level medium
       - run: bandit -q -r backend-python -x backend-python/tests --severity-level medium
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "20"
+      # Worker de precio en vivo (SPEC.md 14): sin dependencias de terceros en
+      # tiempo de ejecución, mismo patrón que frontend/js/*.test.js.
+      - run: node worker/test/price_source.test.js
+      - run: node worker/test/safe_url.test.js
+      - run: node worker/test/http.test.js
 
   secrets:
     runs-on: ubuntu-latest
