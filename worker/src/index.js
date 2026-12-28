@@ -193,6 +193,9 @@ async function handleRequest(request, env, ctx) {
   return response;
 }
 
-module.exports = {
+// Cloudflare detecta el formato "modules" por un `export` de verdad en el
+// punto de entrada (`module.exports` no basta, aunque los `require()` de
+// arriba sí funcionan dentro del empaquetado de Wrangler).
+export default {
   fetch: handleRequest,
 };
