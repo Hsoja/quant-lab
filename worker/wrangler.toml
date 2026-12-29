@@ -1,0 +1,16 @@
+name = "quant-lab-price-worker"
+main = "src/index.js"
+compatibility_date = "2026-12-28"
+
+# Secret real: `wrangler secret put TWELVE_DATA_API_KEY` (nunca en este archivo
+# ni en el repo). Sin ella, el Worker cae directo a Yahoo (ver src/index.js).
+
+# Límite de tasa por IP — control secundario, ver SPEC.md 14.3. La protección
+# principal de la cuota diaria de Twelve Data es la caché por ticker.
+[[ratelimits]]
+name = "PRICE_RATE_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
