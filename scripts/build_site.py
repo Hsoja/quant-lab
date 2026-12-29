@@ -140,9 +140,16 @@ def main() -> None:
             shutil.copy(f, OUT / f.name)
     (OUT / "quant.css").write_text(style + "\n" + (SRC / "theme.css").read_text(encoding="utf-8"), encoding="utf-8")
     (OUT / "lab-app.js").write_text(script + "\n" + (SRC / "shell.js").read_text(encoding="utf-8"), encoding="utf-8")
-    def _headers_block(path: str, csp: str) -> str:
+    def _headers_block(path: str, csp: str, override_csp: bool = False) -> str:
+        # override_csp: Cloudflare Pages no reemplaza el CSP de "/*" con el de una
+        # ruta más específica, manda las dos cabeceras y el navegador exige cumplir
+        # ambas — así que una ruta con un CSP distinto al de "/*" (como /monte-carlo,
+        # con su connect-src propio) debe anular primero la de "/*" con "!", el mismo
+        # patrón que ya usa Access-Control-Allow-Origin, o su connect-src queda
+        # bloqueado por el "default-src 'none'" sin connect-src de la regla global.
+        unset = "  ! Content-Security-Policy\n" if override_csp else ""
         return (
-            f"{path}\n  Content-Security-Policy: {csp}; frame-ancestors 'none'\n  X-Frame-Options: DENY\n"
+            f"{path}\n{unset}  Content-Security-Policy: {csp}; frame-ancestors 'none'\n  X-Frame-Options: DENY\n"
             "  X-Content-Type-Options: nosniff\n  ! Access-Control-Allow-Origin\n  Strict-Transport-Security: max-age=31536000\n  Referrer-Policy: no-referrer\n"
             "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n"
         )
@@ -156,8 +163,8 @@ def main() -> None:
     (OUT / "_headers").write_text(
         _headers_block("/*", CSP) + "\n"
         + _mc_comment + "\n"
-        + _headers_block("/monte-carlo", CSP_MONTE_CARLO) + "\n"
-        + _headers_block("/monte-carlo.html", CSP_MONTE_CARLO),
+        + _headers_block("/monte-carlo", CSP_MONTE_CARLO, override_csp=True) + "\n"
+        + _headers_block("/monte-carlo.html", CSP_MONTE_CARLO, override_csp=True),
         encoding="utf-8")
 
     for name, title, own, _ in PAGES:
