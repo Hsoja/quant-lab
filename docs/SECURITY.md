@@ -170,10 +170,9 @@ las corrige.
   `npm audit --audit-level=high` en `worker/` sin vulnerabilidades, `gitleaks git .
   --log-opts=--all` sobre todo el historial sin hallazgos, `bandit`/`semgrep`/`pip-audit` sobre
   el código Python sin hallazgos, alerta de Dependabot (`esbuild`) en estado `fixed`.
-- **Hueco real, todavía sin corregir:** el workflow `.github/workflows/zap.yml` solo monta y
-  escanea `frontend/` (ML Lab); nunca monta `site/`, que es exactamente donde vive la superficie
-  nueva (`monte-carlo.html` hablando con el Worker). ZAP pasivo contra `site/` sigue sin
-  correrse. Por la Puerta obligatoria de la skill `auditoria-seguridad` ("OWASP ZAP: con backend
-  ... 'no verificado' bloquea"), esto es un hallazgo abierto, no una excepción aceptada — pendiente
-  de que Katherine decida si lo corrige (agregar un segundo job al workflow, escaneando
-  `site/monte-carlo.html`) o lo acepta explícitamente con motivo y fecha de vencimiento.
+- **Corregido (2026-12-29):** el workflow `.github/workflows/zap.yml` solo montaba y escaneaba
+  `frontend/` (ML Lab); nunca montaba `site/`, que es exactamente donde vive la superficie nueva
+  (`monte-carlo.html` hablando con el Worker). Katherine decidió cerrarlo en vez de aceptarlo como
+  riesgo: se agregó el job `zap-site` (mismo patrón que `zap-frontend`, misma imagen por digest,
+  sin red), apuntando a `site/monte-carlo.html`. Pendiente solo de su primera corrida real en el
+  próximo PR o en el cron semanal — no se pudo correr Docker en este entorno para ver el informe.

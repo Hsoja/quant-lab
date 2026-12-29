@@ -48,7 +48,7 @@ ningún código, solo documentación y este reporte.
 
 | ID | Severidad | Archivo | Estado |
 | --- | --- | --- | --- |
-| QL-5 | 🟡 Media | `.github/workflows/zap.yml` | **Abierto.** Solo monta y escanea `frontend/`; `site/monte-carlo.html` (el único lugar con backend real, el Worker) nunca se escanea. Por la Puerta obligatoria de la skill, esto bloquea el veredicto 🟢 hasta que Katherine lo corrija o lo acepte con motivo y vencimiento. |
+| QL-5 | 🟡 Media | `.github/workflows/zap.yml` | **Corregido en esta rama** (decisión de Katherine: cerrarlo, no aceptarlo). Se agregó el job `zap-site`, mismo patrón que `zap-frontend` (misma imagen por digest, sin red), apuntando a `site/monte-carlo.html`. Pendiente de confirmar: esto agrega la *cobertura* que faltaba; el primer resultado real llega en el próximo PR o en el cron semanal del lunes — no se pudo correr Docker localmente para ver el informe. |
 | QL-6 | 🔵 Baja | CI (ningún workflow) | **Abierto.** No hay `npm audit` en CI para `worker/`; se depende de correrlo a mano (como aquí) o de Dependabot. |
 | — | — | `requirements.txt` (`pytest>=9.0.3`, `python-dotenv>=1.2.4`) | **No es un hallazgo** — descartado. Ambos pisos existen en PyPI; el problema era el entorno local, ya corregido con `.venv`. |
 | — | — | `SECURITY_REPORT.md` / `docs/SECURITY.md` | **Corregido en esta rama.** Decían que el proyecto no tiene servidor desplegado; desde PR #56-58 sí lo tiene (el Worker). Ver los diffs de este commit. |
@@ -66,6 +66,7 @@ ningún código, solo documentación y este reporte.
 ## Veredicto
 
 🟡 **Aprobado con riesgos** — ningún hallazgo alto ni prueba fallando de verdad (la suite completa
-pasa limpio); el hallazgo QL-5 (cobertura de ZAP) es medio y queda abierto para que Katherine
-decida. No se abrió ni se fusionó ningún PR contra `main`; todo este trabajo vive en la rama
-`audit/2026-12-29-overnight`, empujada a GitHub para revisión, nunca fusionada.
+pasa limpio); el hallazgo QL-5 (cobertura de ZAP) se cerró agregando el job `zap-site`, pendiente
+solo de su primera corrida real en CI (no de una decisión de Katherine). No se abrió ni se fusionó
+ningún PR contra `main`; todo este trabajo vive en la rama `audit/2026-12-29-overnight`, empujada a
+GitHub para revisión, nunca fusionada.
