@@ -73,7 +73,7 @@
         <li><span class="ico ico-info">ƒ</span><span>1 derivadas por código a partir de las anteriores, sin IA de por medio.</span></li>
         <li><span class="ico ico-warn">!</span><span>1 sin verificar: falta la cita o confirmar la sección.</span></li>
       </ul>
-      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-24 04:15 UTC</p>
+      <p class="hero-doc">CIK0000064040-0000064040-26-000013 · generado 2026-12-29 01:52 UTC</p>
     </aside><div class="ticker" id="ticker" aria-label="Cinta de precios (TradingView, externa y sin verificar)">
     <button type="button" class="ticker-load" id="ticker-load">Ver precios de TradingView (sitio externo, sin verificar)</button>
   </div><div class="strip"><div class="wrap">Análisis informativo, no es asesoría financiera. Nunca dice "compra" ni "vende": la decisión es tuya.</div></div></div>
@@ -321,6 +321,15 @@
         <div id="mc-advanced" class="mc-adv" hidden>
           <div class="field wide"><label for="mc-source">Origen de μ y σ</label>
             <select id="mc-source"><option value="">Supuestos manuales (no verificados)</option></select></div>
+          <div class="field wide">
+            <label for="mc-live-ticker">Buscar ticker en vivo (Worker, NO VERIFICADO)</label>
+            <div class="search-row">
+              <input id="mc-live-ticker" type="text" maxlength="10" autocomplete="off" autocapitalize="characters" placeholder="Ej. AAPL">
+              <button type="button" class="btn" id="mc-live-btn">Buscar</button>
+            </div>
+            <p id="mc-live-status" class="mc-meta" role="status"></p>
+            <p id="mc-live-error" class="mc-error" role="alert"></p>
+          </div>
           <div class="field"><label for="mc-mu">μ, retorno anual (%)</label><input id="mc-mu" type="number" step="any" value="8"></div>
           <div class="field"><label for="mc-sigma">σ, volatilidad anual (%)</label><input id="mc-sigma" type="number" step="any" min="0" value="25"></div>
           <div class="field"><label for="mc-days">Días de mercado</label><input id="mc-days" type="number" step="1" min="1" max="756" value="252"></div>
