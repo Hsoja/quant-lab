@@ -24,6 +24,11 @@ class FetchLimitError extends Error {}
  * nunca como una razón para inventar un valor.
  */
 async function fetchTextWithLimits(url, { allowedHosts, headers = {} } = {}) {
+  // `allowedHosts` puede listar más de un host (Twelve Data y Yahoo
+  // comparten el mismo conjunto). Si una redirección cambia de host —
+  // aunque el nuevo también esté en la lista blanca — un `Authorization`
+  // pensado solo para el host original nunca debe reenviarse a otro.
+  const originalHost = new URL(url).hostname;
   let currentUrl = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     try {
@@ -33,12 +38,15 @@ async function fetchTextWithLimits(url, { allowedHosts, headers = {} } = {}) {
       throw err;
     }
 
+    const hopHeaders =
+      new URL(currentUrl).hostname === originalHost ? headers : withoutAuthorization(headers);
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     let response;
     try {
       response = await fetch(currentUrl, {
-        headers,
+        headers: hopHeaders,
         redirect: "manual",
         signal: controller.signal,
       });
@@ -83,6 +91,13 @@ async function fetchTextWithLimits(url, { allowedHosts, headers = {} } = {}) {
     return new TextDecoder("utf-8").decode(concatChunks(chunks, total));
   }
   throw new FetchLimitError("Demasiadas redirecciones");
+}
+
+function withoutAuthorization(headers) {
+  const copy = { ...headers };
+  delete copy.Authorization;
+  delete copy.authorization;
+  return copy;
 }
 
 function concatChunks(chunks, total) {
