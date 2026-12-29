@@ -35,6 +35,10 @@ PAGES = [  # archivo, nombre, secciones propias, línea del cuadro de Inicio
 ]
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self' data:; "
        "frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'")
+# Único backend del sitio (SPEC.md 14.3/14.6): solo la página Monte Carlo necesita
+# llamarlo, así que es la única con connect-src — el resto sigue en default-src 'none'.
+MC_WORKER_URL = "https://quant-lab-price-worker.katherinemauricio7.workers.dev"
+CSP_MONTE_CARLO = CSP.replace("font-src 'self' data:;", f"font-src 'self' data:; connect-src {MC_WORKER_URL};")
 
 
 ICONS = {
@@ -83,10 +87,10 @@ def footer() -> str:
             f'<nav aria-label="Todos los apartados">{links}</nav></div></footer>')
 
 
-def head_of(title: str) -> str:
+def head_of(title: str, csp: str = CSP) -> str:
     return ('<!DOCTYPE html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            f'<meta http-equiv="Content-Security-Policy" content="{CSP}">\n<meta name="referrer" content="no-referrer">\n'
+            f'<meta http-equiv="Content-Security-Policy" content="{csp}">\n<meta name="referrer" content="no-referrer">\n'
             f'<title>{title} · Quant Lab</title>\n<link rel="icon" href="logo.png" type="image/png">\n'
             '<link rel="stylesheet" href="quant.css">\n</head>\n')
 
@@ -136,10 +140,25 @@ def main() -> None:
             shutil.copy(f, OUT / f.name)
     (OUT / "quant.css").write_text(style + "\n" + (SRC / "theme.css").read_text(encoding="utf-8"), encoding="utf-8")
     (OUT / "lab-app.js").write_text(script + "\n" + (SRC / "shell.js").read_text(encoding="utf-8"), encoding="utf-8")
+    def _headers_block(path: str, csp: str) -> str:
+        return (
+            f"{path}\n  Content-Security-Policy: {csp}; frame-ancestors 'none'\n  X-Frame-Options: DENY\n"
+            "  X-Content-Type-Options: nosniff\n  ! Access-Control-Allow-Origin\n  Strict-Transport-Security: max-age=31536000\n  Referrer-Policy: no-referrer\n"
+            "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n"
+        )
+    _mc_comment = (
+        "# Única página que llama al Worker de precio en vivo (SPEC.md 14.3): el resto\n"
+        "# del sitio sigue en default-src 'none' sin connect-src, igual que siempre.\n"
+        "# Cloudflare Pages redirige /monte-carlo.html -> /monte-carlo (sin extensión,\n"
+        "# comportamiento propio de Pages); la regla de _headers solo aplica a la ruta\n"
+        "# final, así que se repite para las dos para no perder la cabecera.\n"
+    )
     (OUT / "_headers").write_text(
-        f"/*\n  Content-Security-Policy: {CSP}; frame-ancestors 'none'\n  X-Frame-Options: DENY\n"
-        "  X-Content-Type-Options: nosniff\n  ! Access-Control-Allow-Origin\n  Strict-Transport-Security: max-age=31536000\n  Referrer-Policy: no-referrer\n"
-        "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n", encoding="utf-8")
+        _headers_block("/*", CSP) + "\n"
+        + _mc_comment + "\n"
+        + _headers_block("/monte-carlo", CSP_MONTE_CARLO) + "\n"
+        + _headers_block("/monte-carlo.html", CSP_MONTE_CARLO),
+        encoding="utf-8")
 
     for name, title, own, _ in PAGES:
         page = body
@@ -186,7 +205,7 @@ def main() -> None:
             top += f"{visible}{extra}<div hidden>{hidden}</div>"
         page = page[:a] + inner + page[b:]
         page = page.replace("<!--HERO-->", top).replace("<!--FOOT-->", footer())
-        html = (head_of(title) + f'<body data-page="{name}">\n' + header(name) + page
+        html = (head_of(title, CSP_MONTE_CARLO if name == "monte-carlo" else CSP) + f'<body data-page="{name}">\n' + header(name) + page
                 + '<script src="lab-app.js"></script>\n</body>\n</html>\n')
         (OUT / f"{name}.html").write_text(html, encoding="utf-8")
 

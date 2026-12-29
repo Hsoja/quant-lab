@@ -55,3 +55,16 @@ def test_script_name_is_not_one_that_ad_blockers_drop(site):
     # EasyPrivacy bloquea "/quant.js" (rastreador de Quantcast): la página quedaba sin código
     for name, html in site.items():
         assert "quant.js" not in html, name
+
+
+def test_monte_carlo_connect_src_survives_pages_html_redirect(site):
+    # Cloudflare Pages redirige /monte-carlo.html -> /monte-carlo (comportamiento propio
+    # de Pages, "Serving Pages": no configurable desde este repo). La cabecera connect-src
+    # solo se aplica a la ruta final servida, así que _headers debe cubrir ambas rutas o
+    # el navegador bloquea el fetch() al Worker después del redirect.
+    headers = (ROOT / "site" / "_headers").read_text(encoding="utf-8")
+    blocks = headers.split("\n\n")
+    mc_blocks = [b for b in blocks if b.splitlines()[0] in ("/monte-carlo", "/monte-carlo.html")]
+    assert len(mc_blocks) == 2, "se esperaban bloques de _headers para /monte-carlo y /monte-carlo.html"
+    for block in mc_blocks:
+        assert "connect-src" in block and "quant-lab-price-worker" in block

@@ -208,6 +208,123 @@ if (window.top !== window.self) {
     var resultsEl = document.getElementById("mc-results");
     var lastSummary = null;
 
+    // --- Ticker en vivo (Worker de precio, SPEC.md 14.3/14.6) ---------------
+    // El Worker SOLO entrega precio y cierres crudos; μ y σ se calculan aquí,
+    // en el navegador (regla de oro: el cálculo nunca sale de este archivo).
+    // Las dos fuentes del Worker son NO OFICIALES (SPEC.md 14.2): esto nunca
+    // se etiqueta como verificado, pase lo que pase.
+    var WORKER_BASE_URL = "https://quant-lab-price-worker.katherinemauricio7.workers.dev";
+    var LIVE_TICKER_PATTERN = /^[A-Z][A-Z0-9.\-]{0,9}$/;
+    var liveInput = document.getElementById("mc-live-ticker");
+    var liveBtn = document.getElementById("mc-live-btn");
+    var liveStatusEl = document.getElementById("mc-live-status");
+    var liveErrorEl = document.getElementById("mc-live-error");
+    var liveCache = {};
+
+    function computeMuSigmaFromCloses(closes) {
+      if (!Array.isArray(closes) || closes.length < 2) return null;
+      var logReturns = [];
+      var i;
+      for (i = 1; i < closes.length; i += 1) {
+        if (Number.isFinite(closes[i]) && Number.isFinite(closes[i - 1]) && closes[i] > 0 && closes[i - 1] > 0) {
+          logReturns.push(Math.log(closes[i] / closes[i - 1]));
+        }
+      }
+      if (logReturns.length < 2) return null;
+      var n = logReturns.length;
+      var sum = 0;
+      for (i = 0; i < n; i += 1) sum += logReturns[i];
+      var mean = sum / n;
+      var sqDiff = 0;
+      for (i = 0; i < n; i += 1) sqDiff += Math.pow(logReturns[i] - mean, 2);
+      var std = Math.sqrt(sqDiff / (n - 1));
+      if (!Number.isFinite(mean) || !Number.isFinite(std)) return null;
+      return { mu: mean * 252, sigma: std * Math.sqrt(252), n: n };
+    }
+
+    function runLiveFetch() {
+      if (!liveInput || !liveBtn) return;
+      var ticker = String(liveInput.value || "").trim().toUpperCase().replace(/\s+/g, "");
+      liveErrorEl.textContent = "";
+      liveStatusEl.textContent = "";
+      if (!LIVE_TICKER_PATTERN.test(ticker)) {
+        liveErrorEl.textContent = "Ticker inválido: solo letras/números, 1 a 10 caracteres, debe empezar con una letra.";
+        return;
+      }
+      liveStatusEl.textContent = "Buscando " + ticker + " en el Worker de precio...";
+      liveBtn.disabled = true;
+      // Tope de 25 s del lado del navegador (el Worker ya tiene 20 s internos,
+      // SPEC.md 14.3): sin esto, una petición colgada deja el botón deshabilitado
+      // sin aviso indefinidamente.
+      var controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      var timedOut = false;
+      var timeoutId = controller ? setTimeout(function () { timedOut = true; controller.abort(); }, 25000) : null;
+      fetch(WORKER_BASE_URL + "/price?ticker=" + encodeURIComponent(ticker), controller ? { signal: controller.signal } : undefined)
+        .then(function (res) {
+          if (timeoutId) clearTimeout(timeoutId);
+          return res.json()
+            .catch(function () { return null; })
+            .then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
+        })
+        .then(function (result) {
+          liveBtn.disabled = false;
+          if (!result.data) {
+            liveErrorEl.textContent = "El Worker respondió sin datos entendibles (estado " + result.status + "). Intenta de nuevo.";
+            return;
+          }
+          if (!result.ok) {
+            liveErrorEl.textContent = result.data.error || ("El Worker respondió con error " + result.status + ".");
+            return;
+          }
+          if (result.data.no_verificado || !result.data.precio || !result.data.cierres_diarios) {
+            liveErrorEl.textContent = "NO VERIFICADO: ambas fuentes fallaron para " + ticker + ". No se agregó ningún dato inventado.";
+            return;
+          }
+          var precioVal = result.data.precio.valor;
+          if (!Number.isFinite(precioVal) || precioVal <= 0) {
+            liveErrorEl.textContent = "NO VERIFICADO: el precio recibido de " + ticker + " no es un número válido.";
+            return;
+          }
+          var stats = computeMuSigmaFromCloses(result.data.cierres_diarios.valores);
+          if (!stats) {
+            liveErrorEl.textContent = "NO VERIFICADO: no hay suficiente historial de " + ticker + " para calcular μ y σ.";
+            return;
+          }
+          var key = "live:" + ticker;
+          liveCache[ticker] = {
+            precio: precioVal,
+            mu: stats.mu,
+            sigma: stats.sigma,
+            n: stats.n,
+            fuente: result.data.precio.fuente || result.data.fuentes_intentadas.join("/"),
+            generado: result.data.generado
+          };
+          var opt = sourceSel.querySelector('option[value="' + key + '"]');
+          if (!opt) {
+            opt = document.createElement("option");
+            opt.value = key;
+            sourceSel.appendChild(opt);
+          }
+          opt.textContent = ticker + " — EN VIVO, NO VERIFICADO";
+          sourceSel.value = key;
+          applySource();
+          liveStatusEl.textContent = "Listo: " + ticker + " agregado como EN VIVO - NO VERIFICADO.";
+        })
+        .catch(function (err) {
+          if (timeoutId) clearTimeout(timeoutId);
+          liveBtn.disabled = false;
+          liveErrorEl.textContent = timedOut
+            ? "El Worker tardó demasiado en responder (más de 25 s). Intenta de nuevo."
+            : "No se pudo conectar con el Worker de precios (" + (err && err.message ? err.message : "error de red") + "). Intenta de nuevo.";
+        });
+    }
+    if (liveBtn) {
+      liveBtn.addEventListener("click", runLiveFetch);
+      liveInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); runLiveFetch(); }
+      });
+    }
+
     var dataEl = document.getElementById("evaluator-data");
     var examples = {};
     try { examples = JSON.parse((dataEl && dataEl.getAttribute("data-json")) || "{}"); } catch (e) { examples = {}; }
@@ -249,7 +366,22 @@ if (window.top !== window.self) {
     function pctText(v) { return (v * 100).toFixed(0) + "%"; }
 
     function applySource() {
-      var ex = examples[sourceSel.value];
+      var val = sourceSel.value;
+      if (val.indexOf("live:") === 0) {
+        var live = liveCache[val.slice(5)];
+        if (live) {
+          fields.s0.value = String(live.precio);
+          fields.mu.value = (live.mu * 100).toFixed(1);
+          fields.sigma.value = (live.sigma * 100).toFixed(1);
+          metaEl.textContent = "EN VIVO - NO VERIFICADO · fuente: " + live.fuente + " · generado " + live.generado +
+            " · μ y σ calculados en este navegador a partir de " + live.n + " cierres diarios (fuente no oficial, SPEC.md 14.2)";
+          clear(resultsEl);
+          lastSummary = null;
+          document.dispatchEvent(new CustomEvent("mc-updated"));
+          return;
+        }
+      }
+      var ex = examples[val];
       fields.s0.value = ex ? String(ex.precio_ejemplo) : "100";
       fields.mu.value = ex ? (ex.mu_ejemplo * 100).toFixed(1) : "8";
       fields.sigma.value = ex ? (ex.sigma_ejemplo * 100).toFixed(1) : "25";

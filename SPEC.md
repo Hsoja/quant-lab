@@ -486,7 +486,12 @@ datos personales ni login.
    (skill `backend-seguro`, ahora MODO B), desplegar con una llave real de Twelve Data y confirmar
    contra las dos fuentes reales antes de fusionar.
 2. Conectar el selector de `site/monte-carlo.html` (y `site/lab-app.js`) al Worker (sigue habiendo
-   Capa A / Capa B separadas, igual etiquetado "no verificado" de siempre).
+   Capa A / Capa B separadas, igual etiquetado "no verificado" de siempre) — implementado 2026-12-28
+   en `report/html_report.py` (fuente real de ambos archivos, vía `scripts/build_site.py`): el
+   selector "Origen de μ y σ" ahora también acepta cualquier ticker en vivo; el Worker solo entrega
+   precio y cierres crudos, μ y σ se calculan en el navegador (regla de oro sin cambio). `connect-src`
+   al Worker añadido solo a la CSP de `monte-carlo.html` (meta y `_headers`), el resto del sitio
+   sigue en `default-src 'none'`. Pendiente: revisión de Katherine y publicar el sitio regenerado.
 3. IA (14.4), si se decide.
 4. Base de datos (14.5), si se decide.
 
