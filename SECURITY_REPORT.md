@@ -1,6 +1,8 @@
 # Seguridad de Quant Lab
 
-Sitio estático de práctica: sin servidor desplegado, sin cuentas y sin datos de usuarios.
+Sitio estático de práctica, sin cuentas y sin datos de usuarios. Desde 2026-12 incluye un único
+componente con servidor: un Worker de Cloudflare que sirve precios en vivo para `monte-carlo.html`,
+sin autenticación ni datos de usuarios (ver `docs/SECURITY.md` y `worker/README.md`).
 
 ## Qué se revisa antes de publicar
 

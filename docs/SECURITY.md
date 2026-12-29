@@ -140,3 +140,38 @@ Cada página tiene la misma CSP en `<meta>` (una prueba compara el texto exacto)
 | `'self'` abarca todos los proyectos de Pages de la misma cuenta | Aceptado | Los scripts permitidos son una lista fija con prueba |
 
 Revisar el primer punto si alguna página llega a tener cuentas, guardado o acciones.
+
+## Actualización — Worker de precio en vivo (SPEC.md sección 14, MODO B) — 2026-12-29
+
+Las dos entradas de arriba que decían "Descartado: calcular cualquier ticker en vivo... requeriría
+un backend público sin autenticación" ya no describen el proyecto: ese backend se construyó y se
+publicó (PR #56, #57, #58) después de que Katherine autorizó explícitamente la fase 14 de
+SPEC.md. Esta sección no reemplaza esas notas (quedan como historial de la decisión original);
+las corrige.
+
+- **Qué cambió:** `worker/` es un Cloudflare Worker público sin autenticación, en MODO B (skill
+  `backend-seguro`). `site/monte-carlo.html` ahora puede pedirle, para cualquier ticker válido, el
+  precio y el historial que antes solo venían precalculados en el build. El modelo de amenazas
+  detallado de ese componente (STRIDE propio, no duplicado aquí) vive en `worker/README.md` y en
+  el informe de auditoría que se le hizo antes de publicarlo (skill `auditoria-seguridad`,
+  registrado en la bitácora de seguridad del proyecto en Notion).
+- **Por qué ya no es el mismo riesgo que se descartó:** la razón original para descartarlo era "sin
+  autenticación y sin límite" — el Worker sí tiene límites: ticker validado por expresión regular
+  (`TICKER_PATTERN`), lista blanca de hosts salientes verificada en cada salto de redirección
+  (`redirect: "manual"`, nunca automático), timeout de 20 s y tope de 2 MB por respuesta, CORS
+  restringido a los 3 orígenes del sitio, y límite de tasa de 30 solicitudes/60 s con
+  fail-open documentado (si el contador falla, deja pasar en vez de bloquear el sitio entero).
+  Ningún secreto propio: la llave de la fuente de precio vive solo en `env` de Cloudflare
+  (`wrangler secret put`), nunca en el repo.
+- **Verificado de nuevo el 2026-12-29** (re-auditoría nocturna, sin cambios de código): suite de
+  pruebas completa en verde (325 passed, 1 skipped, con el entorno correcto — ver más abajo),
+  `npm audit --audit-level=high` en `worker/` sin vulnerabilidades, `gitleaks git .
+  --log-opts=--all` sobre todo el historial sin hallazgos, `bandit`/`semgrep`/`pip-audit` sobre
+  el código Python sin hallazgos, alerta de Dependabot (`esbuild`) en estado `fixed`.
+- **Hueco real, todavía sin corregir:** el workflow `.github/workflows/zap.yml` solo monta y
+  escanea `frontend/` (ML Lab); nunca monta `site/`, que es exactamente donde vive la superficie
+  nueva (`monte-carlo.html` hablando con el Worker). ZAP pasivo contra `site/` sigue sin
+  correrse. Por la Puerta obligatoria de la skill `auditoria-seguridad` ("OWASP ZAP: con backend
+  ... 'no verificado' bloquea"), esto es un hallazgo abierto, no una excepción aceptada — pendiente
+  de que Katherine decida si lo corrige (agregar un segundo job al workflow, escaneando
+  `site/monte-carlo.html`) o lo acepta explícitamente con motivo y fecha de vencimiento.
