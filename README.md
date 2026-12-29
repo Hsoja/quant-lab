@@ -96,6 +96,11 @@ when nothing matches it says it has no prepared answer instead of inventing one.
 The live page (`hsoja.github.io/quant-lab`) is served from the `gh-pages` branch (`index.html`).
 After regenerating `examples/reporte_ejemplo.html`, copy it there as `index.html`.
 
+That is a separate, single-page demo — not the multi-page `site/`. The full site
+(`hsoja-quant-lab.pages.dev`) deploys from its own branch too, `cf-pages`, not from `main`:
+see SPEC.md section 14.7 for the exact steps and why merging to `main` alone never publishes
+either site.
+
 ## Running tests
 
 ```bash

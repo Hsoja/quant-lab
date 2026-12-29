@@ -491,9 +491,32 @@ datos personales ni login.
    selector "Origen de μ y σ" ahora también acepta cualquier ticker en vivo; el Worker solo entrega
    precio y cierres crudos, μ y σ se calculan en el navegador (regla de oro sin cambio). `connect-src`
    al Worker añadido solo a la CSP de `monte-carlo.html` (meta y `_headers`), el resto del sitio
-   sigue en `default-src 'none'`. Pendiente: revisión de Katherine y publicar el sitio regenerado.
+   sigue en `default-src 'none'`. Revisado y publicado 2026-12-29 (PR #57 + rama `cf-pages`); ver
+   14.7 para el detalle de la publicación.
 3. IA (14.4), si se decide.
 4. Base de datos (14.5), si se decide.
 
 Fuera de alcance de esta fase: cripto, divisas, bonos, seguros (siguen como pendientes de Capa 2,
 sin cambio).
+
+### 14.7 Publicación — `main` NO despliega solo (aclarado 2026-12-29)
+
+Fusionar a `main` corre la auditoría de siempre, pero **no publica nada**: ni GitHub Pages ni
+Cloudflare Pages siguen a `main`. Hay dos sitios separados, cada uno en su propia rama, y publicar
+es un paso aparte después de cada merge:
+
+- **`hsoja-quant-lab.pages.dev`** (el sitio completo, multipágina, `site/`): Cloudflare Pages lo
+  despliega desde la rama **`cf-pages`**, cuya raíz es una copia plana del contenido de `site/`
+  (`build_config.destination_dir` vacío → sirve el repo tal cual, sin build propio). Para publicar
+  un cambio: regenerar `site/` (`scripts/build_site.py`), copiar ese contenido a la raíz de
+  `cf-pages`, commitear y `git push origin cf-pages` — el webhook de GitHub dispara el deploy solo.
+  Un push a `main` sin esto solo genera un *preview* deployment, que queda `skipped`
+  (`preview_deployments_disabled`) porque el proyecto tiene `preview_deployment_setting: "none"`.
+- **`hsoja.github.io/quant-lab`** (el demo de una sola página, `examples/reporte_ejemplo.html`):
+  GitHub Pages lo sirve desde la rama **`gh-pages`** (`index.html` en la raíz). Es un artefacto
+  distinto al sitio multipágina — no tiene el selector de Monte Carlo ni el resto de páginas
+  separadas. Publicar: regenerar con `scripts/build_page.py` y copiar el resultado a `gh-pages`
+  como `index.html` (ver sección "Publishing the page" del README).
+- Verificación rápida tras publicar: `curl -I` a la página tocada debe traer el `connect-src`
+  esperado, y `curl -I` a `/` (u otra página sin esa excepción) debe seguir en `default-src 'none'`
+  sin heredarlo — confirmado así el 2026-12-29 tras publicar 14.6.2.
