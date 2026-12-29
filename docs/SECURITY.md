@@ -174,5 +174,18 @@ las corrige.
   `frontend/` (ML Lab); nunca montaba `site/`, que es exactamente donde vive la superficie nueva
   (`monte-carlo.html` hablando con el Worker). Katherine decidió cerrarlo en vez de aceptarlo como
   riesgo: se agregó el job `zap-site` (mismo patrón que `zap-frontend`, misma imagen por digest,
-  sin red), apuntando a `site/monte-carlo.html`. Pendiente solo de su primera corrida real en el
-  próximo PR o en el cron semanal — no se pudo correr Docker en este entorno para ver el informe.
+  sin red), apuntando a `site/monte-carlo.html`.
+- **Primer escaneo real de `zap-site` (2026-12-29, PR #60):** corrió y generó su informe
+  (`report.json`/`report.html`, verificados — ver `docs/auditoria-2026-12-29-nocturna.md`). 8
+  alertas (4 Media, 3 Baja, 1 Informativa), **cero Altas**. Todas ya cubiertas por `.zap/rules.tsv`
+  como riesgo aceptado o falso positivo — ninguna es nueva salvo dos que se documentan explícitamente
+  aquí por primera vez:
+  - **`style-src 'unsafe-inline'`** (pluginid 10055): el CSP de cada página del sitio lo necesita
+    para ~336 atributos `style="..."` generados en el build (`animation-delay`, `transition-delay`,
+    `display` — chart del hero, toggles de visibilidad), **nunca con datos del usuario**; no hay
+    `innerHTML` en ningún lado del sitio. Riesgo aceptado. Mejora futura (no bloqueante): mover esos
+    estilos a un único `<style>` con el mismo patrón de hash SHA-256 que ya usa `script-src`, para
+    poder quitar `'unsafe-inline'` del todo.
+  - **Timestamp Disclosure - Unix** (pluginid 10096): falso positivo — el número que detecta
+    (`1502000000`) es una cifra de ejemplo en dólares (`site/cartera.html`, `data-count`), no un
+    timestamp.

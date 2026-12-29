@@ -41,14 +41,14 @@ ningún código, solo documentación y este reporte.
 | `pip-audit -r requirements.txt` | ✅ sin vulnerabilidades conocidas |
 | `semgrep scan --config p/python --config p/javascript` | ✅ 219 reglas, 65 archivos, 0 hallazgos |
 | `gh api .../dependabot/alerts` | ✅ única alerta (`esbuild`, PR #59) en estado `fixed`; ninguna nueva |
-| ZAP contra `site/` (donde vive el Worker ahora) | ❌ **NO VERIFICADO** — `zap.yml` solo escanea `frontend/`, nunca `site/` (ver hallazgo abajo) |
+| ZAP contra `site/` (`zap-site`, corrida real en PR #60) | ✅ Corrió, generó informe (verificado: artefacto `zap-site`, `report.json` 24.6 KB descargado y revisado). 8 alertas: 4 Media, 3 Baja, 1 Informativa, **0 Alta** — todas ya cubiertas por `.zap/rules.tsv` como riesgo aceptado o falso positivo (detalle abajo) |
 | `pip install -r requirements.txt` con el `pip` viejo de pyenv 3.8.10 | ❌ fallaba (versión de Python incompatible con `pytest>=9.0.3`) — **corregido** creando `.venv` con Python 3.13 |
 
 ## Hallazgos
 
 | ID | Severidad | Archivo | Estado |
 | --- | --- | --- | --- |
-| QL-5 | 🟡 Media | `.github/workflows/zap.yml` | **Corregido en esta rama** (decisión de Katherine: cerrarlo, no aceptarlo). Se agregó el job `zap-site`, mismo patrón que `zap-frontend` (misma imagen por digest, sin red), apuntando a `site/monte-carlo.html`. Pendiente de confirmar: esto agrega la *cobertura* que faltaba; el primer resultado real llega en el PR que se abra contra `main` — no se pudo correr Docker localmente para ver el informe. Katherine detectó que el paso que confirma el informe solo avisaba (`::warning`) sin fallar el job si ZAP nunca llegaba a correr; se corrigió en ambos jobs (`zap-frontend` y `zap-site`) para que ese paso sí falle (`exit 1`) cuando falta `report.json`, sin tocar el `continue-on-error` del escaneo en sí (eso sigue siendo solo para que un hallazgo real de ZAP no bloquee el merge). |
+| QL-5 | — | `.github/workflows/zap.yml` | **Cerrado y verificado.** Se agregó el job `zap-site` y corrió de verdad en PR #60: artefacto `zap-site` descargado, `report.json` (24.6 KB) y `report.html` (69.9 KB) confirmados, generados por OWASP ZAP 2.17.1 el 2026-12-29. 8 alertas (4 Media, 3 Baja, 1 Informativa, 0 Alta) — las 6 ya conocidas (CSP sin cabecera, sin X-Frame-Options, Server header, X-Content-Type-Options, comentario "Todo") y 2 nuevas que se documentaron hoy en `.zap/rules.tsv` y `docs/SECURITY.md`: `style-src 'unsafe-inline'` (riesgo aceptado — estilos inline del build, nunca de usuario) y "Timestamp Disclosure" (falso positivo — una cifra de ejemplo en dólares, no un timestamp). Katherine también detectó que el paso que confirma el informe solo avisaba (`::warning`) sin fallar el job si ZAP nunca llegaba a correr; se corrigió en ambos jobs (`zap-frontend` y `zap-site`) para que ese paso sí falle (`exit 1`) cuando falta `report.json` — confirmado: ese paso corrió y pasó de verdad en PR #60, no solo el job en general. |
 | QL-6 | 🔵 Baja | CI (ningún workflow) | **Abierto.** No hay `npm audit` en CI para `worker/`; se depende de correrlo a mano (como aquí) o de Dependabot. |
 | — | — | `requirements.txt` (`pytest>=9.0.3`, `python-dotenv>=1.2.4`) | **No es un hallazgo** — descartado. Ambos pisos existen en PyPI; el problema era el entorno local, ya corregido con `.venv`. |
 | — | — | `SECURITY_REPORT.md` / `docs/SECURITY.md` | **Corregido en esta rama.** Decían que el proyecto no tiene servidor desplegado; desde PR #56-58 sí lo tiene (el Worker). Ver los diffs de este commit. |
@@ -66,7 +66,8 @@ ningún código, solo documentación y este reporte.
 ## Veredicto
 
 🟡 **Aprobado con riesgos** — ningún hallazgo alto ni prueba fallando de verdad (la suite completa
-pasa limpio); el hallazgo QL-5 (cobertura de ZAP) se cerró agregando el job `zap-site`, pendiente
-solo de su primera corrida real en CI (no de una decisión de Katherine). No se abrió ni se fusionó
-ningún PR contra `main`; todo este trabajo vive en la rama `audit/2026-12-29-overnight`, empujada a
-GitHub para revisión, nunca fusionada.
+pasa limpio); el hallazgo QL-5 (cobertura de ZAP) se cerró y se verificó con una corrida real (PR
+#60): 8 alertas, 0 Altas, todas documentadas como riesgo aceptado o falso positivo. QL-6 (sin
+`npm audit` en CI) queda abierto, severidad baja, como tarea independiente — no bloquea este PR.
+Este trabajo se abrió como PR #60 contra `main` para que Katherine lo revisara en vivo; se fusiona
+solo con su aprobación explícita en la misma sesión.
