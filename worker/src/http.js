@@ -43,7 +43,11 @@ async function fetchTextWithLimits(url, { allowedHosts, headers = {} } = {}) {
         signal: controller.signal,
       });
     } catch (err) {
-      throw new FetchLimitError(`No se pudo contactar la fuente: ${err.message}`);
+      // No se interpola err.message: en algunos entornos de `fetch` un error
+      // de red incluye la URL completa de la petición, y esta función no
+      // sabe si `headers` trae una credencial (ver TWELVE_DATA_AUTH_HEADER
+      // en price_source.js). Solo el nombre del error, nunca su texto.
+      throw new FetchLimitError(`No se pudo contactar la fuente (${err.name || "error de red"})`);
     } finally {
       clearTimeout(timeout);
     }

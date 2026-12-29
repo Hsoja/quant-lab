@@ -29,6 +29,7 @@ const {
   parseTwelveDataSeries,
   parseYahooLatestPrice,
   parseYahooDailyCloses,
+  TWELVE_DATA_AUTH_HEADER,
 } = require("./price_source.js");
 const { fetchTextWithLimits, FetchLimitError } = require("./http.js");
 
@@ -66,10 +67,13 @@ function jsonResponse(body, { status = 200, origin, cacheSeconds = 0 } = {}) {
 }
 
 async function fetchTwelveData(ticker, apiKey) {
-  const headers = { "User-Agent": USER_AGENT };
+  // La llave va en el encabezado, nunca en la URL (ver price_source.js) —
+  // así jamás aparece en un log, en un mensaje de error ni en el historial
+  // de peticiones de Cloudflare.
+  const headers = { "User-Agent": USER_AGENT, ...TWELVE_DATA_AUTH_HEADER(apiKey) };
   const [quoteText, seriesText] = await Promise.all([
-    fetchTextWithLimits(TWELVE_DATA_QUOTE_URL(ticker, apiKey), { allowedHosts: ALLOWED_HOSTS, headers }),
-    fetchTextWithLimits(TWELVE_DATA_SERIES_URL(ticker, apiKey), { allowedHosts: ALLOWED_HOSTS, headers }),
+    fetchTextWithLimits(TWELVE_DATA_QUOTE_URL(ticker), { allowedHosts: ALLOWED_HOSTS, headers }),
+    fetchTextWithLimits(TWELVE_DATA_SERIES_URL(ticker), { allowedHosts: ALLOWED_HOSTS, headers }),
   ]);
   return {
     price: parseTwelveDataQuote(quoteText),
@@ -163,7 +167,15 @@ async function handleRequest(request, env, ctx) {
 
   const cacheKey = new Request(`https://cache.internal/price/${ticker}`, request);
   const cache = caches.default;
-  const cached = await cache.match(cacheKey);
+  // Una falla de la Cache API (poco común) nunca debe tumbar la respuesta:
+  // se trata igual que "no había nada en caché" y se sigue con la petición
+  // fresca más abajo.
+  let cached = null;
+  try {
+    cached = await cache.match(cacheKey);
+  } catch (err) {
+    cached = null;
+  }
   if (cached) {
     const cachedWithCors = new Response(cached.body, cached);
     for (const [k, v] of Object.entries(corsHeaders(origin))) cachedWithCors.headers.set(k, v);
@@ -188,7 +200,10 @@ async function handleRequest(request, env, ctx) {
     cacheSeconds: noVerificado ? CACHE_TTL_FAIL_SECONDS : CACHE_TTL_OK_SECONDS,
   });
   if (ctx && typeof ctx.waitUntil === "function") {
-    ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    // Ya se le respondió al visitante arriba; si guardar en caché falla, no
+    // debe generar un rechazo de promesa sin atrapar (ni afecta lo ya
+    // enviado) — solo significa que esta vez no quedó en caché.
+    ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
   }
   return response;
 }

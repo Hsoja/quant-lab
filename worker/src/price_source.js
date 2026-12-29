@@ -22,11 +22,17 @@ const YAHOO_CHART_URL = (ticker) =>
   `https://${YAHOO_HOST}/v8/finance/chart/${ticker}?interval=1d&range=5d`;
 const YAHOO_HISTORY_URL = (ticker) =>
   `https://${YAHOO_HOST}/v8/finance/chart/${ticker}?interval=1d&range=3y`;
-const TWELVE_DATA_QUOTE_URL = (ticker, apiKey) =>
-  `https://${TWELVE_DATA_HOST}/quote?symbol=${ticker}&apikey=${apiKey}`;
+// La llave va en el encabezado Authorization (ver TWELVE_DATA_AUTH_HEADER más
+// abajo), nunca en la URL: así nunca aparece en un log ni en un mensaje de
+// error, ni siquiera por accidente. Twelve Data documenta este método como
+// el recomendado (https://twelvedata.com/docs/introduction).
+const TWELVE_DATA_QUOTE_URL = (ticker) =>
+  `https://${TWELVE_DATA_HOST}/quote?symbol=${ticker}`;
 // 760 ≈ 3 años de días hábiles, igual al rango que ya pide ingest/price.py a Yahoo.
-const TWELVE_DATA_SERIES_URL = (ticker, apiKey) =>
-  `https://${TWELVE_DATA_HOST}/time_series?symbol=${ticker}&interval=1day&outputsize=760&apikey=${apiKey}`;
+const TWELVE_DATA_SERIES_URL = (ticker) =>
+  `https://${TWELVE_DATA_HOST}/time_series?symbol=${ticker}&interval=1day&outputsize=760`;
+
+const TWELVE_DATA_AUTH_HEADER = (apiKey) => ({ Authorization: `apikey ${apiKey}` });
 
 function normalizeTicker(raw) {
   const symbol = String(raw || "").trim().toUpperCase();
@@ -128,6 +134,7 @@ module.exports = {
   YAHOO_HISTORY_URL,
   TWELVE_DATA_QUOTE_URL,
   TWELVE_DATA_SERIES_URL,
+  TWELVE_DATA_AUTH_HEADER,
   normalizeTicker,
   parseTwelveDataQuote,
   parseTwelveDataSeries,
