@@ -46,8 +46,11 @@ async function fetchTextWithLimits(url, { allowedHosts, headers = {} } = {}) {
       // No se interpola err.message: en algunos entornos de `fetch` un error
       // de red incluye la URL completa de la petición, y esta función no
       // sabe si `headers` trae una credencial (ver TWELVE_DATA_AUTH_HEADER
-      // en price_source.js). Solo el nombre del error, nunca su texto.
-      throw new FetchLimitError(`No se pudo contactar la fuente (${err.name || "error de red"})`);
+      // en price_source.js). Solo una categoría estable, nunca el texto
+      // original del error. (err.cause?.code existe en Node/undici, pero no
+      // está garantizado en el runtime real de Workers, así que no se usa.)
+      const categoria = err && err.name === "AbortError" ? "timeout" : "error_de_red";
+      throw new FetchLimitError(`No se pudo contactar la fuente (${categoria})`);
     } finally {
       clearTimeout(timeout);
     }

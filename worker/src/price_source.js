@@ -32,7 +32,10 @@ const TWELVE_DATA_QUOTE_URL = (ticker) =>
 const TWELVE_DATA_SERIES_URL = (ticker) =>
   `https://${TWELVE_DATA_HOST}/time_series?symbol=${ticker}&interval=1day&outputsize=760`;
 
-const TWELVE_DATA_AUTH_HEADER = (apiKey) => ({ Authorization: `apikey ${apiKey}` });
+// .trim() por si la llave se guardó en Cloudflare con un espacio o salto de
+// línea de más (error común al pegarla) — así nunca se manda
+// "Authorization: apikey tu_llave\n".
+const TWELVE_DATA_AUTH_HEADER = (apiKey) => ({ Authorization: `apikey ${String(apiKey).trim()}` });
 
 function normalizeTicker(raw) {
   const symbol = String(raw || "").trim().toUpperCase();

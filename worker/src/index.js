@@ -174,6 +174,10 @@ async function handleRequest(request, env, ctx) {
   try {
     cached = await cache.match(cacheKey);
   } catch (err) {
+    // Solo el nombre/mensaje del error de la Cache API (nunca trae
+    // encabezados ni el cuerpo de la petición) — para notar en los logs de
+    // Cloudflare si la caché deja de funcionar, sin tragárselo en silencio.
+    console.warn("price-worker: cache.match falló:", err && err.message);
     cached = null;
   }
   if (cached) {
@@ -203,7 +207,11 @@ async function handleRequest(request, env, ctx) {
     // Ya se le respondió al visitante arriba; si guardar en caché falla, no
     // debe generar un rechazo de promesa sin atrapar (ni afecta lo ya
     // enviado) — solo significa que esta vez no quedó en caché.
-    ctx.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
+    ctx.waitUntil(
+      cache.put(cacheKey, response.clone()).catch((err) => {
+        console.warn("price-worker: cache.put falló:", err && err.message);
+      }),
+    );
   }
   return response;
 }
