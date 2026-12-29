@@ -295,7 +295,10 @@ LEARN = (
         ("Deuda / EBITDA", "Años de ganancia operativa para pagar la deuda.", "deuda total / EBITDA", "600 / 200 = 3.", "EBITDA no es efectivo."),
         ("ROE", "Ganancia sobre el dinero de los dueños.", "utilidad neta / patrimonio", "50 / 400 = 12.5%.", "mucha deuda puede inflarlo."),
         ("Margen neto", "Lo que queda de cada dólar vendido.", "utilidad neta / ingresos", "50 / 500 = 10%.", "cambia mucho entre sectores."),
-        ("Flujo de caja libre", "Efectivo que sobra después de invertir.", "flujo operativo − capex", "90 − 30 = 60.", "se puede subir un año recortando inversión."),
+        ("Flujo de caja libre", "Efectivo que sobra después de invertir.", "flujo operativo − capex", "90 − 30 = 60.",
+         "se puede subir un año recortando inversión. Esta es la variante simple con dos datos; "
+         "la sección Cálculos usa una más detallada (EBITDA − impuestos − CAPEX − ΔWK), la que "
+         "corre el pipeline cuando ya hay cifras verificadas del 10-K."),
         ("Crecimiento de ingresos", "Si vende más que antes.", "ingresos / ingresos anteriores − 1", "550 / 500 − 1 = 10%.", "puede venir de compras de otras empresas."),
         ("Bonos: rendimiento y duración", "Lo que rinde y cuánto se mueve si cambian las tasas.",
          "precio = suma de pagos / (1 + r)^t; duración modificada = Macaulay / (1 + r)",

@@ -121,6 +121,13 @@ def _build_citation(
     full_text: str, fact: ixbrl.IxFact, doc_id: str, doc_hash: str, seccion: str
 ) -> Citation:
     start = max(0, fact.text_start - CONTEXT_WINDOW_CHARS)
+    if start > 0:
+        # La ventana de contexto es un corte por cantidad de caracteres, así que puede
+        # caer a mitad de palabra; se avanza hasta el siguiente espacio para que la cita
+        # empiece en una palabra completa (sigue siendo substring literal del documento).
+        boundary = full_text.find(" ", start, fact.text_end)
+        if boundary != -1:
+            start = boundary + 1
     frase = full_text[start : fact.text_end].strip()
     # Título literal del documento; si no se encuentra, queda la etiqueta y
     # verify/ la marcará como NO VERIFICADO.
