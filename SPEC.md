@@ -241,6 +241,18 @@ SPGI, COST, AAPL, UBER. Mezcla a propósito: COST y SPGI salen con todas las cif
 UBER muestran ΔWK (y por lo tanto FCF y FCF yield) como "no verificado" — bueno para demostrar que
 el sistema no inventa cuando falta una fuente.
 
+**Pendiente (hallazgo 2026-12-29):** la ventana de contexto de `extract/facts.py` cortaba por
+cantidad de caracteres, sin respetar el límite de palabra — algunas `frase_exacta` cacheadas en
+`examples/companies.json` y `examples/spgi_report.json` empiezan a mitad de palabra (ej. "ts of
+Income", "ral and administrati"). No afecta las cifras ni la verificación (sigue siendo substring
+literal del documento), solo la lectura. Ya corregido en `extract/facts.py` (con prueba) para toda
+extracción futura, pero los cuatro JSON cacheados necesitan volver a generarse corriendo
+`python scripts/precompute_examples.py` (red real a EDGAR + fuente de precio, `.env` con
+`EDGAR_CONTACT`) — un intento de volver a bajar el 10-K de SPGI desde este entorno chocó con la
+mitigación de bots de sec.gov (devolvió un `<script>` inyectado y un hash distinto al original), así
+que no se sobrescribió nada: pendiente de correrlo Katherine en su propio entorno, o reintentarlo
+desde uno sin esa interferencia.
+
 ### 9.6 Chat de preguntas — nunca en vivo
 
 Pedido explícito: un bot al que preguntarle "qué opina" de una empresa, con tesis y bases. Se

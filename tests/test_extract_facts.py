@@ -6,6 +6,7 @@ lee prosa, solo hechos XBRL estructurados cruzados contra la API oficial.
 
 import extract.facts as facts_module
 from extract.facts import extract_core_facts
+from extract.ixbrl import IxFact
 from ingest.edgar import ConceptPeriod, FilingRef, sha256_hex
 
 FAKE_CURRENT_YEAR_VALUES = {
@@ -150,3 +151,59 @@ def test_extract_core_facts_does_not_fabricate_fact_not_present_in_html(monkeypa
     assert op_income.citation is None
     assert op_income.no_verificado is True
     assert "no verificado" in op_income.nota.lower()
+
+
+def test_build_citation_excerpt_does_not_start_mid_word():
+    """La ventana de contexto es un corte por cantidad de caracteres: sin el
+    ajuste al siguiente espacio, la cita podía empezar a mitad de palabra
+    (p. ej. "ts of Income" en vez de "of Income...")."""
+    filler = "x" * 151
+    phrase = "Statements of Income"
+    tail = "y" * 300
+    full_text = filler + phrase + tail
+    # El corte de CONTEXT_WINDOW_CHARS cae 3 caracteres dentro de "Statements".
+    mid_word_start = len(filler) + 3
+    fact_start = mid_word_start + facts_module.CONTEXT_WINDOW_CHARS
+    fact = IxFact(
+        tag="ix:nonfraction", name="us-gaap:Revenues", context_ref="FY2025",
+        sign=None, scale=6, decimals="-6",
+        text_start=fact_start, text_end=fact_start + 10, raw_text="1,000",
+    )
+    citation = facts_module._build_citation(full_text, fact, doc_id="X", doc_hash="h", seccion="")
+    assert citation.frase_exacta in full_text
+    assert citation.frase_exacta.startswith("of Income")
+    assert not citation.frase_exacta.startswith("tements")
+
+
+def test_build_citation_does_not_drop_first_word_when_start_is_document_start():
+    """Caso borde: si la ventana de contexto ya llega al principio del documento
+    (start cae en 0), no hay palabra previa a mitad de corte — no debe buscarse
+    el siguiente espacio, o se perdería la primera palabra completa."""
+    full_text = "Revenue grew significantly this year." + "y" * 300
+    fact_start = facts_module.CONTEXT_WINDOW_CHARS  # start = max(0, fact_start - 160) = 0
+    fact = IxFact(
+        tag="ix:nonfraction", name="us-gaap:Revenues", context_ref="FY2025",
+        sign=None, scale=6, decimals="-6",
+        text_start=fact_start, text_end=fact_start + 10, raw_text="1,000",
+    )
+    citation = facts_module._build_citation(full_text, fact, doc_id="X", doc_hash="h", seccion="")
+    assert citation.frase_exacta.startswith("Revenue")
+
+
+def test_build_citation_does_not_drop_first_word_when_start_is_already_a_boundary():
+    """Caso borde: si start ya cae justo después de un espacio, ya está en un
+    límite de palabra — buscar el siguiente espacio igual se comería esa
+    primera palabra completa por error."""
+    filler = "x" * 150
+    phrase = " Revenue grew significantly"
+    tail = "y" * 300
+    full_text = filler + phrase + tail
+    word_start = len(filler) + 1  # índice de "Revenue", justo tras el espacio en 150
+    fact_start = word_start + facts_module.CONTEXT_WINDOW_CHARS
+    fact = IxFact(
+        tag="ix:nonfraction", name="us-gaap:Revenues", context_ref="FY2025",
+        sign=None, scale=6, decimals="-6",
+        text_start=fact_start, text_end=fact_start + 10, raw_text="1,000",
+    )
+    citation = facts_module._build_citation(full_text, fact, doc_id="X", doc_hash="h", seccion="")
+    assert citation.frase_exacta.startswith("Revenue")
