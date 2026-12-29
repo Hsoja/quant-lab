@@ -101,10 +101,14 @@ async function getPriceAndCloses(ticker, env) {
   let closes = null;
   const fuentesIntentadas = [];
 
-  if (env.TWELVE_DATA_API_KEY) {
+  // No basta con "existe": si el secret se guardó con solo espacios (""),
+  // el if de abajo daría verdadero y se mandaría "Authorization: apikey "
+  // vacío, gastando una llamada real contra Twelve Data que fallaría seguro.
+  const apiKey = env.TWELVE_DATA_API_KEY && String(env.TWELVE_DATA_API_KEY).trim();
+  if (apiKey) {
     fuentesIntentadas.push("twelvedata");
     try {
-      const result = await fetchTwelveData(ticker, env.TWELVE_DATA_API_KEY);
+      const result = await fetchTwelveData(ticker, apiKey);
       price = result.price;
       closes = result.closes;
     } catch (err) {
