@@ -189,3 +189,18 @@ las corrige.
   - **Timestamp Disclosure - Unix** (pluginid 10096): falso positivo — el número que detecta
     (`1502000000`) es una cifra de ejemplo en dólares (`site/cartera.html`, `data-count`), no un
     timestamp.
+
+  `10055` y `10096` quedaron en `.zap/rules.tsv` como `WARN`, no `IGNORE`: ZAP agrupa alertas por
+  el ID de la regla, no por el hallazgo concreto, así que un `IGNORE` sobre `10055` taparía
+  también una futura alerta distinta bajo ese mismo ID (no solo frame-ancestors/style-src) sin que
+  nadie la revise. Con `WARN` —y como el workflow ya corre con `-I`— sigue sin bloquear el job, pero
+  queda visible en el informe si aparece algo nuevo bajo el mismo ID.
+
+  **Límite real de esta cobertura:** `zap-baseline.py` es un análisis **pasivo** (no ataca la
+  aplicación) y el contenedor corre con `--network none`: solo examina la superficie estática del
+  sitio (HTML, CSP, cabeceras) servida por el `http.server` local, nunca hace una prueba dinámica
+  contra el Worker real desplegado. Son tres niveles de verificación distintos, ninguno sustituto
+  del otro: 1) `zap-site` aquí (estático, pasivo); 2) la auditoría MODO B que ya se le hizo al
+  Worker antes de publicarlo (`worker/README.md`, allowlists, límites); 3) lo que falta y sigue
+  sin cubrirse: una prueba dinámica real contra el Worker desplegado. No se presenta "ZAP pasó"
+  como si fuera una auditoría completa del backend.
