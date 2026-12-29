@@ -146,10 +146,17 @@ def main() -> None:
             "  X-Content-Type-Options: nosniff\n  ! Access-Control-Allow-Origin\n  Strict-Transport-Security: max-age=31536000\n  Referrer-Policy: no-referrer\n"
             "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n"
         )
-    (OUT / "_headers").write_text(
-        _headers_block("/*", CSP) + "\n"
+    _mc_comment = (
         "# Única página que llama al Worker de precio en vivo (SPEC.md 14.3): el resto\n"
         "# del sitio sigue en default-src 'none' sin connect-src, igual que siempre.\n"
+        "# Cloudflare Pages redirige /monte-carlo.html -> /monte-carlo (sin extensión,\n"
+        "# comportamiento propio de Pages); la regla de _headers solo aplica a la ruta\n"
+        "# final, así que se repite para las dos para no perder la cabecera.\n"
+    )
+    (OUT / "_headers").write_text(
+        _headers_block("/*", CSP) + "\n"
+        + _mc_comment + "\n"
+        + _headers_block("/monte-carlo", CSP_MONTE_CARLO) + "\n"
         + _headers_block("/monte-carlo.html", CSP_MONTE_CARLO),
         encoding="utf-8")
 

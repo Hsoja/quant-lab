@@ -286,7 +286,7 @@ _SCRIPT = """(function () {
       var logReturns = [];
       var i;
       for (i = 1; i < closes.length; i += 1) {
-        if (closes[i] > 0 && closes[i - 1] > 0) {
+        if (Number.isFinite(closes[i]) && Number.isFinite(closes[i - 1]) && closes[i] > 0 && closes[i - 1] > 0) {
           logReturns.push(Math.log(closes[i] / closes[i - 1]));
         }
       }
@@ -298,6 +298,7 @@ _SCRIPT = """(function () {
       var sqDiff = 0;
       for (i = 0; i < n; i += 1) sqDiff += Math.pow(logReturns[i] - mean, 2);
       var std = Math.sqrt(sqDiff / (n - 1));
+      if (!Number.isFinite(mean) || !Number.isFinite(std)) return null;
       return { mu: mean * 252, sigma: std * Math.sqrt(252), n: n };
     }
 
@@ -312,8 +313,15 @@ _SCRIPT = """(function () {
       }
       liveStatusEl.textContent = "Buscando " + ticker + " en el Worker de precio...";
       liveBtn.disabled = true;
-      fetch(WORKER_BASE_URL + "/price?ticker=" + encodeURIComponent(ticker))
+      // Tope de 25 s del lado del navegador (el Worker ya tiene 20 s internos,
+      // SPEC.md 14.3): sin esto, una petición colgada deja el botón deshabilitado
+      // sin aviso indefinidamente.
+      var controller = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      var timedOut = false;
+      var timeoutId = controller ? setTimeout(function () { timedOut = true; controller.abort(); }, 25000) : null;
+      fetch(WORKER_BASE_URL + "/price?ticker=" + encodeURIComponent(ticker), controller ? { signal: controller.signal } : undefined)
         .then(function (res) {
+          if (timeoutId) clearTimeout(timeoutId);
           return res.json()
             .catch(function () { return null; })
             .then(function (data) { return { ok: res.ok, status: res.status, data: data }; });
@@ -332,6 +340,11 @@ _SCRIPT = """(function () {
             liveErrorEl.textContent = "NO VERIFICADO: ambas fuentes fallaron para " + ticker + ". No se agregó ningún dato inventado.";
             return;
           }
+          var precioVal = result.data.precio.valor;
+          if (!Number.isFinite(precioVal) || precioVal <= 0) {
+            liveErrorEl.textContent = "NO VERIFICADO: el precio recibido de " + ticker + " no es un número válido.";
+            return;
+          }
           var stats = computeMuSigmaFromCloses(result.data.cierres_diarios.valores);
           if (!stats) {
             liveErrorEl.textContent = "NO VERIFICADO: no hay suficiente historial de " + ticker + " para calcular μ y σ.";
@@ -339,7 +352,7 @@ _SCRIPT = """(function () {
           }
           var key = "live:" + ticker;
           liveCache[ticker] = {
-            precio: result.data.precio.valor,
+            precio: precioVal,
             mu: stats.mu,
             sigma: stats.sigma,
             n: stats.n,
@@ -358,8 +371,11 @@ _SCRIPT = """(function () {
           liveStatusEl.textContent = "Listo: " + ticker + " agregado como EN VIVO - NO VERIFICADO.";
         })
         .catch(function (err) {
+          if (timeoutId) clearTimeout(timeoutId);
           liveBtn.disabled = false;
-          liveErrorEl.textContent = "No se pudo conectar con el Worker de precios (" + (err && err.message ? err.message : "error de red") + "). Intenta de nuevo.";
+          liveErrorEl.textContent = timedOut
+            ? "El Worker tardó demasiado en responder (más de 25 s). Intenta de nuevo."
+            : "No se pudo conectar con el Worker de precios (" + (err && err.message ? err.message : "error de red") + "). Intenta de nuevo.";
         });
     }
     if (liveBtn) {

@@ -9,6 +9,19 @@
 
 # Única página que llama al Worker de precio en vivo (SPEC.md 14.3): el resto
 # del sitio sigue en default-src 'none' sin connect-src, igual que siempre.
+# Cloudflare Pages redirige /monte-carlo.html -> /monte-carlo (sin extensión,
+# comportamiento propio de Pages); la regla de _headers solo aplica a la ruta
+# final, así que se repite para las dos para no perder la cabecera.
+
+/monte-carlo
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self' data:; connect-src https://quant-lab-price-worker.katherinemauricio7.workers.dev; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  ! Access-Control-Allow-Origin
+  Strict-Transport-Security: max-age=31536000
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
 /monte-carlo.html
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self' data:; connect-src https://quant-lab-price-worker.katherinemauricio7.workers.dev; frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; frame-ancestors 'none'
   X-Frame-Options: DENY
