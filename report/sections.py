@@ -6,7 +6,7 @@ from __future__ import annotations
 NV_BOX = (
     '<p class="nv-box">Si dice NO VERIFICADO, no lo tomes como dato real. No se rellena con 0.</p>'
 )
-_CHIPS = ("SPGI", "AAPL", "MSFT", "SPY", "BTC")
+_CHIPS = ("SPGI", "AAPL", "MSFT", "SPY", "BTC", "NVDA")
 
 
 def search_section() -> str:

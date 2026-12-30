@@ -3,8 +3,8 @@ var QL = (function () {
   "use strict";
   var NV = "no verificado";
   var EJ = "EJEMPLO - NO VERIFICADO";
-  var CHIPS = ["SPGI", "AAPL", "MSFT", "SPY", "BTC"];
-  var NOT_FOUND = "Empresa de ejemplo no encontrada. Prueba con SPGI, AAPL, MSFT, SPY, BTC. Cuando conectemos APIs, podrás buscar cualquier empresa.";
+  var CHIPS = ["SPGI", "AAPL", "MSFT", "SPY", "BTC", "NVDA"];
+  var NOT_FOUND = "Empresa de ejemplo no encontrada. Prueba con SPGI, AAPL, MSFT, SPY, BTC, NVDA. Cuando conectemos APIs, podrás buscar cualquier empresa.";
   var HORIZONS = { "0.25": "3 meses", "0.5": "6 meses", "1": "1 año", "3": "3 años" };
 
   function parseTicker(raw) {
