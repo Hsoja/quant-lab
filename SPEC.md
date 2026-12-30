@@ -595,6 +595,26 @@ probado):
   financiera — ver comentario en `DEBT_CONCEPTS`). El frontend nunca presenta ese caso como
   "deuda" sin más: el nombre del filtro pasa a "Pasivos totales suben mucho más rápido que
   ingresos (no es deuda financiera)" cuando el concepto real usado es `Liabilities`.
+- **Nunca se combinan cifras de periodos fiscales distintos (QL-11):** dos conceptos XBRL
+  distintos (ingresos y utilidad neta, por ejemplo) pueden traer su dato más reciente de un
+  filing distinto si uno no se reportó en el 10-K más nuevo. `QL.evaluateLive` comprueba que las
+  fechas de fin de periodo coincidan (`latestPeriodsAlign`/`growthPeriodsAlign` en
+  `report/web/logic.js`) antes de calcular un margen, el flujo de caja frente a utilidad, o una
+  diferencia de crecimiento (cuentas por cobrar o deuda vs. ingresos) — si no coinciden, ese
+  filtro queda "no verificado" en vez de mezclar dos años distintos como si fueran el mismo.
+- **Dos riesgos conocidos, aceptados a propósito (no corregidos, por presupuesto de tiempo/CPU
+  del Worker):**
+  - *429 de la SEC:* una respuesta que no es 2xx (incluido 429) se trata igual que "este tag no
+    existe": se prueba el siguiente candidato o la cifra queda `null`. No hay reintento con
+    backoff dentro de una sola solicitud — ya hay hasta ~12 llamadas reales a la SEC por
+    consulta, y reintentar cada una alargaría la respuesta y el riesgo de agotar el tiempo del
+    Worker. El resultado nunca es incorrecto por esto, solo potencialmente "no verificado" con
+    más frecuencia de la necesaria si la SEC está limitando por tasa en ese momento.
+  - *Etiquetas XBRL personalizadas de la empresa:* `FIGURE_CONCEPT_CANDIDATES` solo prueba tags
+    estándar del taxonomía `us-gaap`. Una empresa que reporte una cifra solo bajo su propia
+    extensión de taxonomía (poco común, pero existe) no aparecerá — la cifra queda `null`, nunca
+    un error que sugiera que el ticker está mal. Descubrir taxonomías propias de cada empresa
+    dinámicamente queda fuera de alcance de esta fase.
 - El Worker **nunca calcula nada** (mismo principio que `/price`): solo entrega las cifras crudas
   por año; todo el cálculo (crecimiento, margen, P/E, las 3 señales de alerta) corre en el
   navegador (`report/web/logic.js`, función `QL.evaluateLive`).
@@ -615,9 +635,12 @@ real es la etiqueta de origen y la ausencia del bloque de P/E forward.
 
 **Ya hecho (revisión externa, 2026-12-30):** auditoría de seguridad del nuevo endpoint (mismos
 criterios que 14.3: validación de ticker, lista blanca de hosts, límites de tamaño/tiempo, CORS,
-rate limiting — ver `docs/auditoria-2026-12-30-xbrl.md`), más dos correcciones encontradas en una
-revisión externa posterior a esa auditoría: QL-9 (unidades XBRL mezcladas) y QL-10 (pasivos
-totales presentados como deuda), ambas con prueba dedicada. `docs/SECURITY.md` actualizado para
+rate limiting — ver `docs/auditoria-2026-12-30-xbrl.md`), más tres correcciones encontradas en una
+revisión externa posterior a esa auditoría: QL-9 (unidades XBRL mezcladas), QL-10 (pasivos
+totales presentados como deuda) y QL-11 (cifras de periodos fiscales distintos combinadas sin
+comprobar la fecha), las tres con prueba dedicada. También se amplió la cobertura de pruebas para
+10-K/A (se excluyen, nunca se mezclan con el 10-K original) y tickers duplicados en el archivo de
+la SEC (siempre gana el primero, nunca una elección al azar). `docs/SECURITY.md` actualizado para
 no contradecir este comportamiento.
 
 **Pendiente antes de fusionar a `main`:** configurar `EDGAR_CONTACT` como secret real de

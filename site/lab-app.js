@@ -1232,6 +1232,24 @@ var QL = (function () {
   function liveLatestValue(fig) {
     return fig && Array.isArray(fig.valores) && fig.valores.length >= 1 ? fig.valores[0].value : null;
   }
+  // Dos cifras XBRL distintas (ej. ingresos y utilidad neta) solo se combinan
+  // en un margen o una diferencia de crecimiento si su periodo fiscal más
+  // reciente es el mismo. Dos conceptos pueden traer su último dato de un
+  // filing distinto (uno se reporta en el 10-K más nuevo, el otro no) — sin
+  // esta comprobación se mezclarían cifras de años distintos como si fueran
+  // del mismo año (QL-11, revisión externa 2026-12-30). `growthPeriodsAlign`
+  // es más estricta: además del año más reciente, exige que el año anterior
+  // también coincida, porque una resta de dos crecimientos usa ambos.
+  function latestPeriodsAlign(a, b) {
+    if (!a || !b || !Array.isArray(a.valores) || !Array.isArray(b.valores)) return false;
+    if (a.valores.length < 1 || b.valores.length < 1) return false;
+    return a.valores[0].end === b.valores[0].end;
+  }
+  function growthPeriodsAlign(a, b) {
+    if (!a || !b || !Array.isArray(a.valores) || !Array.isArray(b.valores)) return false;
+    if (a.valores.length < 2 || b.valores.length < 2) return false;
+    return a.valores[0].end === b.valores[0].end && a.valores[1].end === b.valores[1].end;
+  }
   function evaluateLive(input, fundamentals) {
     var ticker = parseTicker(input.ticker);
     var price = parseNumber(input.price);
@@ -1243,14 +1261,18 @@ var QL = (function () {
       receivables = f.receivables, debt = f.debt, eps = f.eps_diluted;
     var revGrowth = liveGrowthPct(revenue);
     var revVal = liveLatestValue(revenue), niVal = liveLatestValue(netIncome), ocfVal = liveLatestValue(ocf);
-    var margin = revVal !== null && niVal !== null && revVal > 0 ? (niVal / revVal) * 100 : null;
+    var margin = revVal !== null && niVal !== null && revVal > 0 && latestPeriodsAlign(revenue, netIncome)
+      ? (niVal / revVal) * 100 : null;
     var epsVal = liveLatestValue(eps);
     var pe = epsVal !== null && epsVal > 0 ? price / epsVal : null;
     var cxcGrowth = liveGrowthPct(receivables);
     var deudaGrowth = liveGrowthPct(debt);
-    var flujoRatio = ocfVal !== null && niVal !== null && niVal !== 0 ? ocfVal / niVal : null;
-    var cxcDiff = cxcGrowth !== null && revGrowth !== null ? cxcGrowth - revGrowth : null;
-    var deudaDiff = deudaGrowth !== null && revGrowth !== null ? deudaGrowth - revGrowth : null;
+    var flujoRatio = ocfVal !== null && niVal !== null && niVal !== 0 && latestPeriodsAlign(netIncome, ocf)
+      ? ocfVal / niVal : null;
+    var cxcDiff = cxcGrowth !== null && revGrowth !== null && growthPeriodsAlign(revenue, receivables)
+      ? cxcGrowth - revGrowth : null;
+    var deudaDiff = deudaGrowth !== null && revGrowth !== null && growthPeriodsAlign(revenue, debt)
+      ? deudaGrowth - revGrowth : null;
 
     var filters = [];
     function xbrl(name, formula, rawValue, fmt, rule, pass, concepto, fix) {

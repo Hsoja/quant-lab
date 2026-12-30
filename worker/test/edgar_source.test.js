@@ -16,6 +16,15 @@ assert.equal(parseCik("no es json", "AAPL"), null);
 assert.equal(parseCik(JSON.stringify({ "0": { cik_str: "no-numero", ticker: "AAPL" } }), "AAPL"), null);
 assert.equal(parseCik(JSON.stringify(null), "AAPL"), null);
 
+// Ticker repetido en el archivo de la SEC (no debería pasar en los datos reales,
+// pero no se elige nada "al azar": siempre gana la primera entrada, en el mismo
+// orden en que la SEC publica el archivo — determinista, nunca aleatorio).
+const DUPLICATE_TICKER_JSON = JSON.stringify({
+  "0": { cik_str: 320193, ticker: "DUP", title: "Primera empresa" },
+  "1": { cik_str: 999999, ticker: "DUP", title: "Segunda empresa, distinta" },
+});
+assert.equal(parseCik(DUPLICATE_TICKER_JSON, "DUP"), "0000320193");
+
 // --- parseConceptEntries ---
 const CONCEPT_OK = JSON.stringify({
   units: {
@@ -92,6 +101,19 @@ assert.deepEqual(latestTwoAnnualValues(RESTATED), [{ end: "2024-12-31", value: 1
 // Ningún 10-K/FY disponible: [] — nunca se inventa ni se usa un trimestre como si fuera el año completo.
 assert.deepEqual(
   latestTwoAnnualValues([{ start: "2024-04-01", end: "2024-06-30", value: 1, form: "10-Q", fp: "Q2", filed: "2024-07-01" }]),
+  [],
+);
+
+// 10-K/A (enmienda): se excluye, no se mezcla con el 10-K original ni lo reemplaza.
+// `form` debe ser exactamente "10-K" — "10-K/A" no entra al filtro de `===`.
+const WITH_AMENDMENT = [
+  { start: "2024-01-01", end: "2024-12-31", value: 100, form: "10-K", fp: "FY", filed: "2025-02-01" },
+  { start: "2024-01-01", end: "2024-12-31", value: 105, form: "10-K/A", fp: "FY", filed: "2025-05-01" }, // enmienda posterior: se ignora
+];
+assert.deepEqual(latestTwoAnnualValues(WITH_AMENDMENT), [{ end: "2024-12-31", value: 100 }]);
+// Solo hay una enmienda, sin el 10-K original: [] — nunca se usa la enmienda como si fuera el original.
+assert.deepEqual(
+  latestTwoAnnualValues([{ start: "2024-01-01", end: "2024-12-31", value: 105, form: "10-K/A", fp: "FY", filed: "2025-05-01" }]),
   [],
 );
 assert.deepEqual(latestTwoAnnualValues([]), []);

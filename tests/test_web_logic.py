@@ -194,6 +194,42 @@ def test_evaluate_live_debt_from_real_debt_concept_keeps_debt_label():
     assert "deuda financiera de largo plazo" in debt_filter["source"].lower()
 
 
+def test_evaluate_live_never_combines_margin_from_misaligned_fiscal_periods():
+    # net_income trae su dato más reciente de un periodo distinto al de
+    # revenue (un concepto puede venir de un filing distinto al de otro):
+    # nunca se calcula un margen mezclando dos años como si fueran el mismo (QL-11).
+    fundamentals = json.loads(json.dumps(_FULL_FUNDAMENTALS))
+    fundamentals["figuras"]["net_income"] = {
+        "concepto": "NetIncomeLoss",
+        "valores": [{"end": "2025-09-30", "value": 150}, {"end": "2024-09-30", "value": 100}],
+    }
+    r = _run_live("XOM", "100", fundamentals)
+    margin_filter = next(f for f in r["filters"] if f["name"] == "Margen neto")
+    assert margin_filter["state"] == "NO VERIFICADO" and margin_filter["value"] == "no verificado"
+
+
+def test_evaluate_live_never_combines_growth_rates_from_misaligned_periods():
+    fundamentals = json.loads(json.dumps(_FULL_FUNDAMENTALS))
+    fundamentals["figuras"]["receivables"] = {
+        "concepto": "AccountsReceivableNetCurrent",
+        "valores": [{"end": "2025-06-30", "value": 120}, {"end": "2024-06-30", "value": 100}],
+    }
+    r = _run_live("XOM", "100", fundamentals)
+    cxc_filter = next(f for f in r["filters"] if "cuentas por cobrar" in f["name"].lower())
+    assert cxc_filter["state"] == "NO VERIFICADO" and cxc_filter["value"] == "no verificado"
+
+
+def test_evaluate_live_never_combines_operating_cash_flow_from_misaligned_period():
+    fundamentals = json.loads(json.dumps(_FULL_FUNDAMENTALS))
+    fundamentals["figuras"]["operating_cash_flow"] = {
+        "concepto": "NetCashProvidedByUsedInOperatingActivities",
+        "valores": [{"end": "2025-10-31", "value": 180}],
+    }
+    r = _run_live("XOM", "100", fundamentals)
+    flujo_filter = next(f for f in r["filters"] if "flujo de caja" in f["name"].lower())
+    assert flujo_filter["state"] == "NO VERIFICADO" and flujo_filter["value"] == "no verificado"
+
+
 # --- P/E trailing vs P/E forward (el EPS forward es ESTIMACIÓN escrita por la persona) ---
 
 def test_forward_pe_pass_and_implied_growth():

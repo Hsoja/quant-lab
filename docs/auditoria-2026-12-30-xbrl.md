@@ -31,6 +31,16 @@ presentaba como "Deuda" sin distinguirlo claramente de pasivos totales). Tambié
 (ver tabla de hallazgos abajo) — verificado de nuevo: 332 passed/1 skipped, 4/4 suites del worker,
 gitleaks sin hallazgos.
 
+**Segunda ronda (mismo día, al seguir con más mejoras de la lista de la revisión externa):** al
+revisar línea por línea la combinación de cifras en `QL.evaluateLive`, encontré **QL-11**: el
+margen, el flujo de caja frente a utilidad y las dos diferencias de crecimiento (cuentas por
+cobrar y deuda vs. ingresos) combinaban dos conceptos XBRL distintos sin comprobar que su periodo
+fiscal más reciente fuera el mismo — exactamente el riesgo de "no combinar periodos incompatibles"
+que la revisión externa había señalado en su checklist de pruebas, sin que yo lo hubiera cubierto
+todavía. Corregido en esta misma ronda (ver tabla de hallazgos). También se agregó cobertura de
+prueba explícita para 10-K/A (ya se excluían por diseño, pero no había prueba dedicada) y para
+tickers duplicados en el archivo de la SEC.
+
 ## Qué se auditó
 
 Un nuevo endpoint `GET /fundamentals?ticker=...` en el mismo Worker de Cloudflare que ya sirve
@@ -118,6 +128,7 @@ archivos). Casos relevantes sí probados:
 | QL-8 | 🔵 Baja (cerrado) | `worker/src/index.js` | **Encontrado por el subagente `reviewer` independiente, corregido de inmediato.** Cuando `/fundamentals` no podía verificar nada (sin CIK, o falta `EDGAR_CONTACT`), el cuerpo de la respuesta igual ponía `oficial: true`. No era explotable — el frontend (`evaluateLive`) corta antes de leer ese campo si `no_verificado` es `true` — pero era una inconsistencia en el contrato de la API para cualquier consumidor futuro que no revisara `no_verificado` primero. Corregido: `oficial` ahora es `false` en ambos casos (`!noVerificado` en la respuesta normal, `false` en la respuesta temprana sin contacto configurado). Verificado: `npm test` (worker) sigue en verde tras el cambio. |
 | QL-9 | 🟡 Media (cerrado, commit `76aeeb2`) | `worker/src/edgar_source.js` | **Encontrado por revisión externa, corregido de inmediato.** `parseConceptEntries` aplanaba todas las unidades de la respuesta `companyconcept` de la SEC juntas (ej. USD y USD/shares bajo el mismo concepto), sin garantizar que no se mezclaran. Corregido: ahora solo lee la unidad esperada por cifra (`FIGURE_UNITS`: USD para todo salvo `eps_diluted`, que es USD/shares); si la unidad esperada no viene en la respuesta, esa cifra queda sin datos, nunca se usa otra unidad como reemplazo. Prueba dedicada en `worker/test/edgar_source.test.js`. Verificado: `npm test` (worker) en verde. |
 | QL-10 | 🟡 Media (cerrado, commit `76aeeb2`) | `report/web/logic.js` | **Encontrado por revisión externa, corregido de inmediato.** Cuando el dato de "deuda" venía en realidad de `Liabilities` (pasivos totales, último recurso de `edgar_source.js` cuando la empresa no reporta deuda financiera por separado), el filtro del Evaluador se seguía llamando "Deuda sube mucho más rápido que ingresos" — el concepto real solo aparecía entre paréntesis en la fuente, fácil de pasar por alto. Corregido: el nombre del filtro mismo ahora dice "Pasivos totales suben mucho más rápido que ingresos (no es deuda financiera)" cuando ese es el caso, y mantiene "Deuda..." sin cambio cuando el dato sí es deuda financiera real. Dos pruebas nuevas en `tests/test_web_logic.py` cubren ambos casos. |
+| QL-11 | 🟡 Media (cerrado, segunda ronda) | `report/web/logic.js` | **Encontrado al seguir el checklist de pruebas de la revisión externa ("no combinar periodos incompatibles").** El margen neto, el flujo de caja frente a utilidad, y las diferencias de crecimiento de cuentas por cobrar y deuda vs. ingresos combinaban dos conceptos XBRL distintos (ej. ingresos y utilidad neta) sin comprobar que su periodo fiscal más reciente fuera el mismo — si un concepto se reportó en un filing distinto al de otro, se habría mezclado un año con otro sin aviso. Corregido: dos funciones nuevas (`latestPeriodsAlign`, `growthPeriodsAlign`) exigen que las fechas de fin de periodo coincidan antes de combinar cualquier par de cifras; si no coinciden, ese filtro queda "no verificado" en vez de calcular algo con fechas mezcladas. Tres pruebas nuevas en `tests/test_web_logic.py`. |
 | — | — | `.env.example` | **No verificado** (ver tabla de herramientas arriba) — limitación del entorno de esta sesión, no un hallazgo de código. Excluido del commit. |
 | — | — | OWASP ZAP contra `/fundamentals` | **Pendiente, no bloquea esta rama.** Nada está desplegado todavía; se debe correr antes de publicar de verdad, igual que se hizo para `/price`. |
 
@@ -133,14 +144,21 @@ archivos). Casos relevantes sí probados:
   etiquetada sin ambigüedad como "sin cita textual", nunca como Capa A.
 - `EDGAR_CONTACT` sigue sin configurarse como secret real de Cloudflare (no se puede hacer desde
   esta sesión sin acceso a la cuenta de Cloudflare de Katherine) — pendiente antes de desplegar.
+- **Aceptados a propósito, no corregidos (presupuesto de tiempo/CPU del Worker):** un 429 de la
+  SEC se trata igual que "este tag no existe" (se prueba el siguiente candidato o la cifra queda
+  `null`), sin reintento con backoff — reintentar alargaría cada consulta, que ya puede disparar
+  hasta ~12 llamadas reales a la SEC. Y solo se prueban tags estándar de la taxonomía `us-gaap`:
+  una empresa que reporte una cifra solo bajo su propia extensión de taxonomía no aparecerá (la
+  cifra queda `null`, nunca un error engañoso). Ninguno de los dos produce un dato incorrecto,
+  solo potencialmente menos cobertura de la posible — documentado en SPEC.md §14.8.
 
 ## Veredicto
 
 🟡 **Aprobado con riesgos** — sin secretos expuestos en el código final, sin pruebas fallando, sin
-hallazgos altos en ningún escáner. Cuatro hallazgos encontrados en total entre esta auditoría, el
-subagente `reviewer` y una revisión externa posterior (QL-7, QL-8, QL-9, QL-10), los cuatro
-**cerrados** antes de este veredicto, con prueba dedicada cada uno. Quedan dos pendientes explícitos
+hallazgos altos en ningún escáner. Cinco hallazgos encontrados en total entre esta auditoría, el
+subagente `reviewer` y una revisión externa en dos rondas (QL-7, QL-8, QL-9, QL-10, QL-11), los
+cinco **cerrados** antes de este veredicto, con prueba dedicada cada uno. Quedan dos pendientes explícitos
 antes de desplegar de verdad (no antes de que Katherine revise el código): correr ZAP contra el
 endpoint ya desplegado, y que ella configure `EDGAR_CONTACT` como secret real de Cloudflare. Nada de
-esto se fusiona ni se despliega en esta sesión — queda en la rama `feat/evaluador-cualquier-ticker-xbrl`
-(commit `76aeeb2`), sin empujar, para que Katherine decida.
+esto se fusiona ni se despliega en esta sesión — queda en la rama `feat/evaluador-cualquier-ticker-xbrl`,
+sin empujar y sin PR, para que Katherine decida.
