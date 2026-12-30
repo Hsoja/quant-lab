@@ -813,6 +813,7 @@ _SCRIPT = """(function () {
       var symbols = [
         ["FOREXCOM:SPXUSD", "S&P 500"], ["FOREXCOM:NSXUSD", "Nasdaq 100"], ["FOREXCOM:DJI", "Dow"],
         ["NYSE:SPGI", "SPGI"], ["NASDAQ:COST", "COST"], ["NASDAQ:AAPL", "AAPL"], ["NYSE:UBER", "UBER"],
+        ["NASDAQ:MSFT", "MSFT"], ["NASDAQ:NVDA", "NVDA"], ["AMEX:SPY", "SPY"],
         ["BITSTAMP:BTCUSD", "Bitcoin"], ["OANDA:XAUUSD", "Oro"], ["FX:USDCAD", "USD/CAD"]
       ].map(function (p) { return { proName: p[0], title: p[1] }; });
       // Solo con un clic: al cargar el marco, TradingView ya ve la visita (IP y navegador).
