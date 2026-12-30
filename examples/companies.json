@@ -490,5 +490,128 @@
       "veredicto": "barata",
       "nota": "Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir."
     }
+  },
+  "JPM": {
+    "ticker": "JPM",
+    "tradingview_symbol": "NYSE:JPM",
+    "filing_doc_id": "CIK0000019617-0001628280-26-008131",
+    "report_date": "2025-12-31",
+    "figures": {
+      "revenue": {
+        "label": "Ingresos (2025-12-31)",
+        "value": 182447000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000019617-0001628280-26-008131",
+          "seccion": "Estado de resultados",
+          "frase_exacta": "17,482       12,475       1,081,469          North America (a)     139,689       84,576       55,113       44,573       3,343,431         Total    $  182,447"
+        }
+      },
+      "operating_income": {
+        "label": "Utilidad operativa",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "us-gaap:OperatingIncomeLoss no está reportado para este periodo (no verificado).",
+        "citation": null
+      },
+      "ebitda": {
+        "label": "EBITDA (derivado)",
+        "value": null,
+        "derivado": true,
+        "no_verificado": true,
+        "nota": "No se puede derivar EBITDA: falta utilidad operativa o D&A citadas.",
+        "citation": null
+      },
+      "net_income": {
+        "label": "Utilidad neta",
+        "value": 57048000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000019617-0001628280-26-008131",
+          "seccion": "Consolidated statements of income",
+          "frase_exacta": "87,172       Income before income tax expense  72,595       75,081       61,612       Income tax expense  15,547       16,610       12,060       Net income  $  57,048"
+        }
+      },
+      "capex": {
+        "label": "CAPEX (compra de propiedad, planta y equipo)",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "Ninguno de los tags de CAPEX candidatos (PaymentsToAcquirePropertyPlantAndEquipment, PropertyPlantAndEquipmentAdditions) aparece en este filing (no verificado).",
+        "citation": null
+      },
+      "working_capital_change": {
+        "label": "Variación de capital de trabajo",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "Sin línea agregada de capital de trabajo, y la suma de líneas no está completa: no hay un único encabezado de cambios en activos y pasivos operativos. Queda como no verificado.",
+        "citation": null
+      }
+    },
+    "revenue_series": [
+      {
+        "period_end": "2023-12-31",
+        "value": 158104000000.0
+      },
+      {
+        "period_end": "2024-12-31",
+        "value": 177556000000.0
+      },
+      {
+        "period_end": "2025-12-31",
+        "value": 182447000000.0
+      }
+    ],
+    "qa": [
+      {
+        "pregunta": "¿Cómo le fue en ingresos y crecimiento?",
+        "respuesta": "Los ingresos del periodo más reciente fueron de US$ 182,447,000,000. El CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años, los que trae citados este mismo reporte) fue de 7.42%."
+      },
+      {
+        "pregunta": "¿Qué tan cara o barata se ve con los números simples?",
+        "respuesta": "Con el precio de cierre del 2026-12-29 (US$ 311.19), el P/E sale en 15.2 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \"barata\"; P/E ≥ 30 o FCF yield < 2% para \"cara\"), queda marcada \"barata\". Es una lectura mecánica y simple, no la metodología completa del manual de inversión."
+      },
+      {
+        "pregunta": "¿Cuál es el principal riesgo o qué la invalidaría?",
+        "respuesta": "La variación de capital de trabajo sale \"no verificado\" en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K."
+      }
+    ],
+    "monte_carlo": {
+      "s0": 311.19,
+      "as_of": "2026-12-29",
+      "mu": 0.19957559919168713,
+      "sigma": 0.23782648265940995,
+      "n_obs": 749,
+      "source": "Yahoo Finance, cierres diarios ~3 años (fuente no oficial)",
+      "source_hash": "3cdcf928697383a63f1fedbfab25d97353d261c8e374615cd38763846e70b99c"
+    },
+    "fcf": {
+      "value": null,
+      "nota": "FCF no se calcula: falta(n) EBITDA (derivado), CAPEX (compra de propiedad, planta y equipo), Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto."
+    },
+    "cagr": {
+      "value": 0.07417654294383236,
+      "nota": "CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años)."
+    },
+    "valuation": {
+      "price": 311.19,
+      "price_as_of": "2026-12-29",
+      "price_citation": {
+        "doc_id": "YAHOO-CHART:JPM",
+        "seccion": "Cotización de cierre, 2026-12-29 (Yahoo Finance, fuente no oficial)",
+        "frase_exacta": "\"regularMarketPrice\":311.19"
+      },
+      "pe": 15.172749000841398,
+      "fcf_yield": null,
+      "market_cap": 865574985000.0,
+      "veredicto": "barata",
+      "nota": "Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir."
+    }
   }
 }

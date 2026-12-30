@@ -156,5 +156,26 @@
       "flujo_operativo": 95,
       "utilidad_neta": 100
     }
+  },
+  "JPM": {
+    "ticker": "JPM",
+    "nombre": "JPMorgan Chase & Co.",
+    "sector": "Banca / Servicios financieros",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 260.0,
+    "banda_valor_justo_alta": 340.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 310,
+    "eps_ejemplo": 20.5,
+    "mu_ejemplo": 0.12,
+    "sigma_ejemplo": 0.22,
+    "banderas": {
+      "crec_cxc": 5,
+      "crec_ingresos": 6,
+      "crec_deuda": 6,
+      "flujo_operativo": 103,
+      "utilidad_neta": 100
+    }
   }
 }
