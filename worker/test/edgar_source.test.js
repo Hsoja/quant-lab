@@ -2,7 +2,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { parseCik, parseConceptEntries, latestTwoAnnualValues } = require("../src/edgar_source.js");
+const { parseCik, parseConceptEntries, latestTwoAnnualValues, FIGURE_UNITS } = require("../src/edgar_source.js");
 
 // --- parseCik ---
 const TICKERS_JSON = JSON.stringify({
@@ -36,6 +36,29 @@ const withBadValue = parseConceptEntries(
   JSON.stringify({ units: { USD: [{ end: "2024-12-31", val: "no-numero", form: "10-K", fp: "FY" }] } }),
 );
 assert.deepEqual(withBadValue, []);
+
+// --- QL-9: nunca se mezclan unidades distintas bajo el mismo concepto ---
+const MULTI_UNIT = JSON.stringify({
+  units: {
+    USD: [{ end: "2024-12-31", val: 100, form: "10-K", fp: "FY", filed: "2025-02-01" }],
+    "USD/shares": [{ end: "2024-12-31", val: 4.5, form: "10-K", fp: "FY", filed: "2025-02-01" }],
+    shares: [{ end: "2024-12-31", val: 10, form: "10-K", fp: "FY", filed: "2025-02-01" }],
+  },
+});
+// Por defecto ("USD"), solo trae la entrada de esa unidad — nunca mezcla las otras dos.
+const usdOnly = parseConceptEntries(MULTI_UNIT);
+assert.equal(usdOnly.length, 1);
+assert.equal(usdOnly[0].value, 100);
+// Pedir "USD/shares" explícitamente (como EPS) trae esa unidad, no USD ni shares.
+const perShareOnly = parseConceptEntries(MULTI_UNIT, "USD/shares");
+assert.equal(perShareOnly.length, 1);
+assert.equal(perShareOnly[0].value, 4.5);
+// Pedir una unidad que la respuesta no trae: [] — nunca cae a otra unidad como reemplazo.
+assert.deepEqual(parseConceptEntries(MULTI_UNIT, "EUR"), []);
+// FIGURE_UNITS asigna "USD/shares" solo a eps_diluted; el resto pide "USD".
+assert.equal(FIGURE_UNITS.eps_diluted, "USD/shares");
+assert.equal(FIGURE_UNITS.debt, "USD");
+assert.equal(FIGURE_UNITS.revenue, "USD");
 
 // --- latestTwoAnnualValues: solo 10-K/FY, duración ~1 año, más reciente primero ---
 const DURATION_ENTRIES = [

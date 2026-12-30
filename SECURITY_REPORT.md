@@ -1,8 +1,11 @@
 # Seguridad de Quant Lab
 
-Sitio estático de práctica, sin cuentas y sin datos de usuarios. Desde 2026-12 incluye un único
-componente con servidor: un Worker de Cloudflare que sirve precios en vivo para `monte-carlo.html`,
-sin autenticación ni datos de usuarios (ver `docs/SECURITY.md` y `worker/README.md`).
+Sitio estático de práctica, sin cuentas y sin datos de usuarios. Desde 2026-12 incluye un Worker de
+Cloudflare sin autenticación ni datos de usuarios (ver `docs/SECURITY.md` y `worker/README.md`),
+con dos rutas: `GET /price` (precios en vivo para `monte-carlo.html`, desplegado) y `GET
+/fundamentals` (datos oficiales de SEC EDGAR para el Evaluador, rama `feat/evaluador-cualquier-
+ticker-xbrl`, auditado pero **todavía no desplegado ni fusionado a `main`** — ver
+`docs/auditoria-2026-12-30-xbrl.md`).
 
 ## Qué se revisa antes de publicar
 

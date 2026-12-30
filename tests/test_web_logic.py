@@ -169,6 +169,31 @@ def test_evaluate_live_invalid_input_is_not_calculated():
     assert r2 == {"ok": False, "error": "Revisa el ticker / precio."}
 
 
+def test_evaluate_live_debt_from_liabilities_is_labeled_as_total_liabilities_not_debt():
+    # _FULL_FUNDAMENTALS usa "Liabilities" (último recurso de edgar_source.js
+    # cuando la empresa no reporta deuda financiera por separado): el nombre
+    # del filtro debe decir "pasivos totales" y advertir que no es deuda
+    # financiera, nunca presentarse como "deuda" sin más (QL-10).
+    r = _run_live("XOM", "100", _FULL_FUNDAMENTALS)
+    debt_filter = next(f for f in r["filters"] if "pasivos" in f["name"].lower() or "deuda" in f["name"].lower())
+    assert "pasivos totales" in debt_filter["name"].lower()
+    assert "no es deuda financiera" in debt_filter["name"].lower()
+    assert "pasivos totales, no deuda financiera" in debt_filter["source"].lower()
+
+
+def test_evaluate_live_debt_from_real_debt_concept_keeps_debt_label():
+    fundamentals = json.loads(json.dumps(_FULL_FUNDAMENTALS))
+    fundamentals["figuras"]["debt"] = {
+        "concepto": "LongTermDebtNoncurrent",
+        "valores": _FULL_FUNDAMENTALS["figuras"]["debt"]["valores"],
+    }
+    r = _run_live("XOM", "100", fundamentals)
+    debt_filter = next(f for f in r["filters"] if "deuda" in f["name"].lower())
+    assert debt_filter["name"] == "Deuda sube mucho más rápido que ingresos"
+    assert "pasivos totales" not in debt_filter["name"].lower()
+    assert "deuda financiera de largo plazo" in debt_filter["source"].lower()
+
+
 # --- P/E trailing vs P/E forward (el EPS forward es ESTIMACIÓN escrita por la persona) ---
 
 def test_forward_pe_pass_and_implied_growth():

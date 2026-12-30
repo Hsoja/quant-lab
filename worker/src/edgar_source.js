@@ -57,6 +57,22 @@ const FIGURE_CONCEPT_CANDIDATES = {
   eps_diluted: EPS_CONCEPTS,
 };
 
+// Unidad esperada por cifra: la respuesta `companyconcept` de la SEC puede
+// traer el mismo concepto en más de una unidad (ej. una empresa que
+// restablece en otra moneda). `parseConceptEntries` solo lee esta unidad —
+// nunca mezcla USD con USD/shares ni con cualquier otra bajo el mismo
+// concepto (hallazgo QL-9, auditoría 2026-12-30).
+const UNIT_USD = "USD";
+const UNIT_USD_PER_SHARE = "USD/shares";
+const FIGURE_UNITS = {
+  revenue: UNIT_USD,
+  net_income: UNIT_USD,
+  operating_cash_flow: UNIT_USD,
+  receivables: UNIT_USD,
+  debt: UNIT_USD,
+  eps_diluted: UNIT_USD_PER_SHARE,
+};
+
 const ANNUAL_DURATION_MIN_DAYS = 340;
 const ANNUAL_DURATION_MAX_DAYS = 386;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -83,10 +99,13 @@ function parseCik(text, ticker) {
   return null;
 }
 
-/** Todas las entradas numéricas de la respuesta `companyconcept` de la SEC,
- * sin filtrar todavía — null si la forma de la respuesta no se puede
- * interpretar con confianza. */
-function parseConceptEntries(text) {
+/** Entradas numéricas de la respuesta `companyconcept` de la SEC bajo UNA
+ * sola unidad (`expectedUnit`, "USD" por defecto) — nunca se aplanan todas
+ * las unidades juntas, porque una misma empresa puede reportar el mismo
+ * concepto en más de una (ver FIGURE_UNITS arriba, QL-9). null si la forma
+ * de la respuesta no se puede interpretar con confianza; `[]` si la unidad
+ * esperada no viene en la respuesta (nunca se usa otra como reemplazo). */
+function parseConceptEntries(text, expectedUnit = UNIT_USD) {
   let data;
   try {
     data = JSON.parse(text);
@@ -94,22 +113,21 @@ function parseConceptEntries(text) {
     return null;
   }
   if (!data || typeof data !== "object" || !data.units || typeof data.units !== "object") return null;
+  const unitValues = data.units[expectedUnit];
+  if (!Array.isArray(unitValues)) return [];
   const entries = [];
-  for (const unitValues of Object.values(data.units)) {
-    if (!Array.isArray(unitValues)) continue;
-    for (const entry of unitValues) {
-      if (!entry || typeof entry.end !== "string") continue;
-      const value = Number(entry.val);
-      if (!isFiniteNumber(value)) continue;
-      entries.push({
-        start: typeof entry.start === "string" ? entry.start : null,
-        end: entry.end,
-        value,
-        form: typeof entry.form === "string" ? entry.form : null,
-        fp: typeof entry.fp === "string" ? entry.fp : null,
-        filed: typeof entry.filed === "string" ? entry.filed : null,
-      });
-    }
+  for (const entry of unitValues) {
+    if (!entry || typeof entry.end !== "string") continue;
+    const value = Number(entry.val);
+    if (!isFiniteNumber(value)) continue;
+    entries.push({
+      start: typeof entry.start === "string" ? entry.start : null,
+      end: entry.end,
+      value,
+      form: typeof entry.form === "string" ? entry.form : null,
+      fp: typeof entry.fp === "string" ? entry.fp : null,
+      filed: typeof entry.filed === "string" ? entry.filed : null,
+    });
   }
   return entries;
 }
@@ -157,6 +175,7 @@ module.exports = {
   COMPANY_TICKERS_URL,
   COMPANY_CONCEPT_URL,
   FIGURE_CONCEPT_CANDIDATES,
+  FIGURE_UNITS,
   parseCik,
   parseConceptEntries,
   latestTwoAnnualValues,

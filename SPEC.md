@@ -542,6 +542,15 @@ otra API" — se eligió **opción A: ampliar el Worker existente** con la API e
 EDGAR (gratis, oficial, mismo host que ya usa `ingest/edgar.py`), en vez de contratar una API de
 pago de terceros (opción B, descartada).
 
+**Precisión sobre el alcance real (corregido tras revisión externa, 2026-12-30):** "cualquier
+ticker" es la forma corta de hablar de esto, pero no es literal. La SEC no tiene datos XBRL de
+cualquier activo con símbolo bursátil: solo de empresas que le reportan (10-K anual, EE. UU.,
+listadas). Un ETF, una criptomoneda, una acción extranjera sin registro en la SEC o un ticker que
+no resuelve a un CIK conocido nunca van a traer datos por esta vía — y la respuesta en ese caso es
+siempre "no verificado" explícito (`LIVE_NOT_VERIFIED` en `report/web/logic.js`), nunca un error
+que sugiera que el ticker está mal escrito. La promesa real y verificable es: **empresas con
+información financiera XBRL disponible en SEC EDGAR.**
+
 **Por qué esto NO es Capa A (nueva, "Capa XBRL" — ni A ni ejemplo):**
 
 Capa A (14.1) exige la frase exacta citada del 10-K, que solo produce el pipeline offline completo
@@ -577,6 +586,15 @@ probado):
   `fp === "FY"`) más recientes. Nunca distingue "la empresa no reporta este tag" de "la SEC no
   respondió esta vez": cualquiera de los dos pasa al siguiente candidato, y si ninguno funciona esa
   cifra queda `null` — nunca se inventa ni se rellena con 0.
+- **Una sola unidad por cifra, nunca mezcladas (QL-9):** la respuesta `companyconcept` de la SEC
+  puede traer el mismo concepto en más de una unidad (ej. USD y USD/shares). `parseConceptEntries`
+  solo lee la unidad esperada (`FIGURE_UNITS` en `edgar_source.js`: USD para todo salvo
+  `eps_diluted`, que es USD/shares) — nunca aplana todas las unidades juntas.
+- **"Deuda" solo si es deuda financiera (QL-10):** cuando una empresa no reporta deuda financiera
+  por separado, el último recurso es `Liabilities` (pasivos totales, no equivalente a deuda
+  financiera — ver comentario en `DEBT_CONCEPTS`). El frontend nunca presenta ese caso como
+  "deuda" sin más: el nombre del filtro pasa a "Pasivos totales suben mucho más rápido que
+  ingresos (no es deuda financiera)" cuando el concepto real usado es `Liabilities`.
 - El Worker **nunca calcula nada** (mismo principio que `/price`): solo entrega las cifras crudas
   por año; todo el cálculo (crecimiento, margen, P/E, las 3 señales de alerta) corre en el
   navegador (`report/web/logic.js`, función `QL.evaluateLive`).
@@ -595,7 +613,13 @@ reutiliza las mismas piezas visuales que `QL.evaluate` (tabla de filtros, veredi
 argumento en contra) para que la ruta en vivo no se vea "de segunda" — la única diferencia visible
 real es la etiqueta de origen y la ausencia del bloque de P/E forward.
 
-**Pendiente antes de fusionar a `main`:** auditoría de seguridad del nuevo endpoint (mismos
+**Ya hecho (revisión externa, 2026-12-30):** auditoría de seguridad del nuevo endpoint (mismos
 criterios que 14.3: validación de ticker, lista blanca de hosts, límites de tamaño/tiempo, CORS,
-rate limiting), configurar `EDGAR_CONTACT` como secret real de Cloudflare al desplegar, y
-aprobación de Katherine.
+rate limiting — ver `docs/auditoria-2026-12-30-xbrl.md`), más dos correcciones encontradas en una
+revisión externa posterior a esa auditoría: QL-9 (unidades XBRL mezcladas) y QL-10 (pasivos
+totales presentados como deuda), ambas con prueba dedicada. `docs/SECURITY.md` actualizado para
+no contradecir este comportamiento.
+
+**Pendiente antes de fusionar a `main`:** configurar `EDGAR_CONTACT` como secret real de
+Cloudflare al desplegar, correr una prueba dinámica (OWASP ZAP u equivalente) contra
+`/fundamentals` ya desplegado, y aprobación explícita de Katherine.

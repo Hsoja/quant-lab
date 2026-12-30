@@ -170,6 +170,21 @@ var QL = (function () {
   // por app.js, nunca llama a `fetch` ella misma.
   var XBRL_LABEL = "DATOS OFICIALES SEC (XBRL) - sin cita textual";
   var LIVE_NOT_VERIFIED = "No se pudo verificar con datos oficiales de la SEC en este momento (puede que la empresa no exista, no cotice en EE. UU. o no reporte a la SEC).";
+  // Nombre legible del concepto XBRL real usado, para no dejar que una
+  // etiqueta técnica (el tag de la SEC) oculte una diferencia financiera
+  // importante — en particular "Liabilities" (pasivos totales: incluye
+  // cuentas por pagar, ingresos diferidos, pensiones...) NO es lo mismo que
+  // deuda financiera, aunque sea el único dato disponible (QL-10, auditoría
+  // 2026-12-30). Si el concepto no está en este mapa, se muestra el tag tal
+  // cual entre paréntesis (nunca se oculta cuál se usó).
+  var CONCEPT_LABELS = {
+    Liabilities: "pasivos totales, no deuda financiera",
+    DebtLongtermAndShorttermCombinedAmount: "deuda financiera (corto + largo plazo)",
+    LongTermDebtNoncurrent: "deuda financiera de largo plazo",
+  };
+  function conceptLabel(concepto) {
+    return concepto ? CONCEPT_LABELS[concepto] || concepto : null;
+  }
 
   function liveGrowthPct(fig) {
     if (!fig || !Array.isArray(fig.valores) || fig.valores.length < 2) return null;
@@ -203,9 +218,10 @@ var QL = (function () {
     var filters = [];
     function xbrl(name, formula, rawValue, fmt, rule, pass, concepto, fix) {
       var has = rawValue !== null;
+      var etiqueta = conceptLabel(concepto);
       filters.push({
         name: name, formula: formula, value: has ? fmt(rawValue) : NV, rule: rule,
-        source: has ? XBRL_LABEL + (concepto ? " (" + concepto + ")" : "") : NV, date: NV,
+        source: has ? XBRL_LABEL + (etiqueta ? " (" + etiqueta + ")" : "") : NV, date: NV,
         state: !has ? "NO VERIFICADO" : pass ? "PASA" : "NO PASA",
         layer: !has ? "sin-fuente" : "xbrl", fix: fix,
       });
@@ -221,9 +237,25 @@ var QL = (function () {
     xbrl("Flujo de caja frente a utilidad neta", "flujo de caja operativo ÷ utilidad neta", flujoRatio,
       function (v) { return v.toFixed(2); }, "PASA si es ≥ 1.0", flujoRatio >= 1, ocf && ocf.concepto,
       "La utilidad neta no se refleja en caja: revisa la calidad de las ganancias.");
-    xbrl("Deuda sube mucho más rápido que ingresos", "crecimiento de deuda − crecimiento de ingresos", deudaDiff,
+    // "Liabilities" (pasivos totales) es el último recurso de edgar_source.js
+    // cuando la empresa no reporta deuda financiera por separado — nunca se
+    // presenta como "deuda" sin más: el nombre del filtro mismo lo distingue
+    // (QL-10, auditoría 2026-12-30), no solo la fuente entre paréntesis.
+    var deudaEsPasivosTotales = !!(debt && debt.concepto === "Liabilities");
+    xbrl(
+      deudaEsPasivosTotales
+        ? "Pasivos totales suben mucho más rápido que ingresos (no es deuda financiera)"
+        : "Deuda sube mucho más rápido que ingresos",
+      deudaEsPasivosTotales
+        ? "crecimiento de pasivos totales − crecimiento de ingresos"
+        : "crecimiento de deuda − crecimiento de ingresos",
+      deudaDiff,
       function (v) { return (v >= 0 ? "+" : "") + v.toFixed(0) + " pts"; }, "PASA si es ≤ 5 pts", deudaDiff <= 5,
-      debt && debt.concepto, "La deuda crece mucho más rápido que las ventas: señal de alerta clásica.");
+      debt && debt.concepto,
+      deudaEsPasivosTotales
+        ? "Los pasivos totales (no solo deuda financiera) crecen mucho más rápido que las ventas: esta empresa no reporta deuda financiera por separado, revisa qué compone sus pasivos antes de alarmarte."
+        : "La deuda crece mucho más rápido que las ventas: señal de alerta clásica.",
+    );
 
     var failed = filters.filter(function (x) { return x.state === "NO PASA"; });
     var passed = filters.filter(function (x) { return x.state === "PASA"; }).length;

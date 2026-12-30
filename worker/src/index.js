@@ -38,6 +38,7 @@ const {
   COMPANY_TICKERS_URL,
   COMPANY_CONCEPT_URL,
   FIGURE_CONCEPT_CANDIDATES,
+  FIGURE_UNITS,
   parseCik,
   parseConceptEntries,
   latestTwoAnnualValues,
@@ -215,7 +216,7 @@ async function resolveCik(ticker, ctx, headers) {
  * tag" (404) de "la SEC no respondió esta vez": en ambos casos se prueba el
  * siguiente candidato, y si ninguno funciona, la cifra queda null — nunca
  * se inventa ni se rellena con 0. */
-async function fetchFigureForConcepts(cik10, candidates, headers) {
+async function fetchFigureForConcepts(cik10, candidates, expectedUnit, headers) {
   for (const concept of candidates) {
     let text;
     try {
@@ -224,7 +225,9 @@ async function fetchFigureForConcepts(cik10, candidates, headers) {
       if (err instanceof FetchLimitError) continue;
       throw err;
     }
-    const entries = parseConceptEntries(text);
+    // Solo la unidad esperada (ver FIGURE_UNITS en edgar_source.js): nunca
+    // se mezclan USD con USD/shares u otra unidad bajo el mismo concepto.
+    const entries = parseConceptEntries(text, expectedUnit);
     const valores = latestTwoAnnualValues(entries);
     if (valores.length > 0) return { concepto: concept, valores };
   }
@@ -237,7 +240,7 @@ async function getFundamentals(ticker, ctx, headers) {
 
   const keys = Object.keys(FIGURE_CONCEPT_CANDIDATES);
   const results = await Promise.all(
-    keys.map((key) => fetchFigureForConcepts(cik, FIGURE_CONCEPT_CANDIDATES[key], headers)),
+    keys.map((key) => fetchFigureForConcepts(cik, FIGURE_CONCEPT_CANDIDATES[key], FIGURE_UNITS[key], headers)),
   );
   const figuras = {};
   keys.forEach((key, i) => {

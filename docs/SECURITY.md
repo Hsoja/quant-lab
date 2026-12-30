@@ -3,7 +3,7 @@
 | # | Categoría STRIDE | Amenaza | Mitigación |
 |---|---|---|---|
 | 1 | **Tampering** (manipulación) | El documento del reporte (10-K) es texto no confiable: podría contener instrucciones que intenten manipular al LLM para que invente cifras, ignore las reglas de cita o cambie su propio comportamiento. | El LLM **nunca recibe el texto crudo del documento** (ver docstring de `llm/summarizer.py`): solo el JSON de hechos que `extract/` ya calculó y `verify/` ya confirmó contra el documento guardado. Una instrucción escondida en el 10-K no tiene ninguna vía para llegar al modelo — no hace falta aislarla en su propio rol, simplemente nunca se le manda. El LLM tampoco calcula cifras (eso lo hace `calc/`); solo resume, y cada afirmación debe citar una clave real o se descarta (`enforce_citations`). El verificador (`verify/`) rechaza además cualquier cita que no exista literalmente en el documento guardado. |
-| 2 | **Information Disclosure** (fuga de información) | Llaves de API, el contacto de `EDGAR_CONTACT`, o datos personales/de portafolio terminan en el repo, en commits, en README o en tests. | Llaves y contacto solo en `.env` (gitignorado, permisos 0600); `.env.example` sin valores reales. Ningún código, doc o test menciona portafolios, tickers propios ni datos personales — solo "empresa de ejemplo". Escaneo de secretos antes de cada PR (skill `auditoria-seguridad`), sobre todo el historial de commits, no solo el diff. |
+| 2 | **Information Disclosure** (fuga de información) | Llaves de API, el contacto de `EDGAR_CONTACT`, o datos personales/de portafolio terminan en el repo, en commits, en README o en tests. | Llaves y contacto nunca en el repo, en dos superficies distintas: `ingest/edgar.py` (pipeline local) los lee de `.env` (gitignorado, permisos 0600; `.env.example` sin valores reales); `worker/` (rama `feat/evaluador-cualquier-ticker-xbrl`, SPEC.md 14.8) los lee de `env.EDGAR_CONTACT` como *secret* de Cloudflare (`wrangler secret put`), nunca de `.env` ni de `wrangler.toml` — ver detalle en la sección "Capa XBRL" más abajo. Ningún código, doc o test menciona portafolios, tickers propios ni datos personales — solo "empresa de ejemplo". Escaneo de secretos antes de cada PR (skill `auditoria-seguridad`), sobre todo el historial de commits, no solo el diff. |
 | 3 | **Denial of Service / abuso de la fuente externa** | El ingestor excede el límite de tasa de SEC EDGAR (riesgo de bloqueo de IP) o descarga documentos sin límite de tamaño/tiempo, agotando memoria, disco o la cuota del LLM. | `ingest/` usa 1 solicitud/segundo con backoff en 429/5xx, timeout en cada solicitud y tope de tamaño de archivo. Una respuesta que no es el JSON esperado (por ejemplo una página antibot en vez del dato) nunca se interpreta como válida: el parseo estricto (`json.loads`, sin valor de reemplazo, ver `ingest/price.py`) la descarta devolviendo `None`, así que nunca sobrescribe un precio o cita ya cacheados con algo inventado. Toda llamada al LLM tiene tope de tokens de entrada y de salida. |
 | 4 | **SSRF / fuga de credenciales** (Worker de precio en vivo, `worker/`) | El Worker es un endpoint público sin autenticación: un ticker o una redirección del origen remoto podrían usarse para que contacte un host interno o reenvíe una credencial a un destino no previsto. | Ticker validado por expresión regular antes de armar cualquier URL (`TICKER_PATTERN`). Toda URL —incluida cada redirección— se valida contra una lista blanca de hosts exigiendo `https:` antes de mirar el `hostname` (`safe_url.js`); nunca se sigue una redirección automáticamente (`redirect: "manual"`, ver `http.js`). Si una redirección cambia de host, la cabecera `Authorization` se quita antes de la siguiente solicitud. Respuesta limitada a 2 MiB por streaming y 20 s de timeout. Límite de 30 solicitudes/minuto por IP (`wrangler.toml`), con fail-open documentado si el contador del límite de tasa falla. |
 | 5 | **XSS / aislamiento de red** (navegador) | Una página del sitio podría terminar llamando a un servidor que no debería, o ejecutando script inyectado. | Cada página del sitio aplica `default-src 'none'` por defecto en su CSP (comprobado por prueba, texto exacto). Solo `site/monte-carlo.html` declara `connect-src` hacia el Worker — ninguna otra página de `site/` lo hace — así que el resto no puede hacer ninguna llamada de red aunque algo intente inyectar una. Sin `innerHTML`; todo contenido dinámico se pinta con `textContent`/`createElement`. |
@@ -204,3 +204,50 @@ las corrige.
   Worker antes de publicarlo (`worker/README.md`, allowlists, límites); 3) lo que falta y sigue
   sin cubrirse: una prueba dinámica real contra el Worker desplegado. No se presenta "ZAP pasó"
   como si fuera una auditoría completa del backend.
+
+## Actualización — Evaluador con cualquier ticker, Capa XBRL (SPEC.md 14.8) — 2026-12-30
+
+(rama `feat/evaluador-cualquier-ticker-xbrl`, local, sin pushear; no reemplaza las notas de arriba
+sobre el Worker de precio, las amplía: misma infraestructura, segunda ruta pública.)
+
+- **Qué cambió:** nueva ruta `GET /fundamentals?ticker=...` en el mismo Worker. A diferencia de
+  `/price` (Twelve Data / Yahoo, no oficial), esta ruta llama a la API estructurada XBRL de SEC
+  EDGAR (`data.sec.gov/api/xbrl/companyconcept/...`) — datos oficiales de la SEC, pero **sin la
+  frase exacta citada del 10-K** (eso exige parsear el HTML completo, inviable en un Worker de
+  borde). Por eso el resultado se etiqueta siempre "DATOS OFICIALES SEC (XBRL) - sin cita
+  textual", nunca como Capa A ni como un ejemplo inventado — ver detalle de diseño en SPEC.md
+  14.8 y la auditoría completa de esta funcionalidad en `docs/auditoria-2026-12-30-xbrl.md`.
+- **EDGAR_CONTACT ya no vive solo en `.env`:** el Worker lee el contacto que exige la SEC desde
+  `env.EDGAR_CONTACT`, un *secret* de Cloudflare (`wrangler secret put EDGAR_CONTACT`) que
+  Katherine configura ella misma — nunca en `wrangler.toml` ni en el repo. Si falta, `/fundamentals`
+  responde "no verificado" sin llamar nunca a la SEC; nunca se fabrica un contacto. Esto corrige
+  un primer borrador que lo tenía hardcodeado en `worker/src/index.js` (hallazgo QL-7, cerrado
+  antes de reportar — ver auditoría).
+- **No es "cualquier activo con símbolo":** depende de que el ticker se resuelva a un CIK de la
+  SEC y de que esa empresa reporte el concepto buscado en XBRL. Sin CIK o sin datos, la respuesta
+  es "no verificado" explícito — nunca una cifra a medias ni un error que sugiera que el ticker en
+  sí está mal.
+- **"Deuda" vs "Pasivos totales":** cuando una empresa no reporta deuda financiera por separado,
+  el último recurso es `Liabilities` (pasivos totales — incluye cuentas por pagar, ingresos
+  diferidos, pensiones, etc., no es lo mismo que deuda financiera). El frontend
+  (`report/web/logic.js`) nunca presenta ese caso como "deuda" sin más: el nombre del filtro
+  mismo pasa a decir "Pasivos totales suben mucho más rápido que ingresos (no es deuda
+  financiera)" y lo advierte en el texto — corregido como hallazgo **QL-10** tras una revisión
+  externa, con pruebas en `tests/test_web_logic.py` que comprueban ambos casos (cuando sí hay
+  deuda financiera real, el filtro conserva el nombre "Deuda").
+- **Unidades XBRL nunca se mezclan:** la respuesta de la SEC puede traer el mismo concepto en más
+  de una unidad (ej. USD y USD/shares). `worker/src/edgar_source.js` solo lee la unidad esperada
+  por cifra (USD para todo salvo EPS, que es USD/shares) — nunca aplana todas las unidades juntas.
+  Corregido como hallazgo **QL-9** (mismo origen: revisión externa), con prueba dedicada en
+  `worker/test/edgar_source.test.js`.
+- **Mismos controles que `/price`, reutilizados sin debilitarlos:** ticker validado antes de
+  construir cualquier URL; lista blanca de hosts (`www.sec.gov`, `data.sec.gov`); toda solicitud
+  pasa por `fetchTextWithLimits` (20 s, 2 MiB, sin redirección automática); CORS restringido a los
+  mismos orígenes; límite de tasa propio y más conservador (`FUNDAMENTALS_RATE_LIMITER`, 10/min
+  por IP, porque una sola llamada de un usuario puede disparar hasta ~12-13 solicitudes reales a
+  la SEC). "Nunca calcula nada": el Worker solo entrega las cifras crudas que la SEC publica; todo
+  el cálculo (crecimiento, márgenes, P/E) sigue en el navegador.
+- **Pendiente antes de desplegar de verdad (no bloquea seguir trabajando en la rama):** configurar
+  `EDGAR_CONTACT` como secret real de Cloudflare, y correr `zap-site`/una prueba dinámica contra
+  `/fundamentals` ya desplegado — hoy "no verificado", igual que se documentó para `/price` antes
+  de su primer escaneo real.
