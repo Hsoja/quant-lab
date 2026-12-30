@@ -613,5 +613,1045 @@
       "veredicto": "barata",
       "nota": "Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir."
     }
+  },
+  "AMZN": {
+    "ticker": "AMZN",
+    "tradingview_symbol": "NASDAQ:AMZN",
+    "filing_doc_id": "CIK0001018724-0001018724-26-000004",
+    "report_date": "2025-12-31",
+    "figures": {
+      "revenue": {
+        "label": "Ingresos (2025-12-31)",
+        "value": 716924000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001018724-0001018724-26-000004",
+          "seccion": "CONSOLIDATED STATEMENTS OF OPERATIONS",
+          "frase_exacta": "$  255,887       $  272,311       $  296,266       Net service sales  318,898       365,648       420,658       Total net sales  574,785       637,959       716,924"
+        }
+      },
+      "operating_income": {
+        "label": "Utilidad operativa",
+        "value": 79975000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001018724-0001018724-26-000004",
+          "seccion": "CONSOLIDATED STATEMENTS OF OPERATIONS",
+          "frase_exacta": "(income), net  767       763       4,639       Total operating expenses  537,933       569,366       636,949       Operating income  36,852       68,593       79,975"
+        }
+      },
+      "ebitda": {
+        "label": "EBITDA (derivado)",
+        "value": 145731000000.0,
+        "derivado": true,
+        "no_verificado": false,
+        "nota": "EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).",
+        "citation": null
+      },
+      "net_income": {
+        "label": "Utilidad neta",
+        "value": 77670000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001018724-0001018724-26-000004",
+          "seccion": "CONSOLIDATED STATEMENTS OF CASH FLOWS",
+          "frase_exacta": "RESTRICTED CASH, BEGINNING OF PERIOD  $  54,253       $  73,890       $  82,312       OPERATING ACTIVITIES:              Net income  30,425       59,248       77,670"
+        }
+      },
+      "capex": {
+        "label": "CAPEX (compra de propiedad, planta y equipo)",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "Ninguno de los tags de CAPEX candidatos (PaymentsToAcquirePropertyPlantAndEquipment, PropertyPlantAndEquipmentAdditions) aparece en este filing (no verificado).",
+        "citation": null
+      },
+      "working_capital_change": {
+        "label": "Variación de capital de trabajo",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "Sin línea agregada de capital de trabajo, y la suma de líneas no está completa: hay una línea con un tag no reconocido (us-gaap:IncreaseDecreaseInAccountsReceivableAndOtherOperatingAssets). Queda como no verificado.",
+        "citation": null
+      }
+    },
+    "revenue_series": [
+      {
+        "period_end": "2023-12-31",
+        "value": 574785000000.0
+      },
+      {
+        "period_end": "2024-12-31",
+        "value": 637959000000.0
+      },
+      {
+        "period_end": "2025-12-31",
+        "value": 716924000000.0
+      }
+    ],
+    "qa": [
+      {
+        "pregunta": "¿Cómo le fue en ingresos y crecimiento?",
+        "respuesta": "Los ingresos del periodo más reciente fueron de US$ 716,924,000,000. El CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años, los que trae citados este mismo reporte) fue de 11.67%."
+      },
+      {
+        "pregunta": "¿Qué tan cara o barata se ve con los números simples?",
+        "respuesta": "Con el precio de cierre del 2026-12-29 (US$ 273.99), el P/E sale en 38.2 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \"barata\"; P/E ≥ 30 o FCF yield < 2% para \"cara\"), queda marcada \"cara\". Es una lectura mecánica y simple, no la metodología completa del manual de inversión."
+      },
+      {
+        "pregunta": "¿Cuál es el principal riesgo o qué la invalidaría?",
+        "respuesta": "La variación de capital de trabajo sale \"no verificado\" en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K."
+      }
+    ],
+    "monte_carlo": {
+      "s0": 273.99,
+      "as_of": "2026-12-29",
+      "mu": 0.20258216296870998,
+      "sigma": 0.3244895851959311,
+      "n_obs": 750,
+      "source": "Yahoo Finance, cierres diarios ~3 años (fuente no oficial)",
+      "source_hash": "883b122b2cb3fefb383b6e27df1af649a20b3c8d7f9e86a8f0fa90b4d61e6f81"
+    },
+    "fcf": {
+      "value": null,
+      "nota": "FCF no se calcula: falta(n) CAPEX (compra de propiedad, planta y equipo), Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto."
+    },
+    "cagr": {
+      "value": 0.11673730965089302,
+      "nota": "CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años)."
+    },
+    "valuation": {
+      "price": 273.99,
+      "price_as_of": "2026-12-29",
+      "price_citation": {
+        "doc_id": "YAHOO-CHART:AMZN",
+        "seccion": "Cotización de cierre, 2026-12-29 (Yahoo Finance, fuente no oficial)",
+        "frase_exacta": "\"regularMarketPrice\":273.99"
+      },
+      "pe": 38.193507531865585,
+      "fcf_yield": null,
+      "market_cap": 2966489730000.0,
+      "veredicto": "cara",
+      "nota": "Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir."
+    }
+  },
+  "GOOGL": {
+    "ticker": "GOOGL",
+    "tradingview_symbol": "NASDAQ:GOOGL",
+    "filing_doc_id": "CIK0001652044-0001652044-26-000018",
+    "report_date": "2025-12-31",
+    "figures": {
+      "revenue": {
+        "label": "Ingresos (2025-12-31)",
+        "value": 402836000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001652044-0001652044-26-000018",
+          "seccion": "CONSOLIDATED STATEMENTS OF INCOME",
+          "frase_exacta": "share amounts)                                            Year Ended December 31,       2023    2024    2025    Revenues  $  307,394       $  350,018       $  402,836"
+        }
+      },
+      "operating_income": {
+        "label": "Utilidad operativa",
+        "value": 129039000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001652044-0001652044-26-000018",
+          "seccion": "CONSOLIDATED STATEMENTS OF INCOME",
+          "frase_exacta": "16,425       14,188       21,482       Total costs and expenses  223,101       237,628       273,797       Income from operations  84,293       112,390       129,039"
+        }
+      },
+      "ebitda": {
+        "label": "EBITDA (derivado)",
+        "value": null,
+        "derivado": true,
+        "no_verificado": true,
+        "nota": "No se puede derivar EBITDA: falta utilidad operativa o D&A citadas.",
+        "citation": null
+      },
+      "net_income": {
+        "label": "Utilidad neta",
+        "value": 132170000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001652044-0001652044-26-000018",
+          "seccion": "CONSOLIDATED STATEMENTS OF INCOME",
+          "frase_exacta": "158,826       Provision for income taxes  11,922       19,697       26,656                                   Net income  $  73,795       $  100,118       $  132,170"
+        }
+      },
+      "capex": {
+        "label": "CAPEX (compra de propiedad, planta y equipo)",
+        "value": 91447000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001652044-0001652044-26-000018",
+          "seccion": "CONSOLIDATED STATEMENTS OF CASH FLOWS",
+          "frase_exacta": "activities  101,746       125,299       164,713       Investing activities              Purchases of property and equipment  ( 32,251 )      ( 52,535 )      ( 91,447"
+        }
+      },
+      "working_capital_change": {
+        "label": "Variación de capital de trabajo",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "Sin línea agregada de capital de trabajo, y la suma de líneas no está completa: hay una línea con un tag no reconocido (us-gaap:IncreaseDecreaseInIncomeTaxes). Queda como no verificado.",
+        "citation": null
+      }
+    },
+    "revenue_series": [
+      {
+        "period_end": "2023-12-31",
+        "value": 307394000000.0
+      },
+      {
+        "period_end": "2024-12-31",
+        "value": 350018000000.0
+      },
+      {
+        "period_end": "2025-12-31",
+        "value": 402836000000.0
+      }
+    ],
+    "qa": [
+      {
+        "pregunta": "¿Cómo le fue en ingresos y crecimiento?",
+        "respuesta": "Los ingresos del periodo más reciente fueron de US$ 402,836,000,000. El CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años, los que trae citados este mismo reporte) fue de 14.47%."
+      },
+      {
+        "pregunta": "¿Qué tan cara o barata se ve con los números simples?",
+        "respuesta": "Con el precio de cierre del 2026-12-29 (US$ 285.55), el P/E sale en 26.4 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \"barata\"; P/E ≥ 30 o FCF yield < 2% para \"cara\"), queda marcada \"neutral\". Es una lectura mecánica y simple, no la metodología completa del manual de inversión."
+      },
+      {
+        "pregunta": "¿Cuál es el principal riesgo o qué la invalidaría?",
+        "respuesta": "La variación de capital de trabajo sale \"no verificado\" en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K."
+      }
+    ],
+    "monte_carlo": {
+      "s0": 285.55,
+      "as_of": "2026-12-29",
+      "mu": 0.24391325432721692,
+      "sigma": 0.31950725530643387,
+      "n_obs": 750,
+      "source": "Yahoo Finance, cierres diarios ~3 años (fuente no oficial)",
+      "source_hash": "7956cb3c8ded38179b98f3f024fd9162003845b4c031a03620f112590644973e"
+    },
+    "fcf": {
+      "value": null,
+      "nota": "FCF no se calcula: falta(n) EBITDA (derivado), Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto."
+    },
+    "cagr": {
+      "value": 0.14465940930742538,
+      "nota": "CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años)."
+    },
+    "valuation": {
+      "price": 285.55,
+      "price_as_of": "2026-12-29",
+      "price_citation": {
+        "doc_id": "YAHOO-CHART:GOOGL",
+        "seccion": "Cotización de cierre, 2026-12-29 (Yahoo Finance, fuente no oficial)",
+        "frase_exacta": "\"regularMarketPrice\":285.55"
+      },
+      "pe": 26.422611031247637,
+      "fcf_yield": null,
+      "market_cap": 3492276500000.0,
+      "veredicto": "neutral",
+      "nota": "Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir."
+    }
+  },
+  "TSLA": {
+    "ticker": "TSLA",
+    "tradingview_symbol": "NASDAQ:TSLA",
+    "filing_doc_id": "CIK0001318605-0001628280-26-003952",
+    "report_date": "2025-12-31",
+    "figures": {
+      "revenue": {
+        "label": "Ingresos (2025-12-31)",
+        "value": 94827000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001318605-0001628280-26-003952",
+          "seccion": "Consolidated Statements of Operations",
+          "frase_exacta": "82,419       Energy generation and storage  12,771       10,086       6,035       Services and other  12,530       10,534       8,319       Total revenues  94,827"
+        }
+      },
+      "operating_income": {
+        "label": "Utilidad operativa",
+        "value": 4355000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001318605-0001628280-26-003952",
+          "seccion": "Consolidated Statements of Operations",
+          "frase_exacta": "4,800       Restructuring and other  494       684       —       Total operating expenses  12,739       10,374       8,769       Income from operations  4,355"
+        }
+      },
+      "ebitda": {
+        "label": "EBITDA (derivado)",
+        "value": null,
+        "derivado": true,
+        "no_verificado": true,
+        "nota": "No se puede derivar EBITDA: falta utilidad operativa o D&A citadas.",
+        "citation": null
+      },
+      "net_income": {
+        "label": "Utilidad neta",
+        "value": 3794000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001318605-0001628280-26-003952",
+          "seccion": "Consolidated Statements of Operations",
+          "frase_exacta": "interests and redeemable noncontrolling interests in subsidiaries  61       62       ( 23 )      Net income attributable to common stockholders  $  3,794"
+        }
+      },
+      "capex": {
+        "label": "CAPEX (compra de propiedad, planta y equipo)",
+        "value": 8527000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001318605-0001628280-26-003952",
+          "seccion": "Consolidated Statements of Cash Flows",
+          "frase_exacta": "14,923       13,256       Cash Flows from Investing Activities              Purchases of property and equipment excluding finance leases, net of sales  ( 8,527"
+        }
+      },
+      "working_capital_change": {
+        "label": "Variación de capital de trabajo",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "Sin línea agregada de capital de trabajo, y la suma de líneas no está completa: hay una línea con un tag no reconocido (tsla:IncreaseDecreaseInOperatingLeaseVehicles). Queda como no verificado.",
+        "citation": null
+      }
+    },
+    "revenue_series": [
+      {
+        "period_end": "2023-12-31",
+        "value": 96773000000.0
+      },
+      {
+        "period_end": "2024-12-31",
+        "value": 97690000000.0
+      },
+      {
+        "period_end": "2025-12-31",
+        "value": 94827000000.0
+      }
+    ],
+    "qa": [
+      {
+        "pregunta": "¿Cómo le fue en ingresos y crecimiento?",
+        "respuesta": "Los ingresos del periodo más reciente fueron de US$ 94,827,000,000. El CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años, los que trae citados este mismo reporte) fue de -1.01%."
+      },
+      {
+        "pregunta": "¿Qué tan cara o barata se ve con los números simples?",
+        "respuesta": "Con el precio de cierre del 2026-12-29 (US$ 384.24), el P/E sale en 357.3 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \"barata\"; P/E ≥ 30 o FCF yield < 2% para \"cara\"), queda marcada \"cara\". Es una lectura mecánica y simple, no la metodología completa del manual de inversión."
+      },
+      {
+        "pregunta": "¿Cuál es el principal riesgo o qué la invalidaría?",
+        "respuesta": "La variación de capital de trabajo sale \"no verificado\" en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K."
+      }
+    ],
+    "monte_carlo": {
+      "s0": 384.24,
+      "as_of": "2026-12-29",
+      "mu": 0.1465452163378197,
+      "sigma": 0.5857848069435397,
+      "n_obs": 750,
+      "source": "Yahoo Finance, cierres diarios ~3 años (fuente no oficial)",
+      "source_hash": "8b3c908ba364ced4200330d27727e8d9809384ed5122914faff147411db4a7aa"
+    },
+    "fcf": {
+      "value": null,
+      "nota": "FCF no se calcula: falta(n) EBITDA (derivado), Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto."
+    },
+    "cagr": {
+      "value": -0.010098640986756169,
+      "nota": "CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años)."
+    },
+    "valuation": {
+      "price": 384.24,
+      "price_as_of": "2026-12-29",
+      "price_citation": {
+        "doc_id": "YAHOO-CHART:TSLA",
+        "seccion": "Cotización de cierre, 2026-12-29 (Yahoo Finance, fuente no oficial)",
+        "frase_exacta": "\"regularMarketPrice\":384.24"
+      },
+      "pe": 357.30066420664207,
+      "fcf_yield": null,
+      "market_cap": 1355598720000.0,
+      "veredicto": "cara",
+      "nota": "Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir."
+    }
+  },
+  "V": {
+    "ticker": "V",
+    "tradingview_symbol": "NYSE:V",
+    "filing_doc_id": "CIK0001403161-0001403161-26-000134",
+    "report_date": "2026-09-30",
+    "figures": {
+      "revenue": {
+        "label": "Ingresos (2026-09-30)",
+        "value": 45903000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001403161-0001403161-26-000134",
+          "seccion": "CONSOLIDATED STATEMENTS OF OPERATIONS",
+          "frase_exacta": "2025    2024      (in millions, except per share data)                                                                                        Net revenue  $  45,903"
+        }
+      },
+      "operating_income": {
+        "label": "Utilidad operativa",
+        "value": 28110000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001403161-0001403161-26-000134",
+          "seccion": "CONSOLIDATED STATEMENTS OF OPERATIONS",
+          "frase_exacta": "1,598       Litigation provision  1,764       2,562       462       Total operating expenses   17,793       16,006       12,331       Operating income   28,110"
+        }
+      },
+      "ebitda": {
+        "label": "EBITDA (derivado)",
+        "value": null,
+        "derivado": true,
+        "no_verificado": true,
+        "nota": "No se puede derivar EBITDA: falta utilidad operativa o D&A citadas.",
+        "citation": null
+      },
+      "net_income": {
+        "label": "Utilidad neta",
+        "value": 23504000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001403161-0001403161-26-000134",
+          "seccion": "CONSOLIDATED STATEMENTS OF OPERATIONS",
+          "frase_exacta": "321       Income before income taxes   28,093       24,194       23,916       Income tax provision  4,589       4,136       4,173       Net income   $  23,504"
+        }
+      },
+      "capex": {
+        "label": "CAPEX (compra de propiedad, planta y equipo)",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "Ninguno de los tags de CAPEX candidatos (PaymentsToAcquirePropertyPlantAndEquipment, PropertyPlantAndEquipmentAdditions) aparece en este filing (no verificado).",
+        "citation": null
+      },
+      "working_capital_change": {
+        "label": "Variación de capital de trabajo",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "Sin línea agregada de capital de trabajo, y la suma de líneas no está completa: no hay un único encabezado de cambios en activos y pasivos operativos. Queda como no verificado.",
+        "citation": null
+      }
+    },
+    "revenue_series": [
+      {
+        "period_end": "2024-09-30",
+        "value": 35926000000.0
+      },
+      {
+        "period_end": "2025-09-30",
+        "value": 40000000000.0
+      },
+      {
+        "period_end": "2026-09-30",
+        "value": 45903000000.0
+      }
+    ],
+    "qa": [
+      {
+        "pregunta": "¿Cómo le fue en ingresos y crecimiento?",
+        "respuesta": "Los ingresos del periodo más reciente fueron de US$ 45,903,000,000. El CAGR de ingresos entre 2024-09-30 y 2026-09-30 (2.00 años, los que trae citados este mismo reporte) fue de 13.05%."
+      },
+      {
+        "pregunta": "¿Qué tan cara o barata se ve con los números simples?",
+        "respuesta": "Con el precio de cierre del 2026-12-29 (US$ 446.89), el P/E sale en no verificado y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \"barata\"; P/E ≥ 30 o FCF yield < 2% para \"cara\"), queda marcada \"no verificado\". Es una lectura mecánica y simple, no la metodología completa del manual de inversión."
+      },
+      {
+        "pregunta": "¿Cuál es el principal riesgo o qué la invalidaría?",
+        "respuesta": "La variación de capital de trabajo sale \"no verificado\" en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K."
+      }
+    ],
+    "monte_carlo": {
+      "s0": 446.89,
+      "as_of": "2026-12-29",
+      "mu": 0.18345147265899486,
+      "sigma": 0.20930817717798705,
+      "n_obs": 750,
+      "source": "Yahoo Finance, cierres diarios ~3 años (fuente no oficial)",
+      "source_hash": "dd7687a1dba9f721968c436cee248d0d80579290979ef05e14844ff11ec15853"
+    },
+    "fcf": {
+      "value": null,
+      "nota": "FCF no se calcula: falta(n) EBITDA (derivado), CAPEX (compra de propiedad, planta y equipo), Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto."
+    },
+    "cagr": {
+      "value": 0.1304531062559311,
+      "nota": "CAGR de ingresos entre 2024-09-30 y 2026-09-30 (2.00 años)."
+    },
+    "valuation": {
+      "price": 446.89,
+      "price_as_of": "2026-12-29",
+      "price_citation": {
+        "doc_id": "YAHOO-CHART:V",
+        "seccion": "Cotización de cierre, 2026-12-29 (Yahoo Finance, fuente no oficial)",
+        "frase_exacta": "\"regularMarketPrice\":446.89"
+      },
+      "pe": null,
+      "fcf_yield": null,
+      "market_cap": null,
+      "veredicto": "no verificado",
+      "nota": "Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir."
+    }
+  },
+  "WMT": {
+    "ticker": "WMT",
+    "tradingview_symbol": "NYSE:WMT",
+    "filing_doc_id": "CIK0000104169-0000104169-26-000055",
+    "report_date": "2026-01-31",
+    "figures": {
+      "revenue": {
+        "label": "Ingresos (2026-01-31)",
+        "value": 706413000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000104169-0000104169-26-000055",
+          "seccion": "Consolidated Statements of Income",
+          "frase_exacta": "Fiscal Years Ended January 31,    (Amounts in millions, except per share data)    2026    2025    2024    Revenues:                Net sales    $  706,413"
+        }
+      },
+      "operating_income": {
+        "label": "Utilidad operativa",
+        "value": 29825000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000104169-0000104169-26-000055",
+          "seccion": "Consolidated Statements of Income",
+          "frase_exacta": "511,753       490,142       Operating, selling, general and administrative expenses    147,943       139,884       130,971       Operating income    29,825"
+        }
+      },
+      "ebitda": {
+        "label": "EBITDA (derivado)",
+        "value": null,
+        "derivado": true,
+        "no_verificado": true,
+        "nota": "No se puede derivar EBITDA: falta utilidad operativa o D&A citadas.",
+        "citation": null
+      },
+      "net_income": {
+        "label": "Utilidad neta",
+        "value": 21893000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000104169-0000104169-26-000055",
+          "seccion": "Consolidated Statements of Income",
+          "frase_exacta": "Consolidated net income attributable to noncontrolling interest    ( 377 )      ( 721 )      ( 759 )      Consolidated net income attributable to Walmart    $  21,893"
+        }
+      },
+      "capex": {
+        "label": "CAPEX (compra de propiedad, planta y equipo)",
+        "value": 26642000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000104169-0000104169-26-000055",
+          "seccion": "Consolidated Statements of Cash Flows",
+          "frase_exacta": "41,565       36,443       35,726                       Cash flows from investing activities:                Payments for property and equipment    ( 26,642"
+        }
+      },
+      "working_capital_change": {
+        "label": "Variación de capital de trabajo",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "Sin línea agregada de capital de trabajo, y la suma de líneas no está completa: no hay un único encabezado de cambios en activos y pasivos operativos. Queda como no verificado.",
+        "citation": null
+      }
+    },
+    "revenue_series": [
+      {
+        "period_end": "2024-01-31",
+        "value": 642637000000.0
+      },
+      {
+        "period_end": "2025-01-31",
+        "value": 674538000000.0
+      },
+      {
+        "period_end": "2026-01-31",
+        "value": 706413000000.0
+      }
+    ],
+    "qa": [
+      {
+        "pregunta": "¿Cómo le fue en ingresos y crecimiento?",
+        "respuesta": "Los ingresos del periodo más reciente fueron de US$ 706,413,000,000. El CAGR de ingresos entre 2024-01-31 y 2026-01-31 (2.00 años, los que trae citados este mismo reporte) fue de 4.84%."
+      },
+      {
+        "pregunta": "¿Qué tan cara o barata se ve con los números simples?",
+        "respuesta": "Con el precio de cierre del 2026-12-29 (US$ 124.61), el P/E sale en 45.7 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \"barata\"; P/E ≥ 30 o FCF yield < 2% para \"cara\"), queda marcada \"cara\". Es una lectura mecánica y simple, no la metodología completa del manual de inversión."
+      },
+      {
+        "pregunta": "¿Cuál es el principal riesgo o qué la invalidaría?",
+        "respuesta": "La variación de capital de trabajo sale \"no verificado\" en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K."
+      }
+    ],
+    "monte_carlo": {
+      "s0": 124.61,
+      "as_of": "2026-12-29",
+      "mu": 0.28663309366230244,
+      "sigma": 0.23220416629390472,
+      "n_obs": 750,
+      "source": "Yahoo Finance, cierres diarios ~3 años (fuente no oficial)",
+      "source_hash": "1d6f13d4993ba878b67c65c064ad02396a63c108aa6f94232b0269a71475c1a3"
+    },
+    "fcf": {
+      "value": null,
+      "nota": "FCF no se calcula: falta(n) EBITDA (derivado), Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto."
+    },
+    "cagr": {
+      "value": 0.04841306532826706,
+      "nota": "CAGR de ingresos entre 2024-01-31 y 2026-01-31 (2.00 años)."
+    },
+    "valuation": {
+      "price": 124.61,
+      "price_as_of": "2026-12-29",
+      "price_citation": {
+        "doc_id": "YAHOO-CHART:WMT",
+        "seccion": "Cotización de cierre, 2026-12-29 (Yahoo Finance, fuente no oficial)",
+        "frase_exacta": "\"regularMarketPrice\":124.61"
+      },
+      "pe": 45.65940802996392,
+      "fcf_yield": null,
+      "market_cap": 999621420000.0,
+      "veredicto": "cara",
+      "nota": "Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir."
+    }
+  },
+  "KO": {
+    "ticker": "KO",
+    "tradingview_symbol": "NYSE:KO",
+    "filing_doc_id": "CIK0000021344-0001628280-26-010047",
+    "report_date": "2025-12-31",
+    "figures": {
+      "revenue": {
+        "label": "Ingresos (2025-12-31)",
+        "value": 47941000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000021344-0001628280-26-010047",
+          "seccion": "CONSOLIDATED STATEMENTS OF INCOME",
+          "frase_exacta": "OF INCOME  (In millions except per share data)                                   Year Ended December 31,  2025  2024  2023    Net Operating Revenues  $  47,941"
+        }
+      },
+      "operating_income": {
+        "label": "Utilidad operativa",
+        "value": 13762000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000021344-0001628280-26-010047",
+          "seccion": "CONSOLIDATED STATEMENTS OF INCOME",
+          "frase_exacta": "Selling, general and administrative expenses  14,521     14,582     13,972       Other operating charges  1,261     4,163     1,951       Operating Income  13,762"
+        }
+      },
+      "ebitda": {
+        "label": "EBITDA (derivado)",
+        "value": 14812000000.0,
+        "derivado": true,
+        "no_verificado": false,
+        "nota": "EBITDA = utilidad operativa + depreciación y amortización (SPEC.md 4.1).",
+        "citation": null
+      },
+      "net_income": {
+        "label": "Utilidad neta",
+        "value": 13107000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000021344-0001628280-26-010047",
+          "seccion": "CONSOLIDATED STATEMENTS OF INCOME",
+          "frase_exacta": "Less: Net income (loss) attributable to noncontrolling interests  30     18     ( 11 )      Net Income Attributable to Shareowners of The Coca-Cola Company  $  13,107"
+        }
+      },
+      "capex": {
+        "label": "CAPEX (compra de propiedad, planta y equipo)",
+        "value": 2112000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000021344-0001628280-26-010047",
+          "seccion": "CONSOLIDATED STATEMENTS OF CASH FLOWS",
+          "frase_exacta": "disposals of businesses, equity method investments and nonmarketable securities   3,567     3,485     430       Purchases of property, plant and equipment  ( 2,112"
+        }
+      },
+      "working_capital_change": {
+        "label": "Variación de capital de trabajo",
+        "value": 7208000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000021344-0001628280-26-010047",
+          "seccion": "CONSOLIDATED STATEMENTS OF CASH FLOWS",
+          "frase_exacta": ")      Other operating charges  1,052     4,000     1,741       Other items  141     ( 311 )    ( 43 )      Net change in operating assets and liabilities  ( 7,208"
+        }
+      }
+    },
+    "revenue_series": [
+      {
+        "period_end": "2023-12-31",
+        "value": 45754000000.0
+      },
+      {
+        "period_end": "2024-12-31",
+        "value": 47061000000.0
+      },
+      {
+        "period_end": "2025-12-31",
+        "value": 47941000000.0
+      }
+    ],
+    "qa": [
+      {
+        "pregunta": "¿Cómo le fue en ingresos y crecimiento?",
+        "respuesta": "Los ingresos del periodo más reciente fueron de US$ 47,941,000,000. El CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años, los que trae citados este mismo reporte) fue de 2.36%."
+      },
+      {
+        "pregunta": "¿Qué tan cara o barata se ve con los números simples?",
+        "respuesta": "Con el precio de cierre del 2026-12-29 (US$ 94.70), el P/E sale en 31.2 y el FCF yield en 0.64%. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \"barata\"; P/E ≥ 30 o FCF yield < 2% para \"cara\"), queda marcada \"cara\". Es una lectura mecánica y simple, no la metodología completa del manual de inversión."
+      },
+      {
+        "pregunta": "¿Cuál es el principal riesgo o qué la invalidaría?",
+        "respuesta": "El CAPEX (US$ 2,112,000,000) es grande frente al FCF (US$ 2,631,000,000) — una empresa que está invirtiendo mucho en expandirse. Vale la pena vigilar que ese ritmo de inversión no empiece a crecer más rápido que las ventas (una de las señales de alerta del manual de inversión: inversión que crece más rápido que las ventas)."
+      }
+    ],
+    "monte_carlo": {
+      "s0": 94.7,
+      "as_of": "2026-12-29",
+      "mu": 0.15434963707506522,
+      "sigma": 0.16713250511078645,
+      "n_obs": 750,
+      "source": "Yahoo Finance, cierres diarios ~3 años (fuente no oficial)",
+      "source_hash": "305b3add9d1e69eb1206cf7821d1184a8847aeb4cf18411c0c80db8ebaf90475"
+    },
+    "fcf": {
+      "value": 2631000000.0,
+      "nota": "FCF = EBITDA (derivado) − impuestos (devengado) − CAPEX − ΔWK."
+    },
+    "cagr": {
+      "value": 0.02360423823126001,
+      "nota": "CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años)."
+    },
+    "valuation": {
+      "price": 94.7,
+      "price_as_of": "2026-12-29",
+      "price_citation": {
+        "doc_id": "YAHOO-CHART:KO",
+        "seccion": "Cotización de cierre, 2026-12-29 (Yahoo Finance, fuente no oficial)",
+        "frase_exacta": "\"regularMarketPrice\":94.7"
+      },
+      "pe": 31.16205844205387,
+      "fcf_yield": 0.006441565258736204,
+      "market_cap": 408441100000.0,
+      "veredicto": "cara",
+      "nota": "Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir."
+    }
+  },
+  "JNJ": {
+    "ticker": "JNJ",
+    "tradingview_symbol": "NYSE:JNJ",
+    "filing_doc_id": "CIK0000200406-0000200406-26-000016",
+    "report_date": "2025-12-28",
+    "figures": {
+      "revenue": {
+        "label": "Ingresos (2025-12-28)",
+        "value": 94193000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000200406-0000200406-26-000016",
+          "seccion": "consolidated statements of earnings",
+          "frase_exacta": "of earnings  (Dollars and Shares in Millions Except Per Share Amounts) (Note 1)                                 2025  2024  2023    Sales to customers  $ 94,193"
+        }
+      },
+      "operating_income": {
+        "label": "Utilidad operativa",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "us-gaap:OperatingIncomeLoss no está reportado para este periodo (no verificado).",
+        "citation": null
+      },
+      "ebitda": {
+        "label": "EBITDA (derivado)",
+        "value": null,
+        "derivado": true,
+        "no_verificado": true,
+        "nota": "No se puede derivar EBITDA: falta utilidad operativa o D&A citadas.",
+        "citation": null
+      },
+      "net_income": {
+        "label": "Utilidad neta",
+        "value": 26804000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000200406-0000200406-26-000016",
+          "seccion": "consolidated statements of earnings",
+          "frase_exacta": "from continuing operations  26,804  14,066  13,326    Net earnings from discontinued operations, net of tax (Note 21)  —  —  21,827     Net earnings   $ 26,804"
+        }
+      },
+      "capex": {
+        "label": "CAPEX (compra de propiedad, planta y equipo)",
+        "value": 4832000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0000200406-0000200406-26-000016",
+          "seccion": "consolidated statements of cash flows",
+          "frase_exacta": "from operating activities  24,530  24,266  22,791    Cash flows (used by) from investing activities            Additions to property, plant and equipment  ( 4,832"
+        }
+      },
+      "working_capital_change": {
+        "label": "Variación de capital de trabajo",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "Sin línea agregada de capital de trabajo, y la suma de líneas no está completa: hay una línea con un tag no reconocido (us-gaap:IncreaseDecreaseInOtherOperatingAssets). Queda como no verificado.",
+        "citation": null
+      }
+    },
+    "revenue_series": [
+      {
+        "period_end": "2023-12-31",
+        "value": 85159000000.0
+      },
+      {
+        "period_end": "2024-12-29",
+        "value": 88821000000.0
+      },
+      {
+        "period_end": "2025-12-28",
+        "value": 94193000000.0
+      }
+    ],
+    "qa": [
+      {
+        "pregunta": "¿Cómo le fue en ingresos y crecimiento?",
+        "respuesta": "Los ingresos del periodo más reciente fueron de US$ 94,193,000,000. El CAGR de ingresos entre 2023-12-31 y 2025-12-28 (1.99 años, los que trae citados este mismo reporte) fue de 5.19%."
+      },
+      {
+        "pregunta": "¿Qué tan cara o barata se ve con los números simples?",
+        "respuesta": "Con el precio de cierre del 2026-12-29 (US$ 259.80), el P/E sale en 23.5 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \"barata\"; P/E ≥ 30 o FCF yield < 2% para \"cara\"), queda marcada \"neutral\". Es una lectura mecánica y simple, no la metodología completa del manual de inversión."
+      },
+      {
+        "pregunta": "¿Cuál es el principal riesgo o qué la invalidaría?",
+        "respuesta": "La variación de capital de trabajo sale \"no verificado\" en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K."
+      }
+    ],
+    "monte_carlo": {
+      "s0": 259.8,
+      "as_of": "2026-12-29",
+      "mu": 0.1629350526605435,
+      "sigma": 0.1899502331266201,
+      "n_obs": 750,
+      "source": "Yahoo Finance, cierres diarios ~3 años (fuente no oficial)",
+      "source_hash": "2f8dbf20d882c279b3167b1767c5542866debb7b3015984f06a0d39a7f499a6e"
+    },
+    "fcf": {
+      "value": null,
+      "nota": "FCF no se calcula: falta(n) EBITDA (derivado), Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto."
+    },
+    "cagr": {
+      "value": 0.051887329051546915,
+      "nota": "CAGR de ingresos entre 2023-12-31 y 2025-12-28 (1.99 años)."
+    },
+    "valuation": {
+      "price": 259.8,
+      "price_as_of": "2026-12-29",
+      "price_citation": {
+        "doc_id": "YAHOO-CHART:JNJ",
+        "seccion": "Cotización de cierre, 2026-12-29 (Yahoo Finance, fuente no oficial)",
+        "frase_exacta": "\"regularMarketPrice\":259.8"
+      },
+      "pe": 23.547161617669005,
+      "fcf_yield": null,
+      "market_cap": 631158120000.0,
+      "veredicto": "neutral",
+      "nota": "Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir."
+    }
+  },
+  "GOOG": {
+    "ticker": "GOOG",
+    "tradingview_symbol": "NASDAQ:GOOG",
+    "filing_doc_id": "CIK0001652044-0001652044-26-000018",
+    "report_date": "2025-12-31",
+    "figures": {
+      "revenue": {
+        "label": "Ingresos (2025-12-31)",
+        "value": 402836000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001652044-0001652044-26-000018",
+          "seccion": "CONSOLIDATED STATEMENTS OF INCOME",
+          "frase_exacta": "share amounts)                                            Year Ended December 31,       2023    2024    2025    Revenues  $  307,394       $  350,018       $  402,836"
+        }
+      },
+      "operating_income": {
+        "label": "Utilidad operativa",
+        "value": 129039000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001652044-0001652044-26-000018",
+          "seccion": "CONSOLIDATED STATEMENTS OF INCOME",
+          "frase_exacta": "16,425       14,188       21,482       Total costs and expenses  223,101       237,628       273,797       Income from operations  84,293       112,390       129,039"
+        }
+      },
+      "ebitda": {
+        "label": "EBITDA (derivado)",
+        "value": null,
+        "derivado": true,
+        "no_verificado": true,
+        "nota": "No se puede derivar EBITDA: falta utilidad operativa o D&A citadas.",
+        "citation": null
+      },
+      "net_income": {
+        "label": "Utilidad neta",
+        "value": 132170000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001652044-0001652044-26-000018",
+          "seccion": "CONSOLIDATED STATEMENTS OF INCOME",
+          "frase_exacta": "158,826       Provision for income taxes  11,922       19,697       26,656                                   Net income  $  73,795       $  100,118       $  132,170"
+        }
+      },
+      "capex": {
+        "label": "CAPEX (compra de propiedad, planta y equipo)",
+        "value": 91447000000.0,
+        "derivado": false,
+        "no_verificado": false,
+        "nota": null,
+        "citation": {
+          "doc_id": "CIK0001652044-0001652044-26-000018",
+          "seccion": "CONSOLIDATED STATEMENTS OF CASH FLOWS",
+          "frase_exacta": "activities  101,746       125,299       164,713       Investing activities              Purchases of property and equipment  ( 32,251 )      ( 52,535 )      ( 91,447"
+        }
+      },
+      "working_capital_change": {
+        "label": "Variación de capital de trabajo",
+        "value": null,
+        "derivado": false,
+        "no_verificado": true,
+        "nota": "Sin línea agregada de capital de trabajo, y la suma de líneas no está completa: hay una línea con un tag no reconocido (us-gaap:IncreaseDecreaseInIncomeTaxes). Queda como no verificado.",
+        "citation": null
+      }
+    },
+    "revenue_series": [
+      {
+        "period_end": "2023-12-31",
+        "value": 307394000000.0
+      },
+      {
+        "period_end": "2024-12-31",
+        "value": 350018000000.0
+      },
+      {
+        "period_end": "2025-12-31",
+        "value": 402836000000.0
+      }
+    ],
+    "qa": [
+      {
+        "pregunta": "¿Cómo le fue en ingresos y crecimiento?",
+        "respuesta": "Los ingresos del periodo más reciente fueron de US$ 402,836,000,000. El CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años, los que trae citados este mismo reporte) fue de 14.47%."
+      },
+      {
+        "pregunta": "¿Qué tan cara o barata se ve con los números simples?",
+        "respuesta": "Con el precio de cierre del 2026-12-29 (US$ 281.75), el P/E sale en 26.1 y el FCF yield en no verificado. Con los dos umbrales fijos de esta prueba (P/E ≤ 20 o FCF yield ≥ 5% para \"barata\"; P/E ≥ 30 o FCF yield < 2% para \"cara\"), queda marcada \"neutral\". Es una lectura mecánica y simple, no la metodología completa del manual de inversión."
+      },
+      {
+        "pregunta": "¿Cuál es el principal riesgo o qué la invalidaría?",
+        "respuesta": "La variación de capital de trabajo sale \"no verificado\" en este reporte (no publica una línea agregada), así que el flujo de caja libre tampoco se pudo calcular — es una limitación real de los datos disponibles, no un juicio sobre la empresa. El siguiente paso para completar esta tesis sería revisar el estado de flujo de efectivo completo del 10-K."
+      }
+    ],
+    "monte_carlo": {
+      "s0": 281.75,
+      "as_of": "2026-12-29",
+      "mu": 0.2360485861758894,
+      "sigma": 0.31419248856029336,
+      "n_obs": 750,
+      "source": "Yahoo Finance, cierres diarios ~3 años (fuente no oficial)",
+      "source_hash": "6d5531b4fb0cbfa7d8afd430ae1ea5f2c587a7488496bd7b4647abb49b59a87b"
+    },
+    "fcf": {
+      "value": null,
+      "nota": "FCF no se calcula: falta(n) EBITDA (derivado), Variación de capital de trabajo (no verificado). No se rellena con 0 ni con un supuesto."
+    },
+    "cagr": {
+      "value": 0.14465940930742538,
+      "nota": "CAGR de ingresos entre 2023-12-31 y 2025-12-31 (2.00 años)."
+    },
+    "valuation": {
+      "price": 281.75,
+      "price_as_of": "2026-12-29",
+      "price_citation": {
+        "doc_id": "YAHOO-CHART:GOOG",
+        "seccion": "Cotización de cierre, 2026-12-29 (Yahoo Finance, fuente no oficial)",
+        "frase_exacta": "\"regularMarketPrice\":281.75"
+      },
+      "pe": 26.070988121358855,
+      "fcf_yield": null,
+      "market_cap": 3445802500000.0,
+      "veredicto": "neutral",
+      "nota": "Lectura automática simple (P/E y FCF yield con dos umbrales fijos): no es la metodología completa del manual de inversión (sin comparación sectorial, sin señales de alerta, sin considerar el crecimiento). Es una prueba — no te bases en esto para decidir."
+    }
   }
 }
