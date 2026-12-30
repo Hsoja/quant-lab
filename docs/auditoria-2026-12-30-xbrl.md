@@ -129,8 +129,20 @@ archivos). Casos relevantes sí probados:
 | QL-9 | 🟡 Media (cerrado, commit `76aeeb2`) | `worker/src/edgar_source.js` | **Encontrado por revisión externa, corregido de inmediato.** `parseConceptEntries` aplanaba todas las unidades de la respuesta `companyconcept` de la SEC juntas (ej. USD y USD/shares bajo el mismo concepto), sin garantizar que no se mezclaran. Corregido: ahora solo lee la unidad esperada por cifra (`FIGURE_UNITS`: USD para todo salvo `eps_diluted`, que es USD/shares); si la unidad esperada no viene en la respuesta, esa cifra queda sin datos, nunca se usa otra unidad como reemplazo. Prueba dedicada en `worker/test/edgar_source.test.js`. Verificado: `npm test` (worker) en verde. |
 | QL-10 | 🟡 Media (cerrado, commit `76aeeb2`) | `report/web/logic.js` | **Encontrado por revisión externa, corregido de inmediato.** Cuando el dato de "deuda" venía en realidad de `Liabilities` (pasivos totales, último recurso de `edgar_source.js` cuando la empresa no reporta deuda financiera por separado), el filtro del Evaluador se seguía llamando "Deuda sube mucho más rápido que ingresos" — el concepto real solo aparecía entre paréntesis en la fuente, fácil de pasar por alto. Corregido: el nombre del filtro mismo ahora dice "Pasivos totales suben mucho más rápido que ingresos (no es deuda financiera)" cuando ese es el caso, y mantiene "Deuda..." sin cambio cuando el dato sí es deuda financiera real. Dos pruebas nuevas en `tests/test_web_logic.py` cubren ambos casos. |
 | QL-11 | 🟡 Media (cerrado, segunda ronda) | `report/web/logic.js` | **Encontrado al seguir el checklist de pruebas de la revisión externa ("no combinar periodos incompatibles").** El margen neto, el flujo de caja frente a utilidad, y las diferencias de crecimiento de cuentas por cobrar y deuda vs. ingresos combinaban dos conceptos XBRL distintos (ej. ingresos y utilidad neta) sin comprobar que su periodo fiscal más reciente fuera el mismo — si un concepto se reportó en un filing distinto al de otro, se habría mezclado un año con otro sin aviso. Corregido: dos funciones nuevas (`latestPeriodsAlign`, `growthPeriodsAlign`) exigen que las fechas de fin de periodo coincidan antes de combinar cualquier par de cifras; si no coinciden, ese filtro queda "no verificado" en vez de calcular algo con fechas mezcladas. Tres pruebas nuevas en `tests/test_web_logic.py`. |
+| QL-12 | 🔵 Baja (cerrado, commit `9db54be`) | `README.md` | **Encontrado por una tercera revisión externa** (alcance: solo `SECURITY_REPORT.md`, `README.md`, `ARCHITECTURE.md`, sin leer el código). README.md citaba "SECURITY_REPORT.md, finding QL-5" para el piso de Python 3.9+. Ninguna parte de la cita era correcta: `SECURITY_REPORT.md` no tiene tabla de hallazgos (apunta a `docs/` por diseño), y el QL-5 real (`docs/auditoria-2026-12-29-nocturna.md`) es sobre cobertura de ZAP en CI, sin relación con Python. Esa misma auditoría marca el tema de Python 3.8 como "No es un hallazgo — descartado". Corregido: la razón real (pytest/anyio ya no soportan 3.8), sin cita falsa. La misma revisión señaló que README.md parecía contradecir su propia CSP ("no external scripts") al mencionar el ticker de TradingView sin aclarar que entra por una excepción `frame-src` como `<iframe sandbox>` — ya aclarado en el mismo commit. El "riesgo medio-alto" que esa revisión reportó sobre el Worker (sin caché, sin rate limiting, sin validación de ticker, CORS abierto) resultó ser un artefacto de alcance: los cuatro controles ya existen en el código (`TICKER_PATTERN`, caché vía Cache API, `PRICE_RATE_LIMITER`/`FUNDAMENTALS_RATE_LIMITER`, `ALLOWED_ORIGINS`) — esa revisión no leyó `worker/src/index.js` ni `worker/README.md`. Sin cambio de código ahí; se agregó un resumen de esos controles directamente en `ARCHITECTURE.md` para que no vuelva a pasar desapercibido. |
 | — | — | `.env.example` | **No verificado** (ver tabla de herramientas arriba) — limitación del entorno de esta sesión, no un hallazgo de código. Excluido del commit. |
 | — | — | OWASP ZAP contra `/fundamentals` | **Pendiente, no bloquea esta rama.** Nada está desplegado todavía; se debe correr antes de publicar de verdad, igual que se hizo para `/price`. |
+
+## Verificación final (2026-12-30, antes de que Katherine revise)
+
+Re-corrida completa de la puerta de seguridad sobre el estado final de la rama, incluyendo los
+cambios de QL-12: `pytest tests/` (335 passed, 1 skipped), `npm test` del Worker (4 suites: OK),
+`gitleaks dir .` (sin hallazgos), `pip-audit -r requirements.txt` (sin vulnerabilidades conocidas),
+`bandit` nivel medio+ (sin hallazgos), `semgrep` con los sets `p/python` y `p/javascript` (219
+reglas, 40 archivos, 0 hallazgos). Revisión manual línea por línea del diff completo
+`main...feat/evaluador-cualquier-ticker-xbrl` (17 archivos, sin contar `site/` generado): sin
+rutas nuevas sin documentar, sin credenciales fijas, sin `eval`/`exec`, sin llamadas a hosts no
+documentados, sin dependencias nuevas, sin cambios de CI.
 
 ## Riesgos residuales
 
@@ -155,9 +167,9 @@ archivos). Casos relevantes sí probados:
 ## Veredicto
 
 🟡 **Aprobado con riesgos** — sin secretos expuestos en el código final, sin pruebas fallando, sin
-hallazgos altos en ningún escáner. Cinco hallazgos encontrados en total entre esta auditoría, el
-subagente `reviewer` y una revisión externa en dos rondas (QL-7, QL-8, QL-9, QL-10, QL-11), los
-cinco **cerrados** antes de este veredicto, con prueba dedicada cada uno. Quedan dos pendientes explícitos
+hallazgos altos en ningún escáner. Seis hallazgos encontrados en total entre esta auditoría, el
+subagente `reviewer` y tres rondas de revisión externa (QL-7, QL-8, QL-9, QL-10, QL-11, QL-12), los
+seis **cerrados** antes de este veredicto, con prueba o verificación dedicada cada uno. Quedan dos pendientes explícitos
 antes de desplegar de verdad (no antes de que Katherine revise el código): correr ZAP contra el
 endpoint ya desplegado, y que ella configure `EDGAR_CONTACT` como secret real de Cloudflare. Nada de
 esto se fusiona ni se despliega en esta sesión — queda en la rama `feat/evaluador-cualquier-ticker-xbrl`,
