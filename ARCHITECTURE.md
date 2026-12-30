@@ -73,6 +73,19 @@ Dos rutas, ambas públicas, sin autenticación, sin login de usuario:
 | `GET /price?ticker=...` | Precio y cierres diarios en vivo para `site/monte-carlo.html` | Twelve Data (respaldo: Yahoo Finance) — **no oficial** | Desplegado |
 | `GET /fundamentals?ticker=...` | Cifras oficiales para el Evaluador, cualquier empresa con datos en SEC EDGAR | API XBRL estructurada de la SEC (`data.sec.gov`) — oficial, sin cita textual | Auditado, **sin desplegar**, rama `feat/evaluador-cualquier-ticker-xbrl` |
 
+**Controles contra abuso, ya implementados en las dos rutas** (no solo planeados — código en
+`worker/src/index.js`/`price_source.js`/`edgar_source.js`, verificado línea por línea el
+2026-12-30 tras una revisión externa que, al leer solo esta página sin el detalle de abajo, los
+dio por ausentes):
+
+| Control | Cómo |
+| --- | --- |
+| Validación de ticker | Expresión regular (`TICKER_PATTERN`) antes de construir cualquier URL — nunca se interpola algo sin validar |
+| Caché en el borde (Cloudflare Cache API) | `/price`: 5 min si hay dato, 60 s si falló. `/fundamentals`: 6 h si hay dato, 60 s si falló. Lista de tickers de la SEC: 24 h |
+| Límite de tasa | Nativo de Cloudflare (binding `ratelimits`, no solo lógica de la app): `PRICE_RATE_LIMITER` 30/min por IP, `FUNDAMENTALS_RATE_LIMITER` 10/min por IP (más conservador porque una sola consulta puede disparar ~12 llamadas reales a la SEC) |
+| CORS | Lista fija de orígenes permitidos (`ALLOWED_ORIGINS`) — nunca `*` |
+| Lista blanca de hosts salientes | Solo los hosts documentados por ruta (Twelve Data/Yahoo para `/price`; `www.sec.gov`/`data.sec.gov` para `/fundamentals`), revalidada en cada redirección (`redirect: "manual"`, nunca automática) |
+
 Principio fijo de las dos rutas: **"nunca calcula nada"**. El Worker solo entrega números crudos;
 todo el cálculo (Monte Carlo, crecimiento, márgenes, las reglas del Evaluador) corre en el
 navegador, en `report/web/logic.js` / `app.js` (la misma fuente que arriba). Detalle completo de

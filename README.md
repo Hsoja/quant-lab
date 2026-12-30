@@ -28,8 +28,8 @@ MVP complete (phases 0-6), validated live against a real 10-K: `ingest/`, `extra
 
 ## Install
 
-Requires **Python 3.9 or newer** (patched versions of some dependencies don't exist for 3.8; see
-[`SECURITY_REPORT.md`](SECURITY_REPORT.md), finding QL-5).
+Requires **Python 3.9 or newer** (some pinned dependency versions — `pytest`, `anyio` — don't
+support 3.8 anymore; see [`requirements.txt`](requirements.txt)).
 
 ```bash
 python3 -m venv .venv
@@ -68,11 +68,14 @@ No API key, no email and no network: download that `.htm` with your browser firs
 `report/html_report.py` generates a single self-contained HTML file (light/clean design: white
 and light-blue surfaces, a single blue accent, Inter + IBM Plex Mono embedded as `data:` fonts —
 see `report/assets/`) from the same data as the Markdown report. It's static on purpose: no backend,
-no `<form>`, no external scripts or font hosts. All dynamic text goes through `html.escape` before
-being inserted, and it ships a strict Content-Security-Policy (`default-src 'none'`; the inline
-`<script>` is allowed by a SHA-256 hash of its exact content, not `'unsafe-inline'`). Reveal
-content is visible by default and only pre-hides once the script confirms it started, so a future
-script failure for any reason can't blank the page again. Animations respect
+no `<form>`, no external scripts or font hosts, and no JavaScript but the page's own single inline
+`<script>`. All dynamic text goes through `html.escape` before being inserted, and it ships a strict
+Content-Security-Policy (`default-src 'none'`; that one `<script>` is allowed by a SHA-256 hash of
+its exact content, not `'unsafe-inline'`). The one deliberate exception is a `frame-src` rule that
+lets in the TradingView price ticker (below) as a sandboxed `<iframe>`, never a `<script>` tag, so
+it doesn't relax `script-src` — see `docs/SECURITY.md` for the exact sandbox flags. Reveal content
+is visible by default and only pre-hides once the script confirms it
+started, so a future script failure for any reason can't blank the page again. Animations respect
 `prefers-reduced-motion`.
 
 ### Interactive tools (example data only)
@@ -84,7 +87,8 @@ portfolio and decision diary. Logic lives in `report/web/logic.js` (pure, tested
 storage is the example portfolio and the context note, saved on request and deletable.
 Rebuild the page offline with `python scripts/build_page.py`.
 
-The page also has a live TradingView price ticker (third party, not verified).
+The page also has a live TradingView price ticker — loaded as a sandboxed `<iframe>` under that
+one `frame-src` CSP exception above, never a `<script>`; third party, not verified.
 
 ### Floating assistant ("Quant")
 
