@@ -114,5 +114,47 @@
       "flujo_operativo": 110,
       "utilidad_neta": 100
     }
+  },
+  "COST": {
+    "ticker": "COST",
+    "nombre": "Costco Wholesale Corporation",
+    "sector": "Consumo / Retail",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 650.0,
+    "banda_valor_justo_alta": 850.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 750,
+    "eps_ejemplo": 16.5,
+    "mu_ejemplo": 0.1,
+    "sigma_ejemplo": 0.2,
+    "banderas": {
+      "crec_cxc": 8,
+      "crec_ingresos": 9,
+      "crec_deuda": 3,
+      "flujo_operativo": 112,
+      "utilidad_neta": 100
+    }
+  },
+  "UBER": {
+    "ticker": "UBER",
+    "nombre": "Uber Technologies, Inc.",
+    "sector": "Tecnología / Transporte",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 55.0,
+    "banda_valor_justo_alta": 85.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 70,
+    "eps_ejemplo": 2.1,
+    "mu_ejemplo": 0.14,
+    "sigma_ejemplo": 0.38,
+    "banderas": {
+      "crec_cxc": 22,
+      "crec_ingresos": 18,
+      "crec_deuda": 9,
+      "flujo_operativo": 95,
+      "utilidad_neta": 100
+    }
   }
 }
