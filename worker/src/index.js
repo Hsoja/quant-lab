@@ -1,7 +1,8 @@
 "use strict";
 
 /**
- * Worker de precio en vivo — SPEC.md sección 14.3.
+ * Worker de precio en vivo (SPEC.md 14.3) y de fundamentales reales de SEC
+ * EDGAR (SPEC.md 14.8) — dos rutas, `GET /price` y `GET /fundamentals`.
  *
  * Único punto nuevo con red pública del proyecto. Reglas de oro, sin
  * excepción:
@@ -32,6 +33,15 @@ const {
   TWELVE_DATA_AUTH_HEADER,
 } = require("./price_source.js");
 const { fetchTextWithLimits, FetchLimitError } = require("./http.js");
+const {
+  EDGAR_HOSTS,
+  COMPANY_TICKERS_URL,
+  COMPANY_CONCEPT_URL,
+  FIGURE_CONCEPT_CANDIDATES,
+  parseCik,
+  parseConceptEntries,
+  latestTwoAnnualValues,
+} = require("./edgar_source.js");
 
 const USER_AGENT = "QuantLab-MVP (research tool; no oficial, ver SPEC.md 14.2)";
 
@@ -47,6 +57,17 @@ const ALLOWED_ORIGINS = new Set([
 const CACHE_TTL_OK_SECONDS = 300; // 5 min: muchas visitas reales -> pocas llamadas reales
 const CACHE_TTL_FAIL_SECONDS = 60; // falla corta: no reintentar en cada visita durante una caída
 const RATE_LIMIT_PER_MINUTE = 30; // por IP; ver "ratelimits" en wrangler.toml
+
+// Fundamentales cambian con cada reporte trimestral/anual, no cada minuto:
+// caché mucho más larga que la de precio reduce de verdad la carga sobre
+// EDGAR. 6 h en éxito, 1 min en falla (igual criterio que precio: no
+// reintentar en cada visita durante una caída real de la SEC).
+const FUNDAMENTALS_CACHE_TTL_OK_SECONDS = 6 * 60 * 60;
+const FUNDAMENTALS_CACHE_TTL_FAIL_SECONDS = 60;
+// El archivo de tickers de la SEC (~1 MB) no cambia en el día: cachearlo
+// aparte evita volver a descargarlo en cada ticker distinto que alguien
+// busque.
+const COMPANY_TICKERS_CACHE_TTL_SECONDS = 24 * 60 * 60;
 
 function corsHeaders(origin) {
   const headers = { Vary: "Origin" };
@@ -130,6 +151,176 @@ async function getPriceAndCloses(ticker, env) {
   return { price, closes, fuentesIntentadas };
 }
 
+// --- Fundamentales reales de SEC EDGAR (SPEC.md 14.8) ---------------------
+
+// La SEC exige un User-Agent con contacto identificable. Mismo criterio que
+// EDGAR_CONTACT en ingest/edgar.py: nunca hardcodeado en el código fuente
+// (ni el correo personal de Katherine ni uno inventado) — se lee de
+// env.EDGAR_CONTACT, una variable/secret de Cloudflare que ella misma
+// configura al desplegar (`wrangler secret put EDGAR_CONTACT`, ver
+// wrangler.toml). Si falta, esta ruta nunca llama a la SEC: responde
+// "no verificado" en vez de inventar un contacto o fallar en silencio.
+function edgarUserAgent(env) {
+  const contact = env.EDGAR_CONTACT && String(env.EDGAR_CONTACT).trim();
+  return contact ? `QuantLab-MVP ${contact}` : null;
+}
+
+async function fetchCompanyTickersText(ctx, headers) {
+  // Cacheado aparte del resto (clave fija, no por ticker): es el mismo
+  // archivo (~1 MB) para cualquier búsqueda, así que una sola descarga por
+  // día alcanza para todas las empresas que se busquen ese día.
+  const cacheKey = new Request("https://cache.internal/edgar/company_tickers.json");
+  const cache = caches.default;
+  let cached = null;
+  try {
+    cached = await cache.match(cacheKey);
+  } catch (err) {
+    console.warn("fundamentals-worker: cache.match (company_tickers) falló:", err && err.message);
+  }
+  if (cached) return await cached.text();
+
+  const text = await fetchTextWithLimits(COMPANY_TICKERS_URL, { allowedHosts: EDGAR_HOSTS, headers });
+  if (ctx && typeof ctx.waitUntil === "function") {
+    const toCache = new Response(text, {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": `public, max-age=${COMPANY_TICKERS_CACHE_TTL_SECONDS}`,
+      },
+    });
+    ctx.waitUntil(
+      cache.put(cacheKey, toCache).catch((err) => {
+        console.warn("fundamentals-worker: cache.put (company_tickers) falló:", err && err.message);
+      }),
+    );
+  }
+  return text;
+}
+
+/** CIK del ticker, o null si no se encontró o la fuente falló — nunca se
+ * distingue el motivo (ver fetchFigureForConcepts): cualquiera de los dos
+ * es, para quien pregunta, "no se pudo verificar ahora mismo". */
+async function resolveCik(ticker, ctx, headers) {
+  try {
+    const text = await fetchCompanyTickersText(ctx, headers);
+    return parseCik(text, ticker);
+  } catch (err) {
+    if (err instanceof FetchLimitError) return null;
+    throw err;
+  }
+}
+
+/** Prueba cada tag us-gaap candidato en orden (ver FIGURE_CONCEPT_CANDIDATES
+ * en edgar_source.js) y se queda con el primero que trae los 2 años
+ * fiscales anuales más recientes. No distingue "la empresa no reporta este
+ * tag" (404) de "la SEC no respondió esta vez": en ambos casos se prueba el
+ * siguiente candidato, y si ninguno funciona, la cifra queda null — nunca
+ * se inventa ni se rellena con 0. */
+async function fetchFigureForConcepts(cik10, candidates, headers) {
+  for (const concept of candidates) {
+    let text;
+    try {
+      text = await fetchTextWithLimits(COMPANY_CONCEPT_URL(cik10, concept), { allowedHosts: EDGAR_HOSTS, headers });
+    } catch (err) {
+      if (err instanceof FetchLimitError) continue;
+      throw err;
+    }
+    const entries = parseConceptEntries(text);
+    const valores = latestTwoAnnualValues(entries);
+    if (valores.length > 0) return { concepto: concept, valores };
+  }
+  return null;
+}
+
+async function getFundamentals(ticker, ctx, headers) {
+  const cik = await resolveCik(ticker, ctx, headers);
+  if (!cik) return { cik: null, figuras: {}, noVerificado: true };
+
+  const keys = Object.keys(FIGURE_CONCEPT_CANDIDATES);
+  const results = await Promise.all(
+    keys.map((key) => fetchFigureForConcepts(cik, FIGURE_CONCEPT_CANDIDATES[key], headers)),
+  );
+  const figuras = {};
+  keys.forEach((key, i) => {
+    figuras[key] = results[i];
+  });
+  const noVerificado = keys.every((key) => figuras[key] === null);
+  return { cik, figuras, noVerificado };
+}
+
+async function handleFundamentalsRequest(ticker, request, env, ctx, origin) {
+  const userAgent = edgarUserAgent(env);
+  if (!userAgent) {
+    // Nunca se llama a la SEC sin un contacto configurado (ver
+    // edgarUserAgent arriba) — "no verificado" explícito, nunca un error
+    // genérico que sugiera que el ticker es el problema.
+    return jsonResponse(
+      {
+        ticker, cik: null, oficial: false, cita_textual: false,
+        etiqueta: "DATOS OFICIALES SEC (XBRL) - sin cita textual",
+        figuras: {}, no_verificado: true, fuentes_intentadas: [],
+        error: "El Worker no tiene configurado el contacto que exige la SEC (env.EDGAR_CONTACT).",
+        generado: new Date().toISOString(),
+      },
+      { origin, cacheSeconds: FUNDAMENTALS_CACHE_TTL_FAIL_SECONDS },
+    );
+  }
+
+  if (env.FUNDAMENTALS_RATE_LIMITER) {
+    const ip = request.headers.get("cf-connecting-ip") || "desconocida";
+    try {
+      const { success } = await env.FUNDAMENTALS_RATE_LIMITER.limit({ key: ip });
+      if (!success) {
+        return jsonResponse(
+          { error: "Demasiadas solicitudes, intenta de nuevo en un minuto" },
+          { status: 429, origin },
+        );
+      }
+    } catch (err) {
+      // Igual que en /price: un fallo del limitador en sí nunca bloquea la solicitud.
+    }
+  }
+
+  const cacheKey = new Request(`https://cache.internal/fundamentals/${ticker}`, request);
+  const cache = caches.default;
+  let cached = null;
+  try {
+    cached = await cache.match(cacheKey);
+  } catch (err) {
+    console.warn("fundamentals-worker: cache.match falló:", err && err.message);
+  }
+  if (cached) {
+    const cachedWithCors = new Response(cached.body, cached);
+    for (const [k, v] of Object.entries(corsHeaders(origin))) cachedWithCors.headers.set(k, v);
+    return cachedWithCors;
+  }
+
+  const { cik, figuras, noVerificado } = await getFundamentals(ticker, ctx, { "User-Agent": userAgent });
+  const body = {
+    ticker,
+    cik,
+    oficial: !noVerificado, // dato real de la SEC solo cuando sí se pudo verificar...
+    cita_textual: false, // ...pero sin la frase exacta citada del 10-K (ver edgar_source.js)
+    etiqueta: "DATOS OFICIALES SEC (XBRL) - sin cita textual",
+    figuras,
+    no_verificado: noVerificado,
+    fuentes_intentadas: ["edgar"],
+    generado: new Date().toISOString(),
+  };
+
+  const response = jsonResponse(body, {
+    origin,
+    cacheSeconds: noVerificado ? FUNDAMENTALS_CACHE_TTL_FAIL_SECONDS : FUNDAMENTALS_CACHE_TTL_OK_SECONDS,
+  });
+  if (ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(
+      cache.put(cacheKey, response.clone()).catch((err) => {
+        console.warn("fundamentals-worker: cache.put falló:", err && err.message);
+      }),
+    );
+  }
+  return response;
+}
+
 async function handleRequest(request, env, ctx) {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin");
@@ -137,7 +328,7 @@ async function handleRequest(request, env, ctx) {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders(origin) });
   }
-  if (request.method !== "GET" || url.pathname !== "/price") {
+  if (request.method !== "GET" || (url.pathname !== "/price" && url.pathname !== "/fundamentals")) {
     return jsonResponse({ error: "No encontrado" }, { status: 404, origin });
   }
 
@@ -147,6 +338,10 @@ async function handleRequest(request, env, ctx) {
       { error: "Ticker inválido: solo letras/números, 1 a 10 caracteres" },
       { status: 400, origin },
     );
+  }
+
+  if (url.pathname === "/fundamentals") {
+    return handleFundamentalsRequest(ticker, request, env, ctx, origin);
   }
 
   // Límite de tasa por IP — control secundario (best-effort). La protección

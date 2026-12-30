@@ -5,6 +5,13 @@ compatibility_date = "2026-12-28"
 # Secret real: `wrangler secret put TWELVE_DATA_API_KEY` (nunca en este archivo
 # ni en el repo). Sin ella, el Worker cae directo a Yahoo (ver src/index.js).
 
+# /fundamentals (SPEC.md 14.8): la SEC exige un User-Agent con contacto
+# identificable, igual que EDGAR_CONTACT en ingest/edgar.py — nunca el
+# correo personal de Katherine ni uno inventado. No es secreto por su
+# contenido, pero se configura igual que uno (`wrangler secret put
+# EDGAR_CONTACT`) para que nunca quede escrito en este archivo ni en el
+# repo. Sin ella, /fundamentals responde "no verificado" sin llamar a la SEC.
+
 # Límite de tasa por IP — control secundario, ver SPEC.md 14.3. La protección
 # principal de la cuota diaria de Twelve Data es la caché por ticker.
 [[ratelimits]]
@@ -13,4 +20,16 @@ namespace_id = "1001"
 
   [ratelimits.simple]
   limit = 30
+  period = 60
+
+# /fundamentals (SPEC.md 14.8): límite más bajo que el de precio porque cada
+# búsqueda puede disparar varias solicitudes reales a EDGAR (CIK + hasta 6
+# conceptos XBRL, con candidatos de respaldo) — más conservador frente al
+# límite propio de la SEC (~10 solicitudes/segundo, compartido por todo el Worker).
+[[ratelimits]]
+name = "FUNDAMENTALS_RATE_LIMITER"
+namespace_id = "1002"
+
+  [ratelimits.simple]
+  limit = 10
   period = 60

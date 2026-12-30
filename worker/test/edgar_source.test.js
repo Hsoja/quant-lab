@@ -1,0 +1,77 @@
+// Se corre con: node worker/test/edgar_source.test.js
+"use strict";
+
+const assert = require("node:assert/strict");
+const { parseCik, parseConceptEntries, latestTwoAnnualValues } = require("../src/edgar_source.js");
+
+// --- parseCik ---
+const TICKERS_JSON = JSON.stringify({
+  "0": { cik_str: 320193, ticker: "AAPL", title: "Apple Inc." },
+  "1": { cik_str: 19617, ticker: "JPM", title: "JPMORGAN CHASE & CO" },
+});
+assert.equal(parseCik(TICKERS_JSON, "AAPL"), "0000320193");
+assert.equal(parseCik(TICKERS_JSON, "JPM"), "0000019617");
+assert.equal(parseCik(TICKERS_JSON, "XOM"), null, "ticker ausente no debe inventar un CIK");
+assert.equal(parseCik("no es json", "AAPL"), null);
+assert.equal(parseCik(JSON.stringify({ "0": { cik_str: "no-numero", ticker: "AAPL" } }), "AAPL"), null);
+assert.equal(parseCik(JSON.stringify(null), "AAPL"), null);
+
+// --- parseConceptEntries ---
+const CONCEPT_OK = JSON.stringify({
+  units: {
+    USD: [
+      { start: "2024-01-01", end: "2024-12-31", val: 100, form: "10-K", fp: "FY", filed: "2025-02-01" },
+      { start: "2024-04-01", end: "2024-06-30", val: 30, form: "10-Q", fp: "Q2", filed: "2024-07-01" }, // trimestral: se descarta en latestTwoAnnualValues
+      { end: "2024-12-31", val: 999, form: "10-K", fp: "FY", filed: "2025-02-01" }, // sin start: concepto de instante
+    ],
+  },
+});
+const entries = parseConceptEntries(CONCEPT_OK);
+assert.equal(entries.length, 3);
+assert.equal(parseConceptEntries("no es json"), null);
+assert.equal(parseConceptEntries(JSON.stringify({ units: "no es objeto" })), null);
+assert.equal(parseConceptEntries(JSON.stringify({})), null);
+// Un valor no numérico nunca se cuela como si fuera un 0 ni se rellena.
+const withBadValue = parseConceptEntries(
+  JSON.stringify({ units: { USD: [{ end: "2024-12-31", val: "no-numero", form: "10-K", fp: "FY" }] } }),
+);
+assert.deepEqual(withBadValue, []);
+
+// --- latestTwoAnnualValues: solo 10-K/FY, duración ~1 año, más reciente primero ---
+const DURATION_ENTRIES = [
+  { start: "2023-01-01", end: "2023-12-31", value: 100, form: "10-K", fp: "FY", filed: "2024-02-01" },
+  { start: "2024-01-01", end: "2024-12-31", value: 120, form: "10-K", fp: "FY", filed: "2025-02-01" },
+  { start: "2024-04-01", end: "2024-06-30", value: 31, form: "10-Q", fp: "Q2", filed: "2024-07-01" }, // trimestral
+  { start: "2022-01-01", end: "2022-12-31", value: 90, form: "10-K", fp: "FY", filed: "2023-02-01" }, // tercer año: se descarta, solo se piden 2
+];
+assert.deepEqual(latestTwoAnnualValues(DURATION_ENTRIES), [
+  { end: "2024-12-31", value: 120 },
+  { end: "2023-12-31", value: 100 },
+]);
+
+// Concepto de instante (sin `start`, ej. saldo de cuentas por cobrar): no se le exige duración de 1 año.
+const INSTANT_ENTRIES = [
+  { start: null, end: "2024-12-31", value: 500, form: "10-K", fp: "FY", filed: "2025-02-01" },
+  { start: null, end: "2023-12-31", value: 450, form: "10-K", fp: "FY", filed: "2024-02-01" },
+];
+assert.deepEqual(latestTwoAnnualValues(INSTANT_ENTRIES), [
+  { end: "2024-12-31", value: 500 },
+  { end: "2023-12-31", value: 450 },
+]);
+
+// Duplicado del mismo `end` (restatement): se queda con el `filed` más reciente, no lo cuenta dos veces.
+const RESTATED = [
+  { start: "2024-01-01", end: "2024-12-31", value: 120, form: "10-K", fp: "FY", filed: "2025-02-01" },
+  { start: "2024-01-01", end: "2024-12-31", value: 121, form: "10-K", fp: "FY", filed: "2025-08-01" }, // restatement posterior
+];
+assert.deepEqual(latestTwoAnnualValues(RESTATED), [{ end: "2024-12-31", value: 121 }]);
+
+// Ningún 10-K/FY disponible: [] — nunca se inventa ni se usa un trimestre como si fuera el año completo.
+assert.deepEqual(
+  latestTwoAnnualValues([{ start: "2024-04-01", end: "2024-06-30", value: 1, form: "10-Q", fp: "Q2", filed: "2024-07-01" }]),
+  [],
+);
+assert.deepEqual(latestTwoAnnualValues([]), []);
+assert.deepEqual(latestTwoAnnualValues(null), []);
+
+console.log("edgar_source.test.js: OK");

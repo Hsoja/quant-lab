@@ -113,8 +113,9 @@ def test_html_report_has_strict_csp_and_no_external_resources():
     # El único https:// permitido fuera de la CSP es: el enlace al repositorio
     # (navegación decidida por la persona), las referencias a TradingView dentro
     # del <script> (solo se usan para armar el src de un <iframe> con sandbox,
-    # nunca un script ni un estilo cargado por nuestra cuenta), y la URL fija del
-    # Worker de precio en vivo (SPEC.md 14.3/14.6: único fetch() autorizado).
+    # nunca un script ni un estilo cargado por nuestra cuenta), y las URL fijas
+    # del Worker de precio en vivo (SPEC.md 14.3/14.6) y de fundamentales en
+    # vivo (SPEC.md 14.8) — los dos únicos fetch() autorizados, mismo origen.
     http_links = [line for line in html.splitlines() if "http://" in line or "https://" in line]
     assert all(
         "Content-Security-Policy" in line
@@ -125,6 +126,7 @@ def test_html_report_has_strict_csp_and_no_external_resources():
         or "www.w3.org/2000/svg" in line  # identificador de espacio de nombres SVG, no un recurso
         or ("github.com/Hsoja/quant-lab" in line and 'rel="noopener noreferrer"' in line)
         or 'var WORKER_BASE_URL = "https://quant-lab-price-worker.katherinemauricio7.workers.dev";' in line
+        or 'var FUNDAMENTALS_WORKER_URL = "https://quant-lab-price-worker.katherinemauricio7.workers.dev";' in line
         for line in http_links
     )
 
@@ -507,14 +509,17 @@ def test_diary_keeps_facts_and_scenario_apart_and_nothing_leaves_the_browser():
     assert 'id="diary-capaA"' in html and 'id="diary-capaB"' in html and 'id="diary-caida"' in html
     for forbidden in ("sessionStorage", "document.cookie", "XMLHttpRequest", "sendBeacon", "WebSocket"):
         assert forbidden not in html
-    # Única excepción autorizada (SPEC.md 14.3/14.6): el precio en vivo del Worker propio,
-    # siempre a una URL fija (nunca construida con datos del usuario). El diario, la cartera
-    # y el contexto nunca deben viajar en un fetch().
+    # Únicas excepciones autorizadas (SPEC.md 14.3/14.6/14.8): el precio y los
+    # fundamentales en vivo del Worker propio, siempre a una URL fija (nunca
+    # construida con datos del usuario). El diario, la cartera y el contexto
+    # nunca deben viajar en un fetch().
     assert 'var WORKER_BASE_URL = "https://quant-lab-price-worker.katherinemauricio7.workers.dev";' in html
+    assert 'var FUNDAMENTALS_WORKER_URL = "https://quant-lab-price-worker.katherinemauricio7.workers.dev";' in html
     fetch_targets = re.findall(r"fetch\(([^)]*)\)", html)
-    assert fetch_targets, "se esperaba el fetch de precio en vivo al Worker (SPEC.md 14.3)"
+    assert fetch_targets, "se esperaba el fetch de precio y de fundamentales en vivo al Worker (SPEC.md 14.3/14.8)"
     for target in fetch_targets:
-        assert target.strip().startswith("WORKER_BASE_URL"), target
+        stripped = target.strip()
+        assert stripped.startswith("WORKER_BASE_URL") or stripped.startswith("FUNDAMENTALS_WORKER_URL"), target
         for leak in ("diary", "cartera", "ctx-text", "reb-have", "reb-want"):
             assert leak not in target
     assert "<form" not in html.lower()

@@ -532,3 +532,70 @@ es un paso aparte después de cada merge:
 - Verificación rápida tras publicar: `curl -I` a la página tocada debe traer el `connect-src`
   esperado, y `curl -I` a `/` (u otra página sin esa excepción) debe seguir en `default-src 'none'`
   sin heredarlo — confirmado así el 2026-12-29 tras publicar 14.6.2.
+
+### 14.8 Evaluador con cualquier ticker — Capa XBRL (en desarrollo, rama `feat/evaluador-cualquier-ticker-xbrl`)
+
+Pedido explícito de Katherine: igual que el Monte Carlo de 14.6.2, el Evaluador (`site/evaluar.html`)
+solo funciona hoy con una lista fija de 17 empresas (`examples/evaluator_examples.json`, con datos
+de ejemplo inventados a propósito, ver 14.1). Quiere que acepte cualquier ticker, "conectando con
+otra API" — se eligió **opción A: ampliar el Worker existente** con la API estructurada XBRL de SEC
+EDGAR (gratis, oficial, mismo host que ya usa `ingest/edgar.py`), en vez de contratar una API de
+pago de terceros (opción B, descartada).
+
+**Por qué esto NO es Capa A (nueva, "Capa XBRL" — ni A ni ejemplo):**
+
+Capa A (14.1) exige la frase exacta citada del 10-K, que solo produce el pipeline offline completo
+(`ingest/` → `extract/` → `verify/`, con el HTML del filing completo). Un Worker en vivo no puede
+descargar y parsear un 10-K completo dentro de su presupuesto de tiempo/CPU. Lo que SÍ puede hacer
+es llamar a la API estructurada `data.sec.gov/api/xbrl/companyconcept/...`: cifras numéricas reales
+y oficiales, pero sin esa cita textual. Mezclarlo con Capa A sería mentir sobre lo que se verificó;
+mezclarlo con "EJEMPLO - NO VERIFICADO" sería ocultar que el dato SÍ es real. Por eso es una
+**tercera etiqueta explícita**, nunca combinada con las otras dos: **"DATOS OFICIALES SEC (XBRL) -
+sin cita textual"** (`layer: "xbrl"`, color propio #0f766e, distinto del azul sólido de Capa A y
+del gris punteado de ejemplo).
+
+**Alcance — solo tickers que NO están en la lista fija:** la ruta en vivo nunca reemplaza ni
+compite con los 17 ejemplos existentes; el Evaluador primero intenta `QL.evaluate()` igual que
+siempre, y solo si el ticker no está en `examples/evaluator_examples.json` (`QL.NOT_FOUND`) prueba
+la ruta en vivo. Las 17 empresas de ejemplo se comportan exactamente igual que antes de este cambio.
+
+**Qué se omite a propósito en la ruta en vivo** (para no inventar nada y no arriesgar código ya
+probado):
+- **Sin banda de "precio justo":** fabricar un rango de valor razonable para una empresa que nadie
+  revisó manualmente sería exactamente el tipo de dato inventado que este proyecto evita.
+- **Sin P/E forward:** `forwardPE()` usa un EPS de ejemplo como respaldo y lo etiqueta como
+  "EJEMPLO - NO VERIFICADO"; reutilizarlo con EPS real habría mal-etiquetado un dato oficial como
+  inventado. Se prefirió omitir ese bloque opcional a modificar una función con pruebas existentes.
+
+**Worker — nuevo endpoint `/fundamentals?ticker=...`** (`worker/src/index.js`,
+`worker/src/edgar_source.js`):
+- Resuelve el CIK del ticker contra `https://www.sec.gov/files/company_tickers.json` (cacheado 24 h,
+  clave fija: mismo archivo de ~1 MB para cualquier búsqueda).
+- Para cada cifra (`revenue`, `net_income`, `operating_cash_flow`, `receivables`, `debt`,
+  `eps_diluted`) prueba una lista de tags us-gaap candidatos en orden (mismo patrón de
+  `extract/facts.py`), hasta encontrar uno con los 2 años fiscales anuales (`form === "10-K"`,
+  `fp === "FY"`) más recientes. Nunca distingue "la empresa no reporta este tag" de "la SEC no
+  respondió esta vez": cualquiera de los dos pasa al siguiente candidato, y si ninguno funciona esa
+  cifra queda `null` — nunca se inventa ni se rellena con 0.
+- El Worker **nunca calcula nada** (mismo principio que `/price`): solo entrega las cifras crudas
+  por año; todo el cálculo (crecimiento, margen, P/E, las 3 señales de alerta) corre en el
+  navegador (`report/web/logic.js`, función `QL.evaluateLive`).
+- Caché de 6 h por ticker si trae datos, 1 min si salió "no verificado"; límite de tasa propio y más
+  conservador que el de `/price` (`FUNDAMENTALS_RATE_LIMITER`, 10/min por IP, porque una sola
+  consulta puede disparar hasta ~12 llamadas reales a la SEC).
+- **Contacto de la SEC (`User-Agent`) nunca hardcodeado en el código fuente:** la SEC exige un
+  User-Agent con contacto identificable, igual que `EDGAR_CONTACT` en `ingest/edgar.py`. Se lee de
+  `env.EDGAR_CONTACT`, configurado como secret de Cloudflare (`wrangler secret put EDGAR_CONTACT`,
+  nunca en `wrangler.toml` ni en el repo — ver `tests/test_privacy.py`, que bloquea cualquier correo
+  no genérico en archivos versionados). Si falta, `/fundamentals` responde "no verificado" sin
+  llamar a la SEC, nunca con un contacto inventado.
+
+**Frontend** (`report/web/logic.js`, `report/web/app.js`, `report/web/app.css`): `QL.evaluateLive`
+reutiliza las mismas piezas visuales que `QL.evaluate` (tabla de filtros, veredicto, tesis,
+argumento en contra) para que la ruta en vivo no se vea "de segunda" — la única diferencia visible
+real es la etiqueta de origen y la ausencia del bloque de P/E forward.
+
+**Pendiente antes de fusionar a `main`:** auditoría de seguridad del nuevo endpoint (mismos
+criterios que 14.3: validación de ticker, lista blanca de hosts, límites de tamaño/tiempo, CORS,
+rate limiting), configurar `EDGAR_CONTACT` como secret real de Cloudflare al desplegar, y
+aprobación de Katherine.

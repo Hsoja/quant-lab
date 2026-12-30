@@ -1197,6 +1197,98 @@ var QL = (function () {
       filters: filters, verdict: verdict, detail: detail, fixes: failed.map(function (f) { return f.fix; }), thesis: thesis, against: against };
   }
 
+  // --- Evaluación en vivo con datos oficiales de SEC EDGAR (SPEC.md 14.8) ---
+  // A diferencia de evaluate(): no hay lista fija de empresas (cualquier
+  // ticker válido), no hay banda de "precio justo" (inventarla para una
+  // empresa que nadie revisó sería justo el tipo de dato fabricado que este
+  // proyecto evita) y las cifras vienen del Worker de fundamentales (XBRL
+  // de la SEC, SIN la frase exacta citada del 10-K — por eso su capa es
+  // "xbrl", nunca "A"). Función pura: recibe `fundamentals` ya descargado
+  // por app.js, nunca llama a `fetch` ella misma.
+  var XBRL_LABEL = "DATOS OFICIALES SEC (XBRL) - sin cita textual";
+  var LIVE_NOT_VERIFIED = "No se pudo verificar con datos oficiales de la SEC en este momento (puede que la empresa no exista, no cotice en EE. UU. o no reporte a la SEC).";
+
+  function liveGrowthPct(fig) {
+    if (!fig || !Array.isArray(fig.valores) || fig.valores.length < 2) return null;
+    var prev = fig.valores[1].value, cur = fig.valores[0].value;
+    if (!(prev > 0)) return null;
+    return (cur / prev - 1) * 100;
+  }
+  function liveLatestValue(fig) {
+    return fig && Array.isArray(fig.valores) && fig.valores.length >= 1 ? fig.valores[0].value : null;
+  }
+  function evaluateLive(input, fundamentals) {
+    var ticker = parseTicker(input.ticker);
+    var price = parseNumber(input.price);
+    if (!ticker || price === null) return { ok: false, error: "Revisa el ticker / precio." };
+    if (!fundamentals || fundamentals.no_verificado) return { ok: false, error: LIVE_NOT_VERIFIED };
+
+    var f = fundamentals.figuras || {};
+    var revenue = f.revenue, netIncome = f.net_income, ocf = f.operating_cash_flow,
+      receivables = f.receivables, debt = f.debt, eps = f.eps_diluted;
+    var revGrowth = liveGrowthPct(revenue);
+    var revVal = liveLatestValue(revenue), niVal = liveLatestValue(netIncome), ocfVal = liveLatestValue(ocf);
+    var margin = revVal !== null && niVal !== null && revVal > 0 ? (niVal / revVal) * 100 : null;
+    var epsVal = liveLatestValue(eps);
+    var pe = epsVal !== null && epsVal > 0 ? price / epsVal : null;
+    var cxcGrowth = liveGrowthPct(receivables);
+    var deudaGrowth = liveGrowthPct(debt);
+    var flujoRatio = ocfVal !== null && niVal !== null && niVal !== 0 ? ocfVal / niVal : null;
+    var cxcDiff = cxcGrowth !== null && revGrowth !== null ? cxcGrowth - revGrowth : null;
+    var deudaDiff = deudaGrowth !== null && revGrowth !== null ? deudaGrowth - revGrowth : null;
+
+    var filters = [];
+    function xbrl(name, formula, rawValue, fmt, rule, pass, concepto, fix) {
+      var has = rawValue !== null;
+      filters.push({
+        name: name, formula: formula, value: has ? fmt(rawValue) : NV, rule: rule,
+        source: has ? XBRL_LABEL + (concepto ? " (" + concepto + ")" : "") : NV, date: NV,
+        state: !has ? "NO VERIFICADO" : pass ? "PASA" : "NO PASA",
+        layer: !has ? "sin-fuente" : "xbrl", fix: fix,
+      });
+    }
+    xbrl("Crecimiento de ingresos (interanual)", "ingresos año actual ÷ ingresos año anterior − 1", revGrowth,
+      function (v) { return pct(v, 2); }, "PASA si es > 0%", revGrowth > 0, revenue && revenue.concepto,
+      "Los ingresos no crecieron frente al año anterior: busca la causa en el reporte anual.");
+    xbrl("Margen neto", "utilidad neta ÷ ingresos", margin, function (v) { return pct(v); }, "PASA si es ≥ 10%",
+      margin >= 10, netIncome && netIncome.concepto, "Margen bajo: revisa los costos de la empresa.");
+    xbrl("Cuentas por cobrar crecen más que los ingresos", "crecimiento de cuentas por cobrar − crecimiento de ingresos",
+      cxcDiff, function (v) { return (v >= 0 ? "+" : "") + v.toFixed(0) + " pts"; }, "PASA si es ≤ 5 pts", cxcDiff <= 5,
+      receivables && receivables.concepto, "Las cuentas por cobrar crecen mucho más rápido que las ventas: señal de alerta clásica.");
+    xbrl("Flujo de caja frente a utilidad neta", "flujo de caja operativo ÷ utilidad neta", flujoRatio,
+      function (v) { return v.toFixed(2); }, "PASA si es ≥ 1.0", flujoRatio >= 1, ocf && ocf.concepto,
+      "La utilidad neta no se refleja en caja: revisa la calidad de las ganancias.");
+    xbrl("Deuda sube mucho más rápido que ingresos", "crecimiento de deuda − crecimiento de ingresos", deudaDiff,
+      function (v) { return (v >= 0 ? "+" : "") + v.toFixed(0) + " pts"; }, "PASA si es ≤ 5 pts", deudaDiff <= 5,
+      debt && debt.concepto, "La deuda crece mucho más rápido que las ventas: señal de alerta clásica.");
+
+    var failed = filters.filter(function (x) { return x.state === "NO PASA"; });
+    var passed = filters.filter(function (x) { return x.state === "PASA"; }).length;
+    var missing = filters.filter(function (x) { return x.state === "NO VERIFICADO"; }).length;
+    var verdict = failed.length ? "NO PASA" : missing ? "INCOMPLETO" : "PASA";
+    var detail = passed + " pasan, " + failed.length + " no pasan, " + missing + " sin verificar · datos oficiales SEC, sin cita textual";
+    var thesis = [
+      ticker + " (datos oficiales de la SEC, sin cita textual) cumple " + passed + " de " + (filters.length - missing) + " filtros que se pudieron evaluar.",
+      revGrowth === null ? "No hay suficiente historial de ingresos reportado por la SEC para calcular el crecimiento." :
+        "Sus ingresos oficiales crecieron " + pct(revGrowth, 2) + " frente al año anterior (SEC EDGAR, dato XBRL sin cita textual).",
+      "No se inventó una banda de \"precio justo\" para " + ticker + ": al no haber pasado por el análisis completo, no se fabrica un rango de valor razonable.",
+    ];
+    var against = (missing ? "Faltan " + missing + " dato(s) que la SEC no reporta o no se pudo traer ahora mismo: el resultado puede cambiar al conseguirlos. " : "Un buen pasado no garantiza el futuro. ") +
+      "Son cifras oficiales pero sin la frase exacta citada del 10-K, y no hay una banda de precio ni una volatilidad calculada para comparar tu precio.";
+    function metric(label, value, signed, suffix, note) {
+      return { label: label, value: value, signed: signed, suffix: suffix, layer: value === null ? "sin-fuente" : "xbrl", note: value === null ? NV : note };
+    }
+    var metrics = [
+      metric("P/E", pe, false, "", pe === null ? NV : "tu precio ÷ ganancia por acción real (" + (eps && eps.concepto) + ")"),
+      metric("Crecimiento", revGrowth, true, "%", revGrowth === null ? NV : "Interanual, dato oficial SEC (" + (revenue && revenue.concepto) + ")"),
+      metric("Margen neto", margin, false, "%", margin === null ? NV : "Calculado con cifras oficiales SEC"),
+    ];
+    return {
+      ok: true, metrics: metrics, passed: passed, missing: missing, ticker: ticker, name: ticker, price: price,
+      filters: filters, verdict: verdict, detail: detail, fixes: failed.map(function (x) { return x.fix; }), thesis: thesis, against: against,
+    };
+  }
+
   function level(value, greenOk, amberOk) { return greenOk(value) ? "Verde" : amberOk(value) ? "Amarillo" : "Rojo"; }
   function redFlags(ticker, examples) {
     if (!own(examples, ticker)) return null;
@@ -1289,8 +1381,9 @@ var QL = (function () {
       "---", "No es asesoría financiera. Herramienta para investigar y justificar. La decisión es tuya.", ""].join("\n");
   }
 
-  return { NV: NV, EJ: EJ, CHIPS: CHIPS, NOT_FOUND: NOT_FOUND, HORIZONS: HORIZONS, parseTicker: parseTicker, parseNumber: parseNumber,
-    cleanText: cleanText, suggest: suggest, own: own, money: money, pct: pct, figure: figure, parseEps: parseEps, forwardPE: forwardPE, evaluate: evaluate, redFlags: redFlags,
+  return { NV: NV, EJ: EJ, CHIPS: CHIPS, NOT_FOUND: NOT_FOUND, HORIZONS: HORIZONS, XBRL_LABEL: XBRL_LABEL, LIVE_NOT_VERIFIED: LIVE_NOT_VERIFIED,
+    parseTicker: parseTicker, parseNumber: parseNumber,
+    cleanText: cleanText, suggest: suggest, own: own, money: money, pct: pct, figure: figure, parseEps: parseEps, forwardPE: forwardPE, evaluate: evaluate, evaluateLive: evaluateLive, redFlags: redFlags,
     checkRows: checkRows, parseAllocation: parseAllocation, rebalance: rebalance, portfolio: portfolio, diaryMarkdown: diaryMarkdown };
 })();
 if (typeof module !== "undefined") module.exports = QL;
@@ -2235,6 +2328,31 @@ if (typeof module !== "undefined") module.exports = QE;
   document.querySelectorAll("[data-ticker]").forEach(function (b) { b.addEventListener("click", function () { search(b.getAttribute("data-ticker")); }); });
 
   // ---------- evaluador ----------
+  // Worker de fundamentales en vivo (SPEC.md 14.8): mismo origen que el
+  // Worker de precio de Monte Carlo, ruta distinta. Solo se llama cuando el
+  // ticker escrito NO está en la lista fija de ejemplos — nunca reemplaza
+  // esa ruta, que sigue funcionando exactamente igual que antes.
+  var FUNDAMENTALS_WORKER_URL = "https://quant-lab-price-worker.katherinemauricio7.workers.dev";
+  function fetchLiveEvaluation(ticker, price) {
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timeoutId = controller ? setTimeout(function () { controller.abort(); }, 25000) : null;
+    return fetch(
+      FUNDAMENTALS_WORKER_URL + "/fundamentals?ticker=" + encodeURIComponent(ticker),
+      controller ? { signal: controller.signal } : undefined,
+    )
+      .then(function (res) {
+        if (timeoutId) clearTimeout(timeoutId);
+        return res.json().catch(function () { return null; });
+      })
+      .then(function (data) {
+        if (!data || typeof data.no_verificado !== "boolean") return { ok: false, error: QL.LIVE_NOT_VERIFIED };
+        return QL.evaluateLive({ ticker: ticker, price: String(price) }, data);
+      })
+      .catch(function () {
+        if (timeoutId) clearTimeout(timeoutId);
+        return { ok: false, error: QL.LIVE_NOT_VERIFIED };
+      });
+  }
   var countWatcher = null;
   function formatMetric(m, v) { return (m.signed && v > 0 ? "+" : "") + v.toFixed(1) + m.suffix; }
   function countUp(node, m) {
@@ -2259,7 +2377,7 @@ if (typeof module !== "undefined") module.exports = QE;
         num.setAttribute("aria-hidden", "true");
         counters.push([num, m]);
         add(card, num, el("span", "sr-only", formatMetric(m, m.value)),
-          el("span", "origen origen-" + m.layer, m.layer === "A" ? "CAPA A" : QL.EJ), el("small", "", m.note));
+          el("span", "origen origen-" + m.layer, m.layer === "A" ? "CAPA A" : m.layer === "xbrl" ? "SEC XBRL" : QL.EJ), el("small", "", m.note));
       }
       grid.appendChild(card);
     });
@@ -2304,14 +2422,14 @@ if (typeof module !== "undefined") module.exports = QE;
     box.appendChild(el("small", "", "Es una comparación para entender, no una señal de compra o venta."));
     return box;
   }
-  function runEvaluator() {
-    var res = QL.evaluate({ ticker: $("evaluator-ticker").value, price: $("evaluator-price").value, horizon: $("evaluator-horizon").value,
-      epsTrailing: $("evaluator-eps-trailing").value, epsForward: $("evaluator-eps-forward").value }, examples, cited);
-    var out = $("evaluator-result"), err = $("evaluator-error");
+  // Construye el resultado (tabla, veredicto, tesis...) para cualquier
+  // resultado "ok" de QL.evaluate o QL.evaluateLive — mismas piezas visuales
+  // para las dos rutas, para que una no se vea como "de segunda". La única
+  // diferencia real es que res.forward solo existe en la ruta de ejemplos
+  // (el P/E forward necesita un EPS de ejemplo que la ruta en vivo no usa).
+  function renderEvaluatorResult(res) {
+    var out = $("evaluator-result");
     clear(out);
-    if (!res.ok) { lastEval = null; err.textContent = res.error; err.hidden = false; syncDiary(); return; }
-    err.hidden = true;
-    lastEval = res;
     var table = el("table", "tabla stack");
     var hr = el("tr");
     ["Filtro", "Fórmula", "Valor", "Regla", "Fuente + Fecha", "Estado"].forEach(function (h) { hr.appendChild(el("th", "", h)); });
@@ -2324,7 +2442,8 @@ if (typeof module !== "undefined") module.exports = QE;
       td("Fórmula", el("code", "", f.formula));
       td("Valor", el("span", f.value === QL.NV ? "nv" : "", f.value));
       td("Regla", el("span", "", f.rule));
-      var src = td("Fuente + Fecha", el("span", "origen origen-" + f.layer, f.layer === "A" ? "CAPA A - CALCULADO" : f.layer === "ejemplo" ? QL.EJ : "NO VERIFICADO"));
+      var origenLabel = f.layer === "A" ? "CAPA A - CALCULADO" : f.layer === "xbrl" ? "SEC XBRL - CALCULADO" : f.layer === "ejemplo" ? QL.EJ : "NO VERIFICADO";
+      var src = td("Fuente + Fecha", el("span", "origen origen-" + f.layer, origenLabel));
       src.appendChild(el("small", "", "Fuente: " + f.source + " · Fecha del reporte: " + f.date));
       if (f.quote) add(src, el("blockquote", "", f.quote));
       td("Estado", el("span", "estado estado-" + (f.state === "PASA" ? "si" : f.state === "NO PASA" ? "no" : "nv"), f.state));
@@ -2344,9 +2463,56 @@ if (typeof module !== "undefined") module.exports = QE;
     var you = el("p", "tu-decides", "Tú decides.");
     var toDiary = el("a", "btn btn-ghost", "Llevar al Diario ↓");
     toDiary.href = "#diario";
-    add(out, verdict, scoreboard(res), forwardBlock(res.forward), table, fix, thesis, against, you, toDiary);
+    add(out, verdict, scoreboard(res));
+    if (res.forward) out.appendChild(forwardBlock(res.forward));
+    add(out, table, fix, thesis, against, you, toDiary);
     animate(out);
-    syncDiary();
+  }
+  function runEvaluator() {
+    var inputTicker = $("evaluator-ticker").value, inputPrice = $("evaluator-price").value;
+    var res = QL.evaluate({ ticker: inputTicker, price: inputPrice, horizon: $("evaluator-horizon").value,
+      epsTrailing: $("evaluator-eps-trailing").value, epsForward: $("evaluator-eps-forward").value }, examples, cited);
+    var out = $("evaluator-result"), err = $("evaluator-error");
+    if (res.ok) {
+      err.hidden = true;
+      lastEval = res;
+      renderEvaluatorResult(res);
+      syncDiary();
+      return;
+    }
+    var t = QL.parseTicker(inputTicker), p = QL.parseNumber(inputPrice);
+    if (res.error !== QL.NOT_FOUND || !t || p === null) {
+      lastEval = null;
+      clear(out);
+      err.textContent = res.error;
+      err.hidden = false;
+      syncDiary();
+      return;
+    }
+    // No está en la lista fija de ejemplos: antes de rendirse, se intenta
+    // con datos oficiales en vivo de la SEC (SPEC.md 14.8, Worker
+    // /fundamentals) — nunca al revés, y nunca se mezclan las dos fuentes en
+    // un mismo resultado.
+    lastEval = null;
+    err.hidden = true;
+    clear(out);
+    out.appendChild(el("p", "ql-live-status", "Buscando " + t + " con datos oficiales de la SEC (sin cita textual)..."));
+    var requestTicker = t;
+    fetchLiveEvaluation(t, p).then(function (liveRes) {
+      // El usuario pudo cambiar de ticker mientras se esperaba la respuesta.
+      if (QL.parseTicker($("evaluator-ticker").value) !== requestTicker) return;
+      if (!liveRes.ok) {
+        clear(out);
+        lastEval = null;
+        err.textContent = liveRes.error;
+        err.hidden = false;
+        syncDiary();
+        return;
+      }
+      lastEval = liveRes;
+      renderEvaluatorResult(liveRes);
+      syncDiary();
+    });
   }
   $("evaluator-form-btn").addEventListener("click", runEvaluator);
   ["evaluator-ticker", "evaluator-price"].forEach(function (id) {

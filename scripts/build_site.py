@@ -35,10 +35,14 @@ PAGES = [  # archivo, nombre, secciones propias, línea del cuadro de Inicio
 ]
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self' data:; "
        "frame-src https://www.tradingview-widget.com; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'")
-# Único backend del sitio (SPEC.md 14.3/14.6): solo la página Monte Carlo necesita
-# llamarlo, así que es la única con connect-src — el resto sigue en default-src 'none'.
+# Único backend del sitio (SPEC.md 14.3/14.6/14.8): Monte Carlo lo llama en
+# /price, Evaluar en /fundamentals (mismo origen, rutas distintas) — esas dos
+# páginas son las únicas con connect-src, el resto sigue en default-src 'none'.
 MC_WORKER_URL = "https://quant-lab-price-worker.katherinemauricio7.workers.dev"
-CSP_MONTE_CARLO = CSP.replace("font-src 'self' data:;", f"font-src 'self' data:; connect-src {MC_WORKER_URL};")
+CSP_WORKER = CSP.replace("font-src 'self' data:;", f"font-src 'self' data:; connect-src {MC_WORKER_URL};")
+CSP_MONTE_CARLO = CSP_WORKER
+CSP_EVALUAR = CSP_WORKER
+PAGES_WITH_WORKER = ("monte-carlo", "evaluar")
 
 
 ICONS = {
@@ -154,17 +158,20 @@ def main() -> None:
             "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n"
         )
     _mc_comment = (
-        "# Única página que llama al Worker de precio en vivo (SPEC.md 14.3): el resto\n"
-        "# del sitio sigue en default-src 'none' sin connect-src, igual que siempre.\n"
-        "# Cloudflare Pages redirige /monte-carlo.html -> /monte-carlo (sin extensión,\n"
+        "# Únicas páginas que llaman al Worker (SPEC.md 14.3 Monte Carlo /price,\n"
+        "# 14.8 Evaluar /fundamentals): el resto del sitio sigue en default-src 'none'\n"
+        "# sin connect-src, igual que siempre. Cloudflare Pages redirige\n"
+        "# /monte-carlo.html -> /monte-carlo y /evaluar.html -> /evaluar (sin extensión,\n"
         "# comportamiento propio de Pages); la regla de _headers solo aplica a la ruta\n"
-        "# final, así que se repite para las dos para no perder la cabecera.\n"
+        "# final, así que se repite para las dos de cada página para no perder la cabecera.\n"
     )
     (OUT / "_headers").write_text(
         _headers_block("/*", CSP) + "\n"
         + _mc_comment + "\n"
         + _headers_block("/monte-carlo", CSP_MONTE_CARLO, override_csp=True) + "\n"
-        + _headers_block("/monte-carlo.html", CSP_MONTE_CARLO, override_csp=True),
+        + _headers_block("/monte-carlo.html", CSP_MONTE_CARLO, override_csp=True) + "\n"
+        + _headers_block("/evaluar", CSP_EVALUAR, override_csp=True) + "\n"
+        + _headers_block("/evaluar.html", CSP_EVALUAR, override_csp=True),
         encoding="utf-8")
 
     for name, title, own, _ in PAGES:
@@ -212,7 +219,7 @@ def main() -> None:
             top += f"{visible}{extra}<div hidden>{hidden}</div>"
         page = page[:a] + inner + page[b:]
         page = page.replace("<!--HERO-->", top).replace("<!--FOOT-->", footer())
-        html = (head_of(title, CSP_MONTE_CARLO if name == "monte-carlo" else CSP) + f'<body data-page="{name}">\n' + header(name) + page
+        html = (head_of(title, CSP_WORKER if name in PAGES_WITH_WORKER else CSP) + f'<body data-page="{name}">\n' + header(name) + page
                 + '<script src="lab-app.js"></script>\n</body>\n</html>\n')
         (OUT / f"{name}.html").write_text(html, encoding="utf-8")
 
