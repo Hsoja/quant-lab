@@ -177,5 +177,173 @@
       "flujo_operativo": 103,
       "utilidad_neta": 100
     }
+  },
+  "AMZN": {
+    "ticker": "AMZN",
+    "nombre": "Amazon.com, Inc.",
+    "sector": "Comercio electrónico / Nube",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 220.0,
+    "banda_valor_justo_alta": 320.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 274,
+    "eps_ejemplo": 7.2,
+    "mu_ejemplo": 0.15,
+    "sigma_ejemplo": 0.32,
+    "banderas": {
+      "crec_cxc": 14,
+      "crec_ingresos": 11,
+      "crec_deuda": 5,
+      "flujo_operativo": 120,
+      "utilidad_neta": 100
+    }
+  },
+  "GOOGL": {
+    "ticker": "GOOGL",
+    "nombre": "Alphabet Inc. (Clase A)",
+    "sector": "Tecnología / Publicidad",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 230.0,
+    "banda_valor_justo_alta": 330.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 286,
+    "eps_ejemplo": 10.8,
+    "mu_ejemplo": 0.12,
+    "sigma_ejemplo": 0.28,
+    "banderas": {
+      "crec_cxc": 10,
+      "crec_ingresos": 13,
+      "crec_deuda": 3,
+      "flujo_operativo": 122,
+      "utilidad_neta": 100
+    }
+  },
+  "TSLA": {
+    "ticker": "TSLA",
+    "nombre": "Tesla, Inc.",
+    "sector": "Automotriz / Energía",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 180.0,
+    "banda_valor_justo_alta": 280.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 384,
+    "eps_ejemplo": 1.1,
+    "mu_ejemplo": 0.2,
+    "sigma_ejemplo": 0.55,
+    "banderas": {
+      "crec_cxc": 20,
+      "crec_ingresos": 8,
+      "crec_deuda": 15,
+      "flujo_operativo": 85,
+      "utilidad_neta": 100
+    }
+  },
+  "V": {
+    "ticker": "V",
+    "nombre": "Visa Inc.",
+    "sector": "Servicios financieros",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 380.0,
+    "banda_valor_justo_alta": 480.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 447,
+    "eps_ejemplo": 10.5,
+    "mu_ejemplo": 0.13,
+    "sigma_ejemplo": 0.22,
+    "banderas": {
+      "crec_cxc": 6,
+      "crec_ingresos": 10,
+      "crec_deuda": 4,
+      "flujo_operativo": 112,
+      "utilidad_neta": 100
+    }
+  },
+  "WMT": {
+    "ticker": "WMT",
+    "nombre": "Walmart Inc.",
+    "sector": "Comercio minorista",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 90.0,
+    "banda_valor_justo_alta": 140.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 125,
+    "eps_ejemplo": 2.7,
+    "mu_ejemplo": 0.08,
+    "sigma_ejemplo": 0.18,
+    "banderas": {
+      "crec_cxc": 4,
+      "crec_ingresos": 5,
+      "crec_deuda": 3,
+      "flujo_operativo": 108,
+      "utilidad_neta": 100
+    }
+  },
+  "KO": {
+    "ticker": "KO",
+    "nombre": "The Coca-Cola Company",
+    "sector": "Consumo básico",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 55.0,
+    "banda_valor_justo_alta": 90.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 95,
+    "eps_ejemplo": 3.0,
+    "mu_ejemplo": 0.06,
+    "sigma_ejemplo": 0.15,
+    "banderas": {
+      "crec_cxc": 3,
+      "crec_ingresos": 4,
+      "crec_deuda": 5,
+      "flujo_operativo": 104,
+      "utilidad_neta": 100
+    }
+  },
+  "JNJ": {
+    "ticker": "JNJ",
+    "nombre": "Johnson & Johnson",
+    "sector": "Salud / Farmacéutica",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 140.0,
+    "banda_valor_justo_alta": 220.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 260,
+    "eps_ejemplo": 11.0,
+    "mu_ejemplo": 0.07,
+    "sigma_ejemplo": 0.16,
+    "banderas": {
+      "crec_cxc": 5,
+      "crec_ingresos": 6,
+      "crec_deuda": 4,
+      "flujo_operativo": 106,
+      "utilidad_neta": 100
+    }
+  },
+  "GOOG": {
+    "ticker": "GOOG",
+    "nombre": "Alphabet Inc. (Clase C)",
+    "sector": "Tecnología / Publicidad",
+    "tipo_activo": "Acción",
+    "banda_valor_justo_baja": 230.0,
+    "banda_valor_justo_alta": 330.0,
+    "horizonte_minimo_anios": 1,
+    "fuente": "EJEMPLO - NO VERIFICADO",
+    "precio_ejemplo": 282,
+    "eps_ejemplo": 10.8,
+    "mu_ejemplo": 0.12,
+    "sigma_ejemplo": 0.28,
+    "banderas": {
+      "crec_cxc": 10,
+      "crec_ingresos": 13,
+      "crec_deuda": 3,
+      "flujo_operativo": 122,
+      "utilidad_neta": 100
+    }
   }
 }

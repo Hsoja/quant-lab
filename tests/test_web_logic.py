@@ -50,7 +50,7 @@ def test_invalid_input_is_not_calculated(ticker, price, horizon):
 
 
 def test_unknown_ticker_and_prototype_names_are_not_invented():
-    for ticker in ("TSLA", "VALUE"):
+    for ticker in ("XOM", "VALUE"):
         r = _run(f"QL.evaluate({{ticker:'{ticker}',price:'10',horizon:'1'}},ex,cited)")
         assert not r["ok"] and r["error"].startswith("Empresa de ejemplo no encontrada.")
 
