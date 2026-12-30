@@ -11,7 +11,9 @@ invalidate it — never a buy/sell signal. Built so anyone can use it with any n
 that files with the SEC (banks are out of scope: EBITDA and EV/EBITDA don't apply to them in any
 meaningful way).
 
-Full rules and decisions live in [`SPEC.md`](SPEC.md). The threat model for each piece lives in
+A map of how the pieces of this repo connect, what runs where, and how to test each one
+separately: [`ARCHITECTURE.md`](ARCHITECTURE.md). Full rules and decisions live in
+[`SPEC.md`](SPEC.md). The threat model for each piece lives in
 [`docs/SECURITY.md`](docs/SECURITY.md). Security audit results: [`SECURITY_REPORT.md`](SECURITY_REPORT.md).
 
 **Live demo page:** https://hsoja.github.io/quant-lab/ — a static report generated from public
