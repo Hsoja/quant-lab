@@ -20,6 +20,17 @@ sin `Bash` no pudo re-ejecutar los escáneres (pytest, npm test/audit, gitleaks,
 pip-audit) — esos resultados siguen siendo los de esta auditoría, no una confirmación doble. Encontró
 un hallazgo propio, de severidad baja (QL-8, ver tabla de hallazgos), que ya se corrigió.
 
+**Actualización (2026-12-30, después del primer veredicto):** Katherine pidió una revisión externa
+adicional de esta misma rama antes de aprobarla. Esa revisión encontró dos problemas reales nuevos,
+no detectados por esta auditoría ni por el subagente `reviewer`: **QL-9** (la respuesta XBRL de la
+SEC puede traer el mismo concepto en más de una unidad, y `parseConceptEntries` las aplanaba todas
+juntas) y **QL-10** (cuando el dato de "deuda" en realidad venía de `Liabilities`, el Evaluador lo
+presentaba como "Deuda" sin distinguirlo claramente de pasivos totales). También señaló que
+`docs/SECURITY.md` ya no describía correctamente dónde vive `EDGAR_CONTACT`, y que la promesa
+"cualquier ticker" necesitaba precisarse. Los cuatro puntos se corrigieron en el commit `76aeeb2`
+(ver tabla de hallazgos abajo) — verificado de nuevo: 332 passed/1 skipped, 4/4 suites del worker,
+gitleaks sin hallazgos.
+
 ## Qué se auditó
 
 Un nuevo endpoint `GET /fundamentals?ticker=...` en el mismo Worker de Cloudflare que ya sirve
@@ -105,15 +116,19 @@ archivos). Casos relevantes sí probados:
 | --- | --- | --- | --- |
 | QL-7 | 🟡 Media (cerrado en esta misma rama) | `worker/src/index.js` | **Corregido durante esta auditoría, antes de reportar.** El primer borrador tenía un correo de ejemplo del dominio del proyecto hardcodeado en `EDGAR_USER_AGENT`, en el código fuente. `tests/test_privacy.py::test_no_personal_data_in_tracked_files` lo detectó al correr la suite completa. Se corrigió moviendo el contacto a `env.EDGAR_CONTACT` (secret de Cloudflare, nunca en el repo), con una función `edgarUserAgent(env)` que, si falta, hace que `/fundamentals` responda "no verificado" sin llamar nunca a la SEC. Verificado: la suite completa vuelve a pasar; ningún archivo versionado contiene ya ese correo (confirmado por la misma prueba de privacidad, que no permite valores reales de ese tipo ni siquiera citados como ejemplo). |
 | QL-8 | 🔵 Baja (cerrado) | `worker/src/index.js` | **Encontrado por el subagente `reviewer` independiente, corregido de inmediato.** Cuando `/fundamentals` no podía verificar nada (sin CIK, o falta `EDGAR_CONTACT`), el cuerpo de la respuesta igual ponía `oficial: true`. No era explotable — el frontend (`evaluateLive`) corta antes de leer ese campo si `no_verificado` es `true` — pero era una inconsistencia en el contrato de la API para cualquier consumidor futuro que no revisara `no_verificado` primero. Corregido: `oficial` ahora es `false` en ambos casos (`!noVerificado` en la respuesta normal, `false` en la respuesta temprana sin contacto configurado). Verificado: `npm test` (worker) sigue en verde tras el cambio. |
+| QL-9 | 🟡 Media (cerrado, commit `76aeeb2`) | `worker/src/edgar_source.js` | **Encontrado por revisión externa, corregido de inmediato.** `parseConceptEntries` aplanaba todas las unidades de la respuesta `companyconcept` de la SEC juntas (ej. USD y USD/shares bajo el mismo concepto), sin garantizar que no se mezclaran. Corregido: ahora solo lee la unidad esperada por cifra (`FIGURE_UNITS`: USD para todo salvo `eps_diluted`, que es USD/shares); si la unidad esperada no viene en la respuesta, esa cifra queda sin datos, nunca se usa otra unidad como reemplazo. Prueba dedicada en `worker/test/edgar_source.test.js`. Verificado: `npm test` (worker) en verde. |
+| QL-10 | 🟡 Media (cerrado, commit `76aeeb2`) | `report/web/logic.js` | **Encontrado por revisión externa, corregido de inmediato.** Cuando el dato de "deuda" venía en realidad de `Liabilities` (pasivos totales, último recurso de `edgar_source.js` cuando la empresa no reporta deuda financiera por separado), el filtro del Evaluador se seguía llamando "Deuda sube mucho más rápido que ingresos" — el concepto real solo aparecía entre paréntesis en la fuente, fácil de pasar por alto. Corregido: el nombre del filtro mismo ahora dice "Pasivos totales suben mucho más rápido que ingresos (no es deuda financiera)" cuando ese es el caso, y mantiene "Deuda..." sin cambio cuando el dato sí es deuda financiera real. Dos pruebas nuevas en `tests/test_web_logic.py` cubren ambos casos. |
 | — | — | `.env.example` | **No verificado** (ver tabla de herramientas arriba) — limitación del entorno de esta sesión, no un hallazgo de código. Excluido del commit. |
 | — | — | OWASP ZAP contra `/fundamentals` | **Pendiente, no bloquea esta rama.** Nada está desplegado todavía; se debe correr antes de publicar de verdad, igual que se hizo para `/price`. |
 
 ## Riesgos residuales
 
 - El tag `Liabilities` como último recurso para "deuda" (cuando ninguna empresa reporta un tag más
-  específico) no es deuda en sentido estricto — está documentado en el propio código y en SPEC.md,
-  y la respuesta siempre incluye qué `concepto` se usó realmente, así que nunca se presenta como más
-  preciso de lo que es.
+  específico) no es deuda en sentido estricto. Tras QL-10, esto ya no depende de que alguien lea la
+  letra chica: el propio nombre del filtro que ve la persona dice "pasivos totales... no es deuda
+  financiera" cuando ese es el caso. Queda como riesgo residual solo en el sentido de que sigue
+  siendo el mejor dato disponible cuando la empresa no separa su deuda financiera — nunca se oculta
+  cuál es.
 - La Capa XBRL nunca tiene la frase exacta citada del 10-K (por diseño, ver SPEC.md §14.8) — está
   etiquetada sin ambigüedad como "sin cita textual", nunca como Capa A.
 - `EDGAR_CONTACT` sigue sin configurarse como secret real de Cloudflare (no se puede hacer desde
@@ -121,9 +136,11 @@ archivos). Casos relevantes sí probados:
 
 ## Veredicto
 
-🟡 **Aprobado con riesgos** — sin secretos expuestos en el código final (el único hallazgo, QL-7, se
-corrigió antes de este reporte), sin pruebas fallando, sin hallazgos altos en ningún escáner. Quedan
-dos pendientes explícitos antes de desplegar de verdad (no antes de que Katherine revise el código):
-correr ZAP contra el endpoint ya desplegado, y que ella configure `EDGAR_CONTACT` como secret real
-de Cloudflare. Nada de esto se fusiona ni se despliega en esta sesión — queda en la rama
-`feat/evaluador-cualquier-ticker-xbrl`, sin empujar, para que Katherine decida.
+🟡 **Aprobado con riesgos** — sin secretos expuestos en el código final, sin pruebas fallando, sin
+hallazgos altos en ningún escáner. Cuatro hallazgos encontrados en total entre esta auditoría, el
+subagente `reviewer` y una revisión externa posterior (QL-7, QL-8, QL-9, QL-10), los cuatro
+**cerrados** antes de este veredicto, con prueba dedicada cada uno. Quedan dos pendientes explícitos
+antes de desplegar de verdad (no antes de que Katherine revise el código): correr ZAP contra el
+endpoint ya desplegado, y que ella configure `EDGAR_CONTACT` como secret real de Cloudflare. Nada de
+esto se fusiona ni se despliega en esta sesión — queda en la rama `feat/evaluador-cualquier-ticker-xbrl`
+(commit `76aeeb2`), sin empujar, para que Katherine decida.
