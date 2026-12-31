@@ -62,6 +62,51 @@ async function main() {
     "RateLimitedError sigue siendo un FetchLimitError (código que solo conoce el tipo genérico lo sigue atrapando)",
   );
 
+  // QL-14: con retryOn429Ms, un 429 seguido de un 200 se recupera solo, sin
+  // que quien llama vea ningún error — absorbe un pico transitorio.
+  await withFetch(
+    (() => {
+      let calls = 0;
+      return async () => {
+        calls += 1;
+        return calls === 1 ? new Response(null, { status: 429 }) : new Response("segundo intento");
+      };
+    })(),
+    async () => {
+      const text = await fetchTextWithLimits("https://api.example.com/x", {
+        allowedHosts: ALLOWED,
+        retryOn429Ms: 1,
+      });
+      assert.equal(text, "segundo intento", "un solo reintento tras 429 recupera el dato");
+    },
+  );
+
+  // Sin retryOn429Ms (el caso de /price, por ejemplo), un 429 sigue fallando
+  // al primer intento: el comportamiento de quien no pide el parámetro no cambia.
+  await withFetch(
+    async () => new Response(null, { status: 429 }),
+    async () => {
+      await assert.rejects(
+        fetchTextWithLimits("https://api.example.com/x", { allowedHosts: ALLOWED }),
+        RateLimitedError,
+        "sin retryOn429Ms, un 429 sigue sin reintentarse",
+      );
+    },
+  );
+
+  // Con retryOn429Ms, dos 429 seguidos (el reintento también falla) siguen
+  // lanzando RateLimitedError — es un solo reintento, no un bucle.
+  await withFetch(
+    async () => new Response(null, { status: 429 }),
+    async () => {
+      await assert.rejects(
+        fetchTextWithLimits("https://api.example.com/x", { allowedHosts: ALLOWED, retryOn429Ms: 1 }),
+        RateLimitedError,
+        "si el reintento también es 429, se propaga igual que antes",
+      );
+    },
+  );
+
   // Redirección a un host fuera de la lista: nunca se sigue a ciegas.
   await withFetch(
     async (url) => {

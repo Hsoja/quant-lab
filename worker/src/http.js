@@ -20,14 +20,25 @@ class FetchLimitError extends Error {}
  * siguiente candidato, cachear "no verificado") — ver QL-13. */
 class RateLimitedError extends FetchLimitError {}
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 /**
  * Descarga `url` como texto, validando lista blanca en la URL inicial y en
  * cada redirección (nunca confía en que el servidor remoto elija el
  * destino), con timeout y tope de bytes. Lanza FetchLimitError si algo no
  * cumple un límite; quien llama debe tratar eso como "no verificado",
  * nunca como una razón para inventar un valor.
+ *
+ * `retryOn429Ms` (opcional): si la fuente responde 429, espera ese tiempo y
+ * reintenta **una sola vez** la misma URL antes de lanzar RateLimitedError —
+ * para absorber un pico transitorio sin exponer el error al usuario en el
+ * caso común (QL-14). No consume el presupuesto de redirecciones
+ * (MAX_REDIRECTS), y sin este parámetro el comportamiento no cambia: quien
+ * no lo pide (p. ej. /price) sigue fallando al primer 429, igual que antes.
  */
-async function fetchTextWithLimits(url, { allowedHosts, headers = {} } = {}) {
+async function fetchTextWithLimits(url, { allowedHosts, headers = {}, retryOn429Ms = null } = {}) {
   // `allowedHosts` puede listar más de un host (Twelve Data y Yahoo
   // comparten el mismo conjunto). Si una redirección cambia de host —
   // aunque el nuevo también esté en la lista blanca — un `Authorization`
@@ -45,26 +56,11 @@ async function fetchTextWithLimits(url, { allowedHosts, headers = {} } = {}) {
     const hopHeaders =
       new URL(currentUrl).hostname === originalHost ? headers : withoutAuthorization(headers);
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-    let response;
-    try {
-      response = await fetch(currentUrl, {
-        headers: hopHeaders,
-        redirect: "manual",
-        signal: controller.signal,
-      });
-    } catch (err) {
-      // No se interpola err.message: en algunos entornos de `fetch` un error
-      // de red incluye la URL completa de la petición, y esta función no
-      // sabe si `headers` trae una credencial (ver TWELVE_DATA_AUTH_HEADER
-      // en price_source.js). Solo una categoría estable, nunca el texto
-      // original del error. (err.cause?.code existe en Node/undici, pero no
-      // está garantizado en el runtime real de Workers, así que no se usa.)
-      const categoria = err && err.name === "AbortError" ? "timeout" : "error_de_red";
-      throw new FetchLimitError(`No se pudo contactar la fuente (${categoria})`);
-    } finally {
-      clearTimeout(timeout);
+    let response = await fetchOnce(currentUrl, hopHeaders);
+
+    if (response.status === 429 && retryOn429Ms) {
+      await sleep(retryOn429Ms);
+      response = await fetchOnce(currentUrl, hopHeaders);
     }
 
     if ([301, 302, 303, 307, 308].includes(response.status)) {
@@ -99,6 +95,25 @@ async function fetchTextWithLimits(url, { allowedHosts, headers = {} } = {}) {
     return new TextDecoder("utf-8").decode(concatChunks(chunks, total));
   }
   throw new FetchLimitError("Demasiadas redirecciones");
+}
+
+async function fetchOnce(url, headers) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(url, { headers, redirect: "manual", signal: controller.signal });
+  } catch (err) {
+    // No se interpola err.message: en algunos entornos de `fetch` un error
+    // de red incluye la URL completa de la petición, y esta función no
+    // sabe si `headers` trae una credencial (ver TWELVE_DATA_AUTH_HEADER
+    // en price_source.js). Solo una categoría estable, nunca el texto
+    // original del error. (err.cause?.code existe en Node/undici, pero no
+    // está garantizado en el runtime real de Workers, así que no se usa.)
+    const categoria = err && err.name === "AbortError" ? "timeout" : "error_de_red";
+    throw new FetchLimitError(`No se pudo contactar la fuente (${categoria})`);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function withoutAuthorization(headers) {

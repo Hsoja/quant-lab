@@ -41,6 +41,16 @@ todavía. Corregido en esta misma ronda (ver tabla de hallazgos). También se ag
 prueba explícita para 10-K/A (ya se excluían por diseño, pero no había prueba dedicada) y para
 tickers duplicados en el archivo de la SEC.
 
+**Tercera ronda (mismo día, revisión de un programador senior sobre esta misma rama ya
+corregida):** encontró el trabajo "bien acotado" y dio 4 puntos, tres operativos (confirmar
+`.env.example` en limpio, configurar `EDGAR_CONTACT` como secret real, correr ZAP contra
+`/fundamentals` ya desplegado) que siguen siendo de Katherine — ninguno se puede hacer desde esta
+sesión (el primero, por el mismo bloqueo del sandbox ya documentado; los otros dos, porque dependen
+de la cuenta de Cloudflare de Katherine y de un despliegue real, respectivamente) — y uno de código:
+**QL-14**, ver tabla de hallazgos. El cuarto punto (alinear la tabla de resultados con el estado
+final una vez desplegado y con ZAP en verde) queda explícitamente pendiente de ese despliegue, no
+de esta revisión; no se adelanta aquí para no afirmar un estado que todavía no existe.
+
 ## Qué se auditó
 
 Un nuevo endpoint `GET /fundamentals?ticker=...` en el mismo Worker de Cloudflare que ya sirve
@@ -136,6 +146,7 @@ archivos). Casos relevantes sí probados:
 | QL-11 | 🟡 Media (cerrado, segunda ronda) | `report/web/logic.js` | **Encontrado al seguir el checklist de pruebas de la revisión externa ("no combinar periodos incompatibles").** El margen neto, el flujo de caja frente a utilidad, y las diferencias de crecimiento de cuentas por cobrar y deuda vs. ingresos combinaban dos conceptos XBRL distintos (ej. ingresos y utilidad neta) sin comprobar que su periodo fiscal más reciente fuera el mismo — si un concepto se reportó en un filing distinto al de otro, se habría mezclado un año con otro sin aviso. Corregido: dos funciones nuevas (`latestPeriodsAlign`, `growthPeriodsAlign`) exigen que las fechas de fin de periodo coincidan antes de combinar cualquier par de cifras; si no coinciden, ese filtro queda "no verificado" en vez de calcular algo con fechas mezcladas. Tres pruebas nuevas en `tests/test_web_logic.py`. |
 | QL-12 | 🔵 Baja (cerrado, commit `9db54be`) | `README.md` | **Encontrado por una tercera revisión externa** (alcance: solo `SECURITY_REPORT.md`, `README.md`, `ARCHITECTURE.md`, sin leer el código). README.md citaba "SECURITY_REPORT.md, finding QL-5" para el piso de Python 3.9+. Ninguna parte de la cita era correcta: `SECURITY_REPORT.md` no tiene tabla de hallazgos (apunta a `docs/` por diseño), y el QL-5 real (`docs/auditoria-2026-12-29-nocturna.md`) es sobre cobertura de ZAP en CI, sin relación con Python. Esa misma auditoría marca el tema de Python 3.8 como "No es un hallazgo — descartado". Corregido: la razón real (pytest/anyio ya no soportan 3.8), sin cita falsa. La misma revisión señaló que README.md parecía contradecir su propia CSP ("no external scripts") al mencionar el ticker de TradingView sin aclarar que entra por una excepción `frame-src` como `<iframe sandbox>` — ya aclarado en el mismo commit. El "riesgo medio-alto" que esa revisión reportó sobre el Worker (sin caché, sin rate limiting, sin validación de ticker, CORS abierto) resultó ser un artefacto de alcance: los cuatro controles ya existen en el código (`TICKER_PATTERN`, caché vía Cache API, `PRICE_RATE_LIMITER`/`FUNDAMENTALS_RATE_LIMITER`, `ALLOWED_ORIGINS`) — esa revisión no leyó `worker/src/index.js` ni `worker/README.md`. Sin cambio de código ahí; se agregó un resumen de esos controles directamente en `ARCHITECTURE.md` para que no vuelva a pasar desapercibido. |
 | QL-13 | 🔴 Media-Alta (cerrado, commit `2f64cf2`) | `worker/src/http.js`, `worker/src/index.js` | **Encontrado por una cuarta revisión externa** (meta-revisión del propio reporte de auditoría). Un 429 de la SEC (límite de tasa) se trataba igual que "este tag no existe" en `fetchTextWithLimits`/`fetchFigureForConcepts`: se seguía probando el siguiente candidato (hasta 6 más por cifra, agravando el límite de tasa ya aplicado), y si todas las cifras terminaban en `null` por esto, ese "no verificado" se cacheaba 60 s y se servía a cualquiera que preguntara por ese ticker en esa ventana — un límite de tasa transitorio se disfrazaba de "la empresa no reporta este dato". Corregido: nueva clase `RateLimitedError` (subclase de `FetchLimitError`, así que el código que solo conoce el tipo genérico lo sigue atrapando) para un 429 específicamente; `fetchFigureForConcepts` y `resolveCik` ahora la propagan de inmediato en vez de probar más candidatos o devolver `null`; `/fundamentals` responde `503 { retryable: true }` sin cachear nada en ese caso. Prueba dedicada en `worker/test/http.test.js` (confirma que un 429 lanza `RateLimitedError`, no `FetchLimitError` genérico). La misma revisión señaló otros dos puntos que resultaron ya estar cubiertos en el código (caché de 24 h + rate limiter + caché negativo de 60 s para `company_tickers.json`; filtro de duración de periodo 340-386 días en `latestTwoAnnualValues` para años fiscales irregulares) — no era un hallazgo real, solo alcance (no leyó `worker/src/edgar_source.js` ni `worker/src/index.js`). También propuso reemplazar las ~12 llamadas por una sola a `companyfacts`: evaluado y descartado por ahora — ese endpoint suele pesar varios MB para empresas grandes, más que `MAX_RESPONSE_BYTES` (2 MB) del Worker, así que cambiarlo haría fallar justo a las empresas más consultadas; queda documentado como mejora futura, no implementada. |
+| QL-14 | 🟢 Mejora de disponibilidad/observabilidad (cerrado) | `worker/src/http.js`, `worker/src/index.js` | **Sugerido por la tercera revisión externa (programador senior).** El manejo de 429 de QL-13 (responder 503 de inmediato, sin cachear) quedaba documentado como "correcto pero mejorable": absorbía cero picos transitorios de la propia SEC. Agregado: (1) `fetchTextWithLimits` acepta un parámetro opcional `retryOn429Ms` — si la fuente responde 429, espera ese tiempo y reintenta la misma URL **una sola vez** antes de lanzar `RateLimitedError`; sin este parámetro (el caso de `/price`, que no lo pide) el comportamiento no cambia. Las dos llamadas a EDGAR en `index.js` (lista de tickers y cada candidato de cifra) ahora lo piden, con 400 ms de espera. (2) Si el reintento también falla, antes de responder 503 se emite `console.info(JSON.stringify({ event: "edgar_rate_limited", status: 503 }))` — sin ticker ni IP — visible en Cloudflare Logs. Tres pruebas nuevas en `worker/test/http.test.js`: el reintento recupera un 429→200, sin el parámetro un 429 sigue sin reintentarse (no cambia /price), y con el parámetro dos 429 seguidos siguen propagando `RateLimitedError` (un solo reintento, no un bucle). Verificado: `npm test` (worker, 4/4 suites), `npm audit` (0), `gitleaks dir worker/` (sin hallazgos), `semgrep p/javascript` sobre los 3 archivos tocados (0 hallazgos), `pytest tests/` (335 passed, 1 skipped, 1 bloqueado por el mismo límite del sandbox sobre `.env.example` que ya documentaba QL anterior — no es una regresión de este cambio, que no tocó ningún archivo Python). |
 | — | — | `.env.example` | **No verificado** (ver tabla de herramientas arriba) — limitación del entorno de esta sesión, no un hallazgo de código. Excluido del commit. |
 | — | — | OWASP ZAP contra `/fundamentals` | **Pendiente, no bloquea esta rama.** Nada está desplegado todavía; se debe correr antes de publicar de verdad, igual que se hizo para `/price`. |
 
@@ -176,17 +187,19 @@ tenían test dedicado de desalineación. Cerrado: test agregado para deuda vs. i
   una empresa que reporte una cifra solo bajo su propia extensión de taxonomía no aparecerá (la
   cifra queda `null`, nunca un error engañoso) — documentado en SPEC.md §14.8. (El otro punto
   aceptado anteriormente, el manejo de 429, ya no es un riesgo residual: se corrigió como QL-13.)
-- Reintento con backoff ante un 429 (en vez de solo responder 503 de inmediato) queda sin
-  implementar — es una mejora de disponibilidad, no de seguridad ni de exactitud del dato, y
-  alargaría cada consulta.
+- Reintento con backoff ante un 429 ya no es un riesgo residual: implementado como QL-14 (un solo
+  reintento, 400 ms, solo para EDGAR). Un segundo 429 seguido del reintento sigue respondiendo 503
+  de inmediato, igual que antes.
 
 ## Veredicto
 
-🟡 **Aprobado con riesgos** — sin secretos expuestos en el código final, sin pruebas fallando, sin
-hallazgos altos en ningún escáner. Siete hallazgos encontrados en total entre esta auditoría, el
-subagente `reviewer` y cuatro rondas de revisión externa (QL-7 a QL-13), los
-siete **cerrados** antes de este veredicto, con prueba o verificación dedicada cada uno. Quedan dos pendientes explícitos
-antes de desplegar de verdad (no antes de que Katherine revise el código): correr ZAP contra el
-endpoint ya desplegado, y que ella configure `EDGAR_CONTACT` como secret real de Cloudflare. Nada de
-esto se fusiona ni se despliega en esta sesión — queda en la rama `feat/evaluador-cualquier-ticker-xbrl`,
-sin empujar y sin PR, para que Katherine decida.
+🟡 **Aprobado con riesgos** — sin secretos expuestos en el código final, sin pruebas fallando (fuera
+del límite ya documentado del sandbox sobre `.env.example`), sin hallazgos altos en ningún escáner.
+Ocho hallazgos/mejoras en total entre esta auditoría, el subagente `reviewer` y cinco rondas de
+revisión externa (QL-7 a QL-14), los ocho **cerrados** antes de este veredicto, con prueba o
+verificación dedicada cada uno. Quedan dos pendientes explícitos antes de desplegar de verdad (no
+antes de que Katherine revise el código): correr ZAP contra el endpoint ya desplegado, y que ella
+configure `EDGAR_CONTACT` como secret real de Cloudflare — más un tercero puramente documental:
+actualizar la tabla de resultados de este archivo con el estado final una vez que ambos ocurran.
+Nada de esto se fusiona ni se despliega en esta sesión — queda en la rama
+`feat/evaluador-cualquier-ticker-xbrl`, sin empujar y sin PR, para que Katherine decida.

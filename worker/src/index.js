@@ -69,6 +69,10 @@ const FUNDAMENTALS_CACHE_TTL_FAIL_SECONDS = 60;
 // aparte evita volver a descargarlo en cada ticker distinto que alguien
 // busque.
 const COMPANY_TICKERS_CACHE_TTL_SECONDS = 24 * 60 * 60;
+// QL-14: un reintento corto ante un 429 de la SEC absorbe picos transitorios
+// sin exponer el error al usuario en el caso común — ver retryOn429Ms en
+// http.js. Nunca se aplica a /price (Twelve Data/Yahoo no piden esto).
+const EDGAR_429_RETRY_DELAY_MS = 400;
 
 function corsHeaders(origin) {
   const headers = { Vary: "Origin" };
@@ -180,7 +184,11 @@ async function fetchCompanyTickersText(ctx, headers) {
   }
   if (cached) return await cached.text();
 
-  const text = await fetchTextWithLimits(COMPANY_TICKERS_URL, { allowedHosts: EDGAR_HOSTS, headers });
+  const text = await fetchTextWithLimits(COMPANY_TICKERS_URL, {
+    allowedHosts: EDGAR_HOSTS,
+    headers,
+    retryOn429Ms: EDGAR_429_RETRY_DELAY_MS,
+  });
   if (ctx && typeof ctx.waitUntil === "function") {
     const toCache = new Response(text, {
       headers: {
@@ -226,7 +234,11 @@ async function fetchFigureForConcepts(cik10, candidates, expectedUnit, headers) 
   for (const concept of candidates) {
     let text;
     try {
-      text = await fetchTextWithLimits(COMPANY_CONCEPT_URL(cik10, concept), { allowedHosts: EDGAR_HOSTS, headers });
+      text = await fetchTextWithLimits(COMPANY_CONCEPT_URL(cik10, concept), {
+        allowedHosts: EDGAR_HOSTS,
+        headers,
+        retryOn429Ms: EDGAR_429_RETRY_DELAY_MS,
+      });
     } catch (err) {
       if (err instanceof RateLimitedError) throw err;
       if (err instanceof FetchLimitError) continue;
@@ -313,6 +325,10 @@ async function handleFundamentalsRequest(ticker, request, env, ctx, origin) {
     // se responde 503 sin cachear (jsonResponse no cachea sin cacheSeconds),
     // para que la próxima solicitud vuelva a intentarlo, no repita el mismo
     // "no verificado" guardado durante un minuto.
+    // QL-14: esto es después de que el reintento corto (EDGAR_429_RETRY_DELAY_MS,
+    // ver http.js) ya falló también — sin ticker ni IP, para ver en Cloudflare
+    // Logs si la SEC empieza a limitar seguido.
+    console.info(JSON.stringify({ event: "edgar_rate_limited", status: 503 }));
     return jsonResponse(
       {
         error: "La SEC está limitando las solicitudes ahora mismo; intenta de nuevo en un momento.",
