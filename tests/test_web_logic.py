@@ -230,6 +230,19 @@ def test_evaluate_live_never_combines_operating_cash_flow_from_misaligned_period
     assert flujo_filter["state"] == "NO VERIFICADO" and flujo_filter["value"] == "no verificado"
 
 
+def test_evaluate_live_never_combines_debt_growth_from_misaligned_periods():
+    # Mismo caso que cuentas por cobrar (growthPeriodsAlign), pero para deuda
+    # vs. ingresos — cubre la cuarta combinación de QL-11, no solo las otras tres.
+    fundamentals = json.loads(json.dumps(_FULL_FUNDAMENTALS))
+    fundamentals["figuras"]["debt"] = {
+        "concepto": "LongTermDebtNoncurrent",
+        "valores": [{"end": "2025-03-31", "value": 220}, {"end": "2024-03-31", "value": 180}],
+    }
+    r = _run_live("XOM", "100", fundamentals)
+    deuda_filter = next(f for f in r["filters"] if "deuda" in f["name"].lower() and "ingresos" in f["name"].lower())
+    assert deuda_filter["state"] == "NO VERIFICADO" and deuda_filter["value"] == "no verificado"
+
+
 # --- P/E trailing vs P/E forward (el EPS forward es ESTIMACIÓN escrita por la persona) ---
 
 def test_forward_pe_pass_and_implied_growth():
