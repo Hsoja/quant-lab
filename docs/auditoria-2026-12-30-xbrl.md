@@ -144,6 +144,16 @@ reglas, 40 archivos, 0 hallazgos). Revisión manual línea por línea del diff c
 rutas nuevas sin documentar, sin credenciales fijas, sin `eval`/`exec`, sin llamadas a hosts no
 documentados, sin dependencias nuevas, sin cambios de CI.
 
+Además, una segunda revisión independiente (subagente `reviewer`, leyendo el código directamente
+en vez de confiar en que "ya se revisó") confirmó sin hallazgos nuevos: ningún host no documentado,
+el ticker siempre pasa por `TICKER_PATTERN` antes de construir cualquier URL, el CIK se sanea
+numéricamente (`Math.trunc(Number(...))`) sin interpolar texto crudo de la SEC, la etiqueta XBRL
+nunca se mezcla con Capa A, `oficial` sigue siendo `false` quien corresponda (QL-8 sigue cerrado), y
+la corrección de QL-11 es completa para las cuatro combinaciones (margen, flujo de caja, cuentas por
+cobrar, deuda) — señaló un matiz de cobertura de pruebas, no de seguridad: solo tres de las cuatro
+tenían test dedicado de desalineación. Cerrado: test agregado para deuda vs. ingresos
+(`tests/test_web_logic.py`, commit `d56f839`). 336 passed, 1 skipped (era 335).
+
 ## Riesgos residuales
 
 - El tag `Liabilities` como último recurso para "deuda" (cuando ninguna empresa reporta un tag más
