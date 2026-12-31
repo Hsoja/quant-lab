@@ -4,7 +4,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { fetchTextWithLimits, FetchLimitError } = require("../src/http.js");
+const { fetchTextWithLimits, FetchLimitError, RateLimitedError } = require("../src/http.js");
 
 const ALLOWED = new Set(["api.example.com"]);
 const originalFetch = global.fetch;
@@ -42,6 +42,24 @@ async function main() {
         "rechaza un status que no sea 2xx",
       );
     },
+  );
+
+  // Un 429 es un RateLimitedError, no un FetchLimitError genérico (QL-13):
+  // quien llama debe poder distinguirlo de "este tag no existe" (404) para
+  // no probar el siguiente candidato ni cachear el resultado como ausente.
+  await withFetch(
+    async () => new Response(null, { status: 429 }),
+    async () => {
+      await assert.rejects(
+        fetchTextWithLimits("https://api.example.com/x", { allowedHosts: ALLOWED }),
+        RateLimitedError,
+        "un 429 lanza RateLimitedError",
+      );
+    },
+  );
+  assert.ok(
+    new RateLimitedError("x") instanceof FetchLimitError,
+    "RateLimitedError sigue siendo un FetchLimitError (código que solo conoce el tipo genérico lo sigue atrapando)",
   );
 
   // Redirección a un host fuera de la lista: nunca se sigue a ciegas.

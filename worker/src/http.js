@@ -15,6 +15,10 @@ const MAX_RESPONSE_BYTES = 2 * 1024 * 1024; // igual que MAX_RESPONSE_BYTES en i
 const MAX_REDIRECTS = 3;
 
 class FetchLimitError extends Error {}
+/** La fuente respondió 429: límite de tasa, no "este dato no existe". Quien
+ * llama nunca debe tratarlo como el resto de FetchLimitError (probar el
+ * siguiente candidato, cachear "no verificado") — ver QL-13. */
+class RateLimitedError extends FetchLimitError {}
 
 /**
  * Descarga `url` como texto, validando lista blanca en la URL inicial y en
@@ -70,6 +74,10 @@ async function fetchTextWithLimits(url, { allowedHosts, headers = {} } = {}) {
       continue;
     }
 
+    if (response.status === 429) {
+      throw new RateLimitedError(`La fuente respondió ${response.status}`);
+    }
+
     if (!response.ok) {
       throw new FetchLimitError(`La fuente respondió ${response.status}`);
     }
@@ -110,4 +118,4 @@ function concatChunks(chunks, total) {
   return out;
 }
 
-module.exports = { fetchTextWithLimits, FetchLimitError, REQUEST_TIMEOUT_MS, MAX_RESPONSE_BYTES };
+module.exports = { fetchTextWithLimits, FetchLimitError, RateLimitedError, REQUEST_TIMEOUT_MS, MAX_RESPONSE_BYTES };

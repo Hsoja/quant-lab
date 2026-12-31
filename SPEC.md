@@ -602,19 +602,25 @@ probado):
   `report/web/logic.js`) antes de calcular un margen, el flujo de caja frente a utilidad, o una
   diferencia de crecimiento (cuentas por cobrar o deuda vs. ingresos) — si no coinciden, ese
   filtro queda "no verificado" en vez de mezclar dos años distintos como si fueran el mismo.
-- **Dos riesgos conocidos, aceptados a propósito (no corregidos, por presupuesto de tiempo/CPU
-  del Worker):**
-  - *429 de la SEC:* una respuesta que no es 2xx (incluido 429) se trata igual que "este tag no
-    existe": se prueba el siguiente candidato o la cifra queda `null`. No hay reintento con
-    backoff dentro de una sola solicitud — ya hay hasta ~12 llamadas reales a la SEC por
-    consulta, y reintentar cada una alargaría la respuesta y el riesgo de agotar el tiempo del
-    Worker. El resultado nunca es incorrecto por esto, solo potencialmente "no verificado" con
-    más frecuencia de la necesaria si la SEC está limitando por tasa en ese momento.
-  - *Etiquetas XBRL personalizadas de la empresa:* `FIGURE_CONCEPT_CANDIDATES` solo prueba tags
-    estándar del taxonomía `us-gaap`. Una empresa que reporte una cifra solo bajo su propia
-    extensión de taxonomía (poco común, pero existe) no aparecerá — la cifra queda `null`, nunca
-    un error que sugiera que el ticker está mal. Descubrir taxonomías propias de cada empresa
-    dinámicamente queda fuera de alcance de esta fase.
+- **429 de la SEC, nunca tratado como "este tag no existe" (QL-13):** un 429 lanza
+  `RateLimitedError` (subclase de `FetchLimitError`, en `worker/src/http.js`), distinta del resto
+  de errores. `fetchFigureForConcepts` y `resolveCik` la propagan de inmediato en vez de probar el
+  siguiente candidato — seguir probando solo agravaría el límite de tasa que la SEC ya está
+  aplicando. `/fundamentals` responde `503 { retryable: true }` sin cachear nada en ese caso, para
+  que la siguiente solicitud lo vuelva a intentar en vez de repetir el mismo "no verificado"
+  guardado durante un minuto.
+- **Riesgo conocido, aceptado a propósito (no corregido, fuera de alcance de esta fase):**
+  *Etiquetas XBRL personalizadas de la empresa:* `FIGURE_CONCEPT_CANDIDATES` solo prueba tags
+  estándar de la taxonomía `us-gaap`. Una empresa que reporte una cifra solo bajo su propia
+  extensión de taxonomía (poco común, pero existe) no aparecerá — la cifra queda `null`, nunca
+  un error que sugiera que el ticker está mal. Descubrir taxonomías propias de cada empresa
+  dinámicamente queda fuera de alcance de esta fase. (Reintentar un 429 con backoff, en vez de
+  responder 503 de inmediato, también queda fuera de alcance — es disponibilidad, no exactitud del
+  dato, y alargaría cada consulta.)
+- **Evaluado y descartado por ahora: reemplazar las ~12 llamadas a `companyconcept` por una sola a
+  `companyfacts`.** Reduciría las llamadas, pero ese endpoint suele pesar varios MB para empresas
+  grandes — más que `MAX_RESPONSE_BYTES` (2 MB) del Worker — así que fallaría justo con las
+  empresas más consultadas, a menos que se agregue parseo por streaming o un camino híbrido.
 - El Worker **nunca calcula nada** (mismo principio que `/price`): solo entrega las cifras crudas
   por año; todo el cálculo (crecimiento, margen, P/E, las 3 señales de alerta) corre en el
   navegador (`report/web/logic.js`, función `QL.evaluateLive`).

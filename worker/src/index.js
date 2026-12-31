@@ -32,7 +32,7 @@ const {
   parseYahooDailyCloses,
   TWELVE_DATA_AUTH_HEADER,
 } = require("./price_source.js");
-const { fetchTextWithLimits, FetchLimitError } = require("./http.js");
+const { fetchTextWithLimits, FetchLimitError, RateLimitedError } = require("./http.js");
 const {
   EDGAR_HOSTS,
   COMPANY_TICKERS_URL,
@@ -197,14 +197,17 @@ async function fetchCompanyTickersText(ctx, headers) {
   return text;
 }
 
-/** CIK del ticker, o null si no se encontró o la fuente falló — nunca se
- * distingue el motivo (ver fetchFigureForConcepts): cualquiera de los dos
- * es, para quien pregunta, "no se pudo verificar ahora mismo". */
+/** CIK del ticker, o null si no se encontró o la fuente falló por un motivo
+ * que no sea límite de tasa (ver fetchFigureForConcepts): cualquiera de los
+ * dos es, para quien pregunta, "no se pudo verificar ahora mismo". Un 429 de
+ * la SEC (RateLimitedError) nunca se trata así — se propaga sin cachear
+ * (QL-13), nunca como "este ticker no existe". */
 async function resolveCik(ticker, ctx, headers) {
   try {
     const text = await fetchCompanyTickersText(ctx, headers);
     return parseCik(text, ticker);
   } catch (err) {
+    if (err instanceof RateLimitedError) throw err;
     if (err instanceof FetchLimitError) return null;
     throw err;
   }
@@ -213,15 +216,19 @@ async function resolveCik(ticker, ctx, headers) {
 /** Prueba cada tag us-gaap candidato en orden (ver FIGURE_CONCEPT_CANDIDATES
  * en edgar_source.js) y se queda con el primero que trae los 2 años
  * fiscales anuales más recientes. No distingue "la empresa no reporta este
- * tag" (404) de "la SEC no respondió esta vez": en ambos casos se prueba el
- * siguiente candidato, y si ninguno funciona, la cifra queda null — nunca
- * se inventa ni se rellena con 0. */
+ * tag" (404) de "la SEC no respondió esta vez por otro motivo": en ambos
+ * casos se prueba el siguiente candidato, y si ninguno funciona, la cifra
+ * queda null — nunca se inventa ni se rellena con 0. Un 429 (RateLimitedError)
+ * es la única excepción: ahí se detiene de inmediato y se propaga, sin
+ * probar los candidatos restantes — seguir probando solo agravaría el
+ * límite de tasa que la SEC ya está aplicando (QL-13). */
 async function fetchFigureForConcepts(cik10, candidates, expectedUnit, headers) {
   for (const concept of candidates) {
     let text;
     try {
       text = await fetchTextWithLimits(COMPANY_CONCEPT_URL(cik10, concept), { allowedHosts: EDGAR_HOSTS, headers });
     } catch (err) {
+      if (err instanceof RateLimitedError) throw err;
       if (err instanceof FetchLimitError) continue;
       throw err;
     }
@@ -297,7 +304,24 @@ async function handleFundamentalsRequest(ticker, request, env, ctx, origin) {
     return cachedWithCors;
   }
 
-  const { cik, figuras, noVerificado } = await getFundamentals(ticker, ctx, { "User-Agent": userAgent });
+  let fundamentals;
+  try {
+    fundamentals = await getFundamentals(ticker, ctx, { "User-Agent": userAgent });
+  } catch (err) {
+    if (!(err instanceof RateLimitedError)) throw err;
+    // QL-13: un 429 de la SEC es transitorio, nunca "este dato no existe" —
+    // se responde 503 sin cachear (jsonResponse no cachea sin cacheSeconds),
+    // para que la próxima solicitud vuelva a intentarlo, no repita el mismo
+    // "no verificado" guardado durante un minuto.
+    return jsonResponse(
+      {
+        error: "La SEC está limitando las solicitudes ahora mismo; intenta de nuevo en un momento.",
+        retryable: true,
+      },
+      { status: 503, origin },
+    );
+  }
+  const { cik, figuras, noVerificado } = fundamentals;
   const body = {
     ticker,
     cik,
