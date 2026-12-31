@@ -509,6 +509,11 @@ svg[tabindex]:focus:not(:focus-visible) { outline: none; }
 .origen-A { background: var(--accent); color: #fff; }
 .origen-ejemplo { border: 2px dashed #64748b; color: #334155; }
 .origen-sin-fuente { background: var(--bad-tint); color: #991b1b; border: 1px solid #fca5a5; }
+/* XBRL (SPEC.md 14.8): dato oficial de la SEC, pero sin la frase exacta
+   citada del 10-K (eso solo lo tiene Capa A) — ni el azul sólido de Capa A
+   ni el gris punteado de ejemplo, un tercer color propio para no confundirlo
+   con ninguno de los dos. */
+.origen-xbrl { background: #0f766e; color: #fff; }
 .estado { font-weight: 800; white-space: nowrap; }
 .estado-si { color: #15803d; } .estado-no { color: #b91c1c; } .estado-nv { color: #991b1b; white-space: normal; }
 .veredicto { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; padding: 12px 16px; border-radius: 12px; margin-top: 14px; border: 2px solid; }
@@ -601,7 +606,9 @@ i.s0 { background: #1e3a8a; } i.s1 { background: #2563eb; } i.s2 { background: #
 .marcador { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; border-radius: 18px; padding: 18px; background: #fff; box-shadow: var(--shadow); }
 .marcador-A { border: 2px solid var(--accent); }
 .marcador-ejemplo { border: 2px dashed #64748b; }
+.marcador-xbrl { border: 2px solid #0f766e; }
 .marcador-sin-fuente { background: var(--bad-tint); border: 2px solid #fca5a5; color: #991b1b; }
+.ql-live-status { font-weight: 700; color: var(--muted); padding: 10px 0; }
 .marcador-label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .marcador-num { font-size: 2.6rem; line-height: 1.05; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .marcador-nv { font-size: 1.3rem; }

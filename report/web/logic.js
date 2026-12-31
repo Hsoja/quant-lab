@@ -160,6 +160,152 @@ var QL = (function () {
       filters: filters, verdict: verdict, detail: detail, fixes: failed.map(function (f) { return f.fix; }), thesis: thesis, against: against };
   }
 
+  // --- Evaluación en vivo con datos oficiales de SEC EDGAR (SPEC.md 14.8) ---
+  // A diferencia de evaluate(): no hay lista fija de empresas (cualquier
+  // ticker válido), no hay banda de "precio justo" (inventarla para una
+  // empresa que nadie revisó sería justo el tipo de dato fabricado que este
+  // proyecto evita) y las cifras vienen del Worker de fundamentales (XBRL
+  // de la SEC, SIN la frase exacta citada del 10-K — por eso su capa es
+  // "xbrl", nunca "A"). Función pura: recibe `fundamentals` ya descargado
+  // por app.js, nunca llama a `fetch` ella misma.
+  var XBRL_LABEL = "DATOS OFICIALES SEC (XBRL) - sin cita textual";
+  var LIVE_NOT_VERIFIED = "No se pudo verificar con datos oficiales de la SEC en este momento (puede que la empresa no exista, no cotice en EE. UU. o no reporte a la SEC).";
+  // Nombre legible del concepto XBRL real usado, para no dejar que una
+  // etiqueta técnica (el tag de la SEC) oculte una diferencia financiera
+  // importante — en particular "Liabilities" (pasivos totales: incluye
+  // cuentas por pagar, ingresos diferidos, pensiones...) NO es lo mismo que
+  // deuda financiera, aunque sea el único dato disponible (QL-10, auditoría
+  // 2026-12-30). Si el concepto no está en este mapa, se muestra el tag tal
+  // cual entre paréntesis (nunca se oculta cuál se usó).
+  var CONCEPT_LABELS = {
+    Liabilities: "pasivos totales, no deuda financiera",
+    DebtLongtermAndShorttermCombinedAmount: "deuda financiera (corto + largo plazo)",
+    LongTermDebtNoncurrent: "deuda financiera de largo plazo",
+  };
+  function conceptLabel(concepto) {
+    return concepto ? CONCEPT_LABELS[concepto] || concepto : null;
+  }
+
+  function liveGrowthPct(fig) {
+    if (!fig || !Array.isArray(fig.valores) || fig.valores.length < 2) return null;
+    var prev = fig.valores[1].value, cur = fig.valores[0].value;
+    if (!(prev > 0)) return null;
+    return (cur / prev - 1) * 100;
+  }
+  function liveLatestValue(fig) {
+    return fig && Array.isArray(fig.valores) && fig.valores.length >= 1 ? fig.valores[0].value : null;
+  }
+  // Dos cifras XBRL distintas (ej. ingresos y utilidad neta) solo se combinan
+  // en un margen o una diferencia de crecimiento si su periodo fiscal más
+  // reciente es el mismo. Dos conceptos pueden traer su último dato de un
+  // filing distinto (uno se reporta en el 10-K más nuevo, el otro no) — sin
+  // esta comprobación se mezclarían cifras de años distintos como si fueran
+  // del mismo año (QL-11, revisión externa 2026-12-30). `growthPeriodsAlign`
+  // es más estricta: además del año más reciente, exige que el año anterior
+  // también coincida, porque una resta de dos crecimientos usa ambos.
+  function latestPeriodsAlign(a, b) {
+    if (!a || !b || !Array.isArray(a.valores) || !Array.isArray(b.valores)) return false;
+    if (a.valores.length < 1 || b.valores.length < 1) return false;
+    return a.valores[0].end === b.valores[0].end;
+  }
+  function growthPeriodsAlign(a, b) {
+    if (!a || !b || !Array.isArray(a.valores) || !Array.isArray(b.valores)) return false;
+    if (a.valores.length < 2 || b.valores.length < 2) return false;
+    return a.valores[0].end === b.valores[0].end && a.valores[1].end === b.valores[1].end;
+  }
+  function evaluateLive(input, fundamentals) {
+    var ticker = parseTicker(input.ticker);
+    var price = parseNumber(input.price);
+    if (!ticker || price === null) return { ok: false, error: "Revisa el ticker / precio." };
+    if (!fundamentals || fundamentals.no_verificado) return { ok: false, error: LIVE_NOT_VERIFIED };
+
+    var f = fundamentals.figuras || {};
+    var revenue = f.revenue, netIncome = f.net_income, ocf = f.operating_cash_flow,
+      receivables = f.receivables, debt = f.debt, eps = f.eps_diluted;
+    var revGrowth = liveGrowthPct(revenue);
+    var revVal = liveLatestValue(revenue), niVal = liveLatestValue(netIncome), ocfVal = liveLatestValue(ocf);
+    var margin = revVal !== null && niVal !== null && revVal > 0 && latestPeriodsAlign(revenue, netIncome)
+      ? (niVal / revVal) * 100 : null;
+    var epsVal = liveLatestValue(eps);
+    var pe = epsVal !== null && epsVal > 0 ? price / epsVal : null;
+    var cxcGrowth = liveGrowthPct(receivables);
+    var deudaGrowth = liveGrowthPct(debt);
+    var flujoRatio = ocfVal !== null && niVal !== null && niVal !== 0 && latestPeriodsAlign(netIncome, ocf)
+      ? ocfVal / niVal : null;
+    var cxcDiff = cxcGrowth !== null && revGrowth !== null && growthPeriodsAlign(revenue, receivables)
+      ? cxcGrowth - revGrowth : null;
+    var deudaDiff = deudaGrowth !== null && revGrowth !== null && growthPeriodsAlign(revenue, debt)
+      ? deudaGrowth - revGrowth : null;
+
+    var filters = [];
+    function xbrl(name, formula, rawValue, fmt, rule, pass, concepto, fix) {
+      var has = rawValue !== null;
+      var etiqueta = conceptLabel(concepto);
+      filters.push({
+        name: name, formula: formula, value: has ? fmt(rawValue) : NV, rule: rule,
+        source: has ? XBRL_LABEL + (etiqueta ? " (" + etiqueta + ")" : "") : NV, date: NV,
+        state: !has ? "NO VERIFICADO" : pass ? "PASA" : "NO PASA",
+        layer: !has ? "sin-fuente" : "xbrl", fix: fix,
+      });
+    }
+    xbrl("Crecimiento de ingresos (interanual)", "ingresos año actual ÷ ingresos año anterior − 1", revGrowth,
+      function (v) { return pct(v, 2); }, "PASA si es > 0%", revGrowth > 0, revenue && revenue.concepto,
+      "Los ingresos no crecieron frente al año anterior: busca la causa en el reporte anual.");
+    xbrl("Margen neto", "utilidad neta ÷ ingresos", margin, function (v) { return pct(v); }, "PASA si es ≥ 10%",
+      margin >= 10, netIncome && netIncome.concepto, "Margen bajo: revisa los costos de la empresa.");
+    xbrl("Cuentas por cobrar crecen más que los ingresos", "crecimiento de cuentas por cobrar − crecimiento de ingresos",
+      cxcDiff, function (v) { return (v >= 0 ? "+" : "") + v.toFixed(0) + " pts"; }, "PASA si es ≤ 5 pts", cxcDiff <= 5,
+      receivables && receivables.concepto, "Las cuentas por cobrar crecen mucho más rápido que las ventas: señal de alerta clásica.");
+    xbrl("Flujo de caja frente a utilidad neta", "flujo de caja operativo ÷ utilidad neta", flujoRatio,
+      function (v) { return v.toFixed(2); }, "PASA si es ≥ 1.0", flujoRatio >= 1, ocf && ocf.concepto,
+      "La utilidad neta no se refleja en caja: revisa la calidad de las ganancias.");
+    // "Liabilities" (pasivos totales) es el último recurso de edgar_source.js
+    // cuando la empresa no reporta deuda financiera por separado — nunca se
+    // presenta como "deuda" sin más: el nombre del filtro mismo lo distingue
+    // (QL-10, auditoría 2026-12-30), no solo la fuente entre paréntesis.
+    var deudaEsPasivosTotales = !!(debt && debt.concepto === "Liabilities");
+    xbrl(
+      deudaEsPasivosTotales
+        ? "Pasivos totales suben mucho más rápido que ingresos (no es deuda financiera)"
+        : "Deuda sube mucho más rápido que ingresos",
+      deudaEsPasivosTotales
+        ? "crecimiento de pasivos totales − crecimiento de ingresos"
+        : "crecimiento de deuda − crecimiento de ingresos",
+      deudaDiff,
+      function (v) { return (v >= 0 ? "+" : "") + v.toFixed(0) + " pts"; }, "PASA si es ≤ 5 pts", deudaDiff <= 5,
+      debt && debt.concepto,
+      deudaEsPasivosTotales
+        ? "Los pasivos totales (no solo deuda financiera) crecen mucho más rápido que las ventas: esta empresa no reporta deuda financiera por separado, revisa qué compone sus pasivos antes de alarmarte."
+        : "La deuda crece mucho más rápido que las ventas: señal de alerta clásica.",
+    );
+
+    var failed = filters.filter(function (x) { return x.state === "NO PASA"; });
+    var passed = filters.filter(function (x) { return x.state === "PASA"; }).length;
+    var missing = filters.filter(function (x) { return x.state === "NO VERIFICADO"; }).length;
+    var verdict = failed.length ? "NO PASA" : missing ? "INCOMPLETO" : "PASA";
+    var detail = passed + " pasan, " + failed.length + " no pasan, " + missing + " sin verificar · datos oficiales SEC, sin cita textual";
+    var thesis = [
+      ticker + " (datos oficiales de la SEC, sin cita textual) cumple " + passed + " de " + (filters.length - missing) + " filtros que se pudieron evaluar.",
+      revGrowth === null ? "No hay suficiente historial de ingresos reportado por la SEC para calcular el crecimiento." :
+        "Sus ingresos oficiales crecieron " + pct(revGrowth, 2) + " frente al año anterior (SEC EDGAR, dato XBRL sin cita textual).",
+      "No se inventó una banda de \"precio justo\" para " + ticker + ": al no haber pasado por el análisis completo, no se fabrica un rango de valor razonable.",
+    ];
+    var against = (missing ? "Faltan " + missing + " dato(s) que la SEC no reporta o no se pudo traer ahora mismo: el resultado puede cambiar al conseguirlos. " : "Un buen pasado no garantiza el futuro. ") +
+      "Son cifras oficiales pero sin la frase exacta citada del 10-K, y no hay una banda de precio ni una volatilidad calculada para comparar tu precio.";
+    function metric(label, value, signed, suffix, note) {
+      return { label: label, value: value, signed: signed, suffix: suffix, layer: value === null ? "sin-fuente" : "xbrl", note: value === null ? NV : note };
+    }
+    var metrics = [
+      metric("P/E", pe, false, "", pe === null ? NV : "tu precio ÷ ganancia por acción real (" + (eps && eps.concepto) + ")"),
+      metric("Crecimiento", revGrowth, true, "%", revGrowth === null ? NV : "Interanual, dato oficial SEC (" + (revenue && revenue.concepto) + ")"),
+      metric("Margen neto", margin, false, "%", margin === null ? NV : "Calculado con cifras oficiales SEC"),
+    ];
+    return {
+      ok: true, metrics: metrics, passed: passed, missing: missing, ticker: ticker, name: ticker, price: price,
+      filters: filters, verdict: verdict, detail: detail, fixes: failed.map(function (x) { return x.fix; }), thesis: thesis, against: against,
+    };
+  }
+
   function level(value, greenOk, amberOk) { return greenOk(value) ? "Verde" : amberOk(value) ? "Amarillo" : "Rojo"; }
   function redFlags(ticker, examples) {
     if (!own(examples, ticker)) return null;
@@ -252,8 +398,9 @@ var QL = (function () {
       "---", "No es asesoría financiera. Herramienta para investigar y justificar. La decisión es tuya.", ""].join("\n");
   }
 
-  return { NV: NV, EJ: EJ, CHIPS: CHIPS, NOT_FOUND: NOT_FOUND, HORIZONS: HORIZONS, parseTicker: parseTicker, parseNumber: parseNumber,
-    cleanText: cleanText, suggest: suggest, own: own, money: money, pct: pct, figure: figure, parseEps: parseEps, forwardPE: forwardPE, evaluate: evaluate, redFlags: redFlags,
+  return { NV: NV, EJ: EJ, CHIPS: CHIPS, NOT_FOUND: NOT_FOUND, HORIZONS: HORIZONS, XBRL_LABEL: XBRL_LABEL, LIVE_NOT_VERIFIED: LIVE_NOT_VERIFIED,
+    parseTicker: parseTicker, parseNumber: parseNumber,
+    cleanText: cleanText, suggest: suggest, own: own, money: money, pct: pct, figure: figure, parseEps: parseEps, forwardPE: forwardPE, evaluate: evaluate, evaluateLive: evaluateLive, redFlags: redFlags,
     checkRows: checkRows, parseAllocation: parseAllocation, rebalance: rebalance, portfolio: portfolio, diaryMarkdown: diaryMarkdown };
 })();
 if (typeof module !== "undefined") module.exports = QL;

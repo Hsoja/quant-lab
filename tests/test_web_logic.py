@@ -106,6 +106,143 @@ def test_verdict_is_never_pasa_with_missing_or_example_data():
         assert r["verdict"] != "PASA"
 
 
+# --- QL.evaluateLive: cualquier ticker, datos oficiales XBRL de la SEC (SPEC.md 14.8) ---
+
+_FULL_FUNDAMENTALS = {
+    "no_verificado": False,
+    "figuras": {
+        "revenue": {"concepto": "Revenues", "valores": [{"end": "2025-12-31", "value": 1000}, {"end": "2024-12-31", "value": 900}]},
+        "net_income": {"concepto": "NetIncomeLoss", "valores": [{"end": "2025-12-31", "value": 150}, {"end": "2024-12-31", "value": 100}]},
+        "operating_cash_flow": {"concepto": "NetCashProvidedByUsedInOperatingActivities", "valores": [{"end": "2025-12-31", "value": 180}]},
+        "receivables": {"concepto": "AccountsReceivableNetCurrent", "valores": [{"end": "2025-12-31", "value": 120}, {"end": "2024-12-31", "value": 100}]},
+        "debt": {"concepto": "Liabilities", "valores": [{"end": "2025-12-31", "value": 500}, {"end": "2024-12-31", "value": 480}]},
+        "eps_diluted": {"concepto": "EarningsPerShareDiluted", "valores": [{"end": "2025-12-31", "value": 5}]},
+    },
+}
+
+
+def _run_live(ticker: str, price: str, fundamentals: dict | None):
+    fund_json = json.dumps(fundamentals)
+    return _run(f"QL.evaluateLive({{ticker:'{ticker}',price:'{price}'}},{fund_json})")
+
+
+def test_evaluate_live_works_with_real_xbrl_figures_never_invents_a_band():
+    r = _run_live("XOM", "100", _FULL_FUNDAMENTALS)
+    assert r["ok"] and r["verdict"] in ("PASA", "NO PASA", "INCOMPLETO")
+    assert all(f["layer"] in ("xbrl", "sin-fuente") for f in r["filters"])
+    names = " ".join(f["name"] for f in r["filters"])
+    assert "banda" not in names.lower() and "horizonte" not in names.lower() and "vaivén" not in names.lower()
+    assert "no se inventó una banda" in r["thesis"][2].lower()
+
+
+def test_evaluate_live_pe_is_real_eps_not_an_invented_example():
+    r = _run_live("XOM", "100", _FULL_FUNDAMENTALS)
+    pe = r["metrics"][0]
+    assert pe["label"] == "P/E" and pe["value"] == pytest.approx(20.0) and pe["layer"] == "xbrl"
+    assert "ejemplo" not in pe["note"].lower()
+
+
+def test_evaluate_live_missing_source_is_not_verified_and_never_zero():
+    partial = {"no_verificado": False, "figuras": {
+        "revenue": _FULL_FUNDAMENTALS["figuras"]["revenue"],
+        "net_income": _FULL_FUNDAMENTALS["figuras"]["net_income"],
+        "operating_cash_flow": None, "receivables": None, "debt": None, "eps_diluted": None,
+    }}
+    r = _run_live("V", "446.89", partial)
+    assert r["ok"] and r["verdict"] == "INCOMPLETO" and r["missing"] == 3
+    missing = [f for f in r["filters"] if f["layer"] == "sin-fuente"]
+    assert len(missing) == 3
+    assert all(f["value"] == f["source"] == f["date"] == "no verificado" and f["state"] == "NO VERIFICADO" for f in missing)
+    pe = r["metrics"][0]
+    assert pe["value"] is None and pe["layer"] == "sin-fuente"  # EPS no disponible: P/E no verificado, nunca 0
+
+
+def test_evaluate_live_no_sec_data_is_not_found_but_distinct_message():
+    r = _run_live("ZZZZ", "10", {"no_verificado": True, "figuras": {}})
+    assert not r["ok"] and "sec" in r["error"].lower() and r["error"] != "Empresa de ejemplo no encontrada."
+
+
+def test_evaluate_live_invalid_input_is_not_calculated():
+    r = _run_live("", "10", _FULL_FUNDAMENTALS)
+    assert r == {"ok": False, "error": "Revisa el ticker / precio."}
+    r2 = _run_live("AAPL", "abc", _FULL_FUNDAMENTALS)
+    assert r2 == {"ok": False, "error": "Revisa el ticker / precio."}
+
+
+def test_evaluate_live_debt_from_liabilities_is_labeled_as_total_liabilities_not_debt():
+    # _FULL_FUNDAMENTALS usa "Liabilities" (último recurso de edgar_source.js
+    # cuando la empresa no reporta deuda financiera por separado): el nombre
+    # del filtro debe decir "pasivos totales" y advertir que no es deuda
+    # financiera, nunca presentarse como "deuda" sin más (QL-10).
+    r = _run_live("XOM", "100", _FULL_FUNDAMENTALS)
+    debt_filter = next(f for f in r["filters"] if "pasivos" in f["name"].lower() or "deuda" in f["name"].lower())
+    assert "pasivos totales" in debt_filter["name"].lower()
+    assert "no es deuda financiera" in debt_filter["name"].lower()
+    assert "pasivos totales, no deuda financiera" in debt_filter["source"].lower()
+
+
+def test_evaluate_live_debt_from_real_debt_concept_keeps_debt_label():
+    fundamentals = json.loads(json.dumps(_FULL_FUNDAMENTALS))
+    fundamentals["figuras"]["debt"] = {
+        "concepto": "LongTermDebtNoncurrent",
+        "valores": _FULL_FUNDAMENTALS["figuras"]["debt"]["valores"],
+    }
+    r = _run_live("XOM", "100", fundamentals)
+    debt_filter = next(f for f in r["filters"] if "deuda" in f["name"].lower())
+    assert debt_filter["name"] == "Deuda sube mucho más rápido que ingresos"
+    assert "pasivos totales" not in debt_filter["name"].lower()
+    assert "deuda financiera de largo plazo" in debt_filter["source"].lower()
+
+
+def test_evaluate_live_never_combines_margin_from_misaligned_fiscal_periods():
+    # net_income trae su dato más reciente de un periodo distinto al de
+    # revenue (un concepto puede venir de un filing distinto al de otro):
+    # nunca se calcula un margen mezclando dos años como si fueran el mismo (QL-11).
+    fundamentals = json.loads(json.dumps(_FULL_FUNDAMENTALS))
+    fundamentals["figuras"]["net_income"] = {
+        "concepto": "NetIncomeLoss",
+        "valores": [{"end": "2025-09-30", "value": 150}, {"end": "2024-09-30", "value": 100}],
+    }
+    r = _run_live("XOM", "100", fundamentals)
+    margin_filter = next(f for f in r["filters"] if f["name"] == "Margen neto")
+    assert margin_filter["state"] == "NO VERIFICADO" and margin_filter["value"] == "no verificado"
+
+
+def test_evaluate_live_never_combines_growth_rates_from_misaligned_periods():
+    fundamentals = json.loads(json.dumps(_FULL_FUNDAMENTALS))
+    fundamentals["figuras"]["receivables"] = {
+        "concepto": "AccountsReceivableNetCurrent",
+        "valores": [{"end": "2025-06-30", "value": 120}, {"end": "2024-06-30", "value": 100}],
+    }
+    r = _run_live("XOM", "100", fundamentals)
+    cxc_filter = next(f for f in r["filters"] if "cuentas por cobrar" in f["name"].lower())
+    assert cxc_filter["state"] == "NO VERIFICADO" and cxc_filter["value"] == "no verificado"
+
+
+def test_evaluate_live_never_combines_operating_cash_flow_from_misaligned_period():
+    fundamentals = json.loads(json.dumps(_FULL_FUNDAMENTALS))
+    fundamentals["figuras"]["operating_cash_flow"] = {
+        "concepto": "NetCashProvidedByUsedInOperatingActivities",
+        "valores": [{"end": "2025-10-31", "value": 180}],
+    }
+    r = _run_live("XOM", "100", fundamentals)
+    flujo_filter = next(f for f in r["filters"] if "flujo de caja" in f["name"].lower())
+    assert flujo_filter["state"] == "NO VERIFICADO" and flujo_filter["value"] == "no verificado"
+
+
+def test_evaluate_live_never_combines_debt_growth_from_misaligned_periods():
+    # Mismo caso que cuentas por cobrar (growthPeriodsAlign), pero para deuda
+    # vs. ingresos — cubre la cuarta combinación de QL-11, no solo las otras tres.
+    fundamentals = json.loads(json.dumps(_FULL_FUNDAMENTALS))
+    fundamentals["figuras"]["debt"] = {
+        "concepto": "LongTermDebtNoncurrent",
+        "valores": [{"end": "2025-03-31", "value": 220}, {"end": "2024-03-31", "value": 180}],
+    }
+    r = _run_live("XOM", "100", fundamentals)
+    deuda_filter = next(f for f in r["filters"] if "deuda" in f["name"].lower() and "ingresos" in f["name"].lower())
+    assert deuda_filter["state"] == "NO VERIFICADO" and deuda_filter["value"] == "no verificado"
+
+
 # --- P/E trailing vs P/E forward (el EPS forward es ESTIMACIÓN escrita por la persona) ---
 
 def test_forward_pe_pass_and_implied_growth():

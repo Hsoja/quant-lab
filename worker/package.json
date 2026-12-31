@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Worker de precio en vivo de Quant Lab (SPEC.md sección 14) — sin dependencias en tiempo de ejecución.",
   "scripts": {
-    "test": "node test/price_source.test.js && node test/safe_url.test.js && node test/http.test.js",
+    "test": "node test/price_source.test.js && node test/safe_url.test.js && node test/http.test.js && node test/edgar_source.test.js",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
   },

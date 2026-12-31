@@ -156,6 +156,31 @@
   document.querySelectorAll("[data-ticker]").forEach(function (b) { b.addEventListener("click", function () { search(b.getAttribute("data-ticker")); }); });
 
   // ---------- evaluador ----------
+  // Worker de fundamentales en vivo (SPEC.md 14.8): mismo origen que el
+  // Worker de precio de Monte Carlo, ruta distinta. Solo se llama cuando el
+  // ticker escrito NO está en la lista fija de ejemplos — nunca reemplaza
+  // esa ruta, que sigue funcionando exactamente igual que antes.
+  var FUNDAMENTALS_WORKER_URL = "https://quant-lab-price-worker.katherinemauricio7.workers.dev";
+  function fetchLiveEvaluation(ticker, price) {
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timeoutId = controller ? setTimeout(function () { controller.abort(); }, 25000) : null;
+    return fetch(
+      FUNDAMENTALS_WORKER_URL + "/fundamentals?ticker=" + encodeURIComponent(ticker),
+      controller ? { signal: controller.signal } : undefined,
+    )
+      .then(function (res) {
+        if (timeoutId) clearTimeout(timeoutId);
+        return res.json().catch(function () { return null; });
+      })
+      .then(function (data) {
+        if (!data || typeof data.no_verificado !== "boolean") return { ok: false, error: QL.LIVE_NOT_VERIFIED };
+        return QL.evaluateLive({ ticker: ticker, price: String(price) }, data);
+      })
+      .catch(function () {
+        if (timeoutId) clearTimeout(timeoutId);
+        return { ok: false, error: QL.LIVE_NOT_VERIFIED };
+      });
+  }
   var countWatcher = null;
   function formatMetric(m, v) { return (m.signed && v > 0 ? "+" : "") + v.toFixed(1) + m.suffix; }
   function countUp(node, m) {
@@ -180,7 +205,7 @@
         num.setAttribute("aria-hidden", "true");
         counters.push([num, m]);
         add(card, num, el("span", "sr-only", formatMetric(m, m.value)),
-          el("span", "origen origen-" + m.layer, m.layer === "A" ? "CAPA A" : QL.EJ), el("small", "", m.note));
+          el("span", "origen origen-" + m.layer, m.layer === "A" ? "CAPA A" : m.layer === "xbrl" ? "SEC XBRL" : QL.EJ), el("small", "", m.note));
       }
       grid.appendChild(card);
     });
@@ -225,14 +250,14 @@
     box.appendChild(el("small", "", "Es una comparación para entender, no una señal de compra o venta."));
     return box;
   }
-  function runEvaluator() {
-    var res = QL.evaluate({ ticker: $("evaluator-ticker").value, price: $("evaluator-price").value, horizon: $("evaluator-horizon").value,
-      epsTrailing: $("evaluator-eps-trailing").value, epsForward: $("evaluator-eps-forward").value }, examples, cited);
-    var out = $("evaluator-result"), err = $("evaluator-error");
+  // Construye el resultado (tabla, veredicto, tesis...) para cualquier
+  // resultado "ok" de QL.evaluate o QL.evaluateLive — mismas piezas visuales
+  // para las dos rutas, para que una no se vea como "de segunda". La única
+  // diferencia real es que res.forward solo existe en la ruta de ejemplos
+  // (el P/E forward necesita un EPS de ejemplo que la ruta en vivo no usa).
+  function renderEvaluatorResult(res) {
+    var out = $("evaluator-result");
     clear(out);
-    if (!res.ok) { lastEval = null; err.textContent = res.error; err.hidden = false; syncDiary(); return; }
-    err.hidden = true;
-    lastEval = res;
     var table = el("table", "tabla stack");
     var hr = el("tr");
     ["Filtro", "Fórmula", "Valor", "Regla", "Fuente + Fecha", "Estado"].forEach(function (h) { hr.appendChild(el("th", "", h)); });
@@ -245,7 +270,8 @@
       td("Fórmula", el("code", "", f.formula));
       td("Valor", el("span", f.value === QL.NV ? "nv" : "", f.value));
       td("Regla", el("span", "", f.rule));
-      var src = td("Fuente + Fecha", el("span", "origen origen-" + f.layer, f.layer === "A" ? "CAPA A - CALCULADO" : f.layer === "ejemplo" ? QL.EJ : "NO VERIFICADO"));
+      var origenLabel = f.layer === "A" ? "CAPA A - CALCULADO" : f.layer === "xbrl" ? "SEC XBRL - CALCULADO" : f.layer === "ejemplo" ? QL.EJ : "NO VERIFICADO";
+      var src = td("Fuente + Fecha", el("span", "origen origen-" + f.layer, origenLabel));
       src.appendChild(el("small", "", "Fuente: " + f.source + " · Fecha del reporte: " + f.date));
       if (f.quote) add(src, el("blockquote", "", f.quote));
       td("Estado", el("span", "estado estado-" + (f.state === "PASA" ? "si" : f.state === "NO PASA" ? "no" : "nv"), f.state));
@@ -265,9 +291,56 @@
     var you = el("p", "tu-decides", "Tú decides.");
     var toDiary = el("a", "btn btn-ghost", "Llevar al Diario ↓");
     toDiary.href = "#diario";
-    add(out, verdict, scoreboard(res), forwardBlock(res.forward), table, fix, thesis, against, you, toDiary);
+    add(out, verdict, scoreboard(res));
+    if (res.forward) out.appendChild(forwardBlock(res.forward));
+    add(out, table, fix, thesis, against, you, toDiary);
     animate(out);
-    syncDiary();
+  }
+  function runEvaluator() {
+    var inputTicker = $("evaluator-ticker").value, inputPrice = $("evaluator-price").value;
+    var res = QL.evaluate({ ticker: inputTicker, price: inputPrice, horizon: $("evaluator-horizon").value,
+      epsTrailing: $("evaluator-eps-trailing").value, epsForward: $("evaluator-eps-forward").value }, examples, cited);
+    var out = $("evaluator-result"), err = $("evaluator-error");
+    if (res.ok) {
+      err.hidden = true;
+      lastEval = res;
+      renderEvaluatorResult(res);
+      syncDiary();
+      return;
+    }
+    var t = QL.parseTicker(inputTicker), p = QL.parseNumber(inputPrice);
+    if (res.error !== QL.NOT_FOUND || !t || p === null) {
+      lastEval = null;
+      clear(out);
+      err.textContent = res.error;
+      err.hidden = false;
+      syncDiary();
+      return;
+    }
+    // No está en la lista fija de ejemplos: antes de rendirse, se intenta
+    // con datos oficiales en vivo de la SEC (SPEC.md 14.8, Worker
+    // /fundamentals) — nunca al revés, y nunca se mezclan las dos fuentes en
+    // un mismo resultado.
+    lastEval = null;
+    err.hidden = true;
+    clear(out);
+    out.appendChild(el("p", "ql-live-status", "Buscando " + t + " con datos oficiales de la SEC (sin cita textual)..."));
+    var requestTicker = t;
+    fetchLiveEvaluation(t, p).then(function (liveRes) {
+      // El usuario pudo cambiar de ticker mientras se esperaba la respuesta.
+      if (QL.parseTicker($("evaluator-ticker").value) !== requestTicker) return;
+      if (!liveRes.ok) {
+        clear(out);
+        lastEval = null;
+        err.textContent = liveRes.error;
+        err.hidden = false;
+        syncDiary();
+        return;
+      }
+      lastEval = liveRes;
+      renderEvaluatorResult(liveRes);
+      syncDiary();
+    });
   }
   $("evaluator-form-btn").addEventListener("click", runEvaluator);
   ["evaluator-ticker", "evaluator-price"].forEach(function (id) {
